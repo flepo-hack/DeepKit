@@ -26,7 +26,7 @@ OUT_SHOTS = os.path.join(ROOT, "screenshots")
 os.makedirs(OUT_SHOTS, exist_ok=True)
 
 S = 4
-W, H = 232, 118
+W, H = 174, 88
 
 PALETTE = [
     ("none", (0, 0, 0)),

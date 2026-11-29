@@ -16,7 +16,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 FW = os.path.join(ROOT, "firmware", "MomentumS3")
 
-CAT_W, CAT_H = 232, 118
 
 failures = []
 checks = 0
@@ -58,6 +57,9 @@ def rle_pixels(data):
 cat_cpp = read("gen_cat.cpp")
 cat_h = read("gen_cat.h")
 icons_h = read("gen_icons.h")
+CAT_W = int(re.search(r"#define CAT_W (\d+)", cat_h).group(1))
+CAT_H = int(re.search(r"#define CAT_H (\d+)", cat_h).group(1))
+check(CAT_W <= 180 and CAT_H <= 96, "cat sprite is not smaller: %dx%d" % (CAT_W, CAT_H))
 
 cat_arr = parse_arrays(cat_cpp)
 for name, data in cat_arr.items():
@@ -77,7 +79,7 @@ for line in am.group(1).strip().splitlines():
     if mm:
         anims.append((mm.group(1), mm.group(2), int(mm.group(3)), int(mm.group(4))))
 
-check(len(anims) == 7, "expected 7 cat animations, found %d" % len(anims))
+check(len(anims) == 8, "expected 8 cat animations, found %d" % len(anims))
 for name, key, count, fps in anims:
     check(key in frames, "anim %s references missing %s_frames" % (name, key))
     if key in frames:
@@ -90,7 +92,7 @@ for name, key, count, fps in anims:
 
 # required animations
 names = {a[0] for a in anims}
-for need in ("Idle", "Hiss", "Bite", "Play", "Chase", "Sleep", "Happy"):
+for need in ("Idle", "Hiss", "Bite", "Play", "Chase", "Sleep", "Happy", "Walk"):
     check(need in names, "missing animation %s" % need)
 
 # palette must be 16 valid RGB565 entries
@@ -200,8 +202,10 @@ check("Wireless" in ino, "Wireless menu missing")
 # Bruce parity menu (pr3y/Bruce names) and no paw glyphs
 bruce = read("app_bruce.h")
 for want in ["Connect to WiFi", "Start WiFi AP", "AP info", "Wifi Atks", "Evil Portal",
-             "Sniffer", "Channel Analyzer", "NetCut", "Listen TCP", "Client TCP",
-             "SOCKS4 Proxy", "TelNET", "SSH", "Dual Band Analyzer", "Jam Detect",
+             "Sniffer", "Channel Analyzer", "Deauth Detect", "NetCut Detect",
+             "Rogue AP Detect", "Jam/Noise Monitor", "WiFi Audit",
+             "NetCut", "Listen TCP", "Client TCP",
+             "SOCKS4 Proxy", "TelNET", "SSH", "Dual Band Analyzer",
              "SDR", "Scan Hosts", "Wireguard", "Responder", "Brucegotchi", "WiFite",
              "WiFi Pass Recovery", "BLE Scan", "BLE Sniffer", "BLE Spam", "Bad BLE",
              "BLE Keyboard", "Media Cmds", "iBeacon", "BLE Suite", "Ninebot",
@@ -215,6 +219,18 @@ check("drawPaw" not in ino + read("gui.h") + read("views.h") + read("desktop.h")
       "paw glyph still drawn")
 check("DEEPKIT" not in ino + read("views.h") + read("desktop.h"),
       "DEEPKIT text still drawn in the UI")
+check("CHOMP" not in ino + read("commands.h") + read("desktop.h"),
+      "CHOMP bubble still present")
+check("drawBubble" not in read("desktop.h") and "bubble" not in read("desktop.h"),
+      "speech bubble code still present")
+check("drawBoxBack" in read("desktop.h") and "drawBoxFront" in read("desktop.h"),
+      "box home not drawn")
+check("walkTarget" in read("desktop.h") and "walkTo" in read("desktop.h"),
+      "walking behaviour missing")
+for fn in ["appDeauthDetect", "appArpWatch", "appRogueApDetect", "appJamNoise", "appWifiAudit"]:
+    check(fn in bruce, "passive defense tool missing: %s" % fn)
+check("no deauth injection" in bruce and "Active attack not included" in bruce,
+      "passive-only policy text missing")
 check(not os.path.exists(os.path.join(FW, "gen_logo.cpp")), "legacy paw logo still present")
 check("BOOT_FRAMES" in ino, "boot animation not used")
 check("gen_boot.h" in ino, "gen_boot.h not included")
@@ -320,8 +336,8 @@ check(not bad_icons, "icon data length mismatch: %s" % bad_icons[:4])
 shots = sorted(glob.glob(os.path.join(ROOT, "screenshots", "screen_*.png")))
 check(len(shots) >= 24, "expected >=24 screenshots, got %d" % len(shots))
 for want in ["screen_boot_box.png", "screen_boot_jump.png", "screen_boot_stretch.png", "screen_boot.png",
-             "screen_commands.png", "screen_search.png", "screen_tools.png", "screen_ir_discovery.png",
-             "screen_ir_sniffer.png", "screen_nyx_stats.png"]:
+             "screen_home_idle.png", "screen_home_walk.png", "screen_commands.png", "screen_search.png",
+             "screen_tools.png", "screen_ir_discovery.png", "screen_ir_sniffer.png", "screen_nyx_stats.png"]:
     check(os.path.exists(os.path.join(ROOT, "screenshots", want)), "missing screenshot %s" % want)
 for want in ["boot_box.png", "boot_jump.png", "boot_stretch.png", "boot_logo.png", "boot_sheet.png"]:
     check(os.path.exists(os.path.join(ROOT, "screenshots", want)), "missing boot preview %s" % want)

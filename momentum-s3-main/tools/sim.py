@@ -23,6 +23,7 @@ OUT = os.path.join(ROOT, "screenshots")
 os.makedirs(OUT, exist_ok=True)
 
 W, H = 240, 135
+CAT_W, CAT_H = 174, 88
 BG = (10, 6, 24)
 PANEL = (24, 16, 52)
 FG = (155, 123, 255)
@@ -55,6 +56,13 @@ def parse_palette(text):
         b = (v & 0x1F) * 255 // 31
         pal.append((r, g, b))
     return pal
+
+
+def parse_cat_dims():
+    text = read(os.path.join(FW, "gen_cat.h"))
+    w = int(re.search(r"#define CAT_W (\d+)", text).group(1))
+    h = int(re.search(r"#define CAT_H (\d+)", text).group(1))
+    return w, h
 
 
 def parse_cat():
@@ -170,13 +178,28 @@ def draw_bubble(im, s, x=148, y=17, w=86):
         text(d, (x + 6, y + 6 + i * 11), ln, f, WHITE)
 
 
-def home(cat_img, bubble=None, clock="20:24", batt=82):
-    im = Image.new("RGB", (W, H), BG)
-    im.paste(cat_img, (4, 14), cat_img)
-    if bubble:
-        draw_bubble(im, bubble)
+def draw_home_box(im, front=False):
     d = ImageDraw.Draw(im)
-    draw_status_bar(d, clock, batt)
+    x, y, w, h = 168, 94, 66, 38
+    if not front:
+        d.rectangle([x + 3, y + 8, x + w - 3, y + h], fill=(92, 56, 30))
+        d.polygon([(x + 2, y + 9), (x + 20, y - 2), (x + 25, y + 10)], fill=(150, 96, 52))
+        d.polygon([(x + w - 2, y + 9), (x + w - 20, y - 2), (x + w - 25, y + 10)], fill=(150, 96, 52))
+        d.rectangle([x + 5, y + 7, x + w - 5, y + 9], fill=(196, 146, 92))
+    else:
+        d.rectangle([x, y + 18, x + w, y + h], fill=(150, 96, 52))
+        d.rectangle([x, y + 18, x + w, y + h], outline=(92, 56, 30))
+        d.rectangle([x + w // 2 - 2, y + 18, x + w // 2 + 2, y + h], fill=(214, 202, 174))
+        d.rectangle([x + 4, y + h + 1, x + w - 4, y + h + 3], fill=PANEL)
+
+
+def home(cat_img, cat_x=20):
+    im = Image.new("RGB", (W, H), BG)
+    draw_home_box(im, False)
+    im.paste(cat_img, (cat_x, 135 - CAT_H - 4), cat_img)
+    draw_home_box(im, True)
+    d = ImageDraw.Draw(im)
+    draw_status_bar(d, "20:24", 82)
     return im
 
 
@@ -402,7 +425,8 @@ def boot_screen(logo_img):
 
 
 def main():
-    global ICONS
+    global ICONS, CAT_W, CAT_H
+    CAT_W, CAT_H = parse_cat_dims()
     cat_arr, pal, cat_frames, anims = parse_cat()
     boot_arr, boot_pal, boot_frames = parse_boot()
     ICONS = parse_icons()
@@ -416,18 +440,19 @@ def main():
         data = cat_arr[name]
         if len(data) != size:
             raise SystemExit("size mismatch %s: %d != %d" % (name, len(data), size))
-        px = decode_rle(data, 232, 118)
-        return sprite_rgba(px, 232, 118, pal)
+        px = decode_rle(data, CAT_W, CAT_H)
+        return sprite_rgba(px, CAT_W, CAT_H, pal)
 
     # mascot screens
-    home(frame("Idle", 0), "Mrrrow.").save(os.path.join(OUT, "screen_home_idle.png"))
-    home(frame("Idle", 3), "Nyaa?").save(os.path.join(OUT, "screen_home_blink.png"))
-    home(frame("Hiss", 2), "*HISS*").save(os.path.join(OUT, "screen_home_hiss.png"))
-    home(frame("Bite", 5), "CHOMP!").save(os.path.join(OUT, "screen_home_bite.png"))
-    home(frame("Play", 3), "Ball!").save(os.path.join(OUT, "screen_home_play.png"))
-    home(frame("Chase", 5), "Squeak!").save(os.path.join(OUT, "screen_home_chase.png"))
-    home(frame("Sleep", 1), "Zzz...").save(os.path.join(OUT, "screen_home_sleep.png"))
-    home(frame("Happy", 2), "Purrr...").save(os.path.join(OUT, "screen_home_happy.png"))
+    home(frame("Idle", 0), 20).save(os.path.join(OUT, "screen_home_idle.png"))
+    home(frame("Idle", 3), 20).save(os.path.join(OUT, "screen_home_blink.png"))
+    home(frame("Hiss", 2), 20).save(os.path.join(OUT, "screen_home_hiss.png"))
+    home(frame("Bite", 5), 20).save(os.path.join(OUT, "screen_home_bite.png"))
+    home(frame("Play", 3), 20).save(os.path.join(OUT, "screen_home_play.png"))
+    home(frame("Chase", 5), 20).save(os.path.join(OUT, "screen_home_chase.png"))
+    home(frame("Sleep", 1), 70).save(os.path.join(OUT, "screen_home_sleep.png"))
+    home(frame("Happy", 2), 20).save(os.path.join(OUT, "screen_home_happy.png"))
+    home(frame("Walk", 4), 45).save(os.path.join(OUT, "screen_home_walk.png"))
 
     # menus / apps
     menu_canvas(2, 0).save(os.path.join(OUT, "screen_menu_dsi.png"))
@@ -446,8 +471,10 @@ def main():
         os.path.join(OUT, "screen_tools.png"))
     list_screen("Bruce", ["WiFi", "Bluetooth", "Infrared", "Wire Tools", "Others", "Clock", "File", "Config"], 0).save(
         os.path.join(OUT, "screen_bruce.png"))
-    list_screen("WiFi", ["Connect to WiFi", "Start WiFi AP", "Turn Off WiFi", "AP info", "Wifi Atks", "Evil Portal", "Sniffer", "Channel Analyzer"], 0).save(
+    list_screen("WiFi", ["Connect to WiFi", "Start WiFi AP", "Turn Off WiFi", "AP info"], 0).save(
         os.path.join(OUT, "screen_bruce_wifi.png"))
+    list_screen("WiFi Defense", ["Deauth Detect", "NetCut Detect", "Rogue AP", "Jam/Noise", "WiFi Audit"], 0).save(
+        os.path.join(OUT, "screen_wifi_defense.png"))
     ir_discovery_screen().save(os.path.join(OUT, "screen_ir_discovery.png"))
     ir_sniffer_screen().save(os.path.join(OUT, "screen_ir_sniffer.png"))
     nyx_stats_screen().save(os.path.join(OUT, "screen_nyx_stats.png"))
@@ -476,10 +503,12 @@ def main():
         (os.path.join(OUT, "screen_home_idle.png"), "Home: Nyx"),
         (os.path.join(OUT, "screen_home_hiss.png"), "Hiss"),
         (os.path.join(OUT, "screen_home_bite.png"), "Bite"),
+        (os.path.join(OUT, "screen_home_walk.png"), "Walk + box home"),
         (os.path.join(OUT, "screen_commands.png"), "Command palette"),
         (os.path.join(OUT, "screen_ir_discovery.png"), "Smart IR search"),
         (os.path.join(OUT, "screen_bruce.png"), "Bruce menu"),
         (os.path.join(OUT, "screen_bruce_wifi.png"), "Bruce WiFi tools"),
+        (os.path.join(OUT, "screen_wifi_defense.png"), "Passive WiFi defense"),
         (os.path.join(OUT, "screen_nyx_stats.png"), "Nyx stats"),
     ], os.path.join(OUT, "deepkit_preview.png"))
 

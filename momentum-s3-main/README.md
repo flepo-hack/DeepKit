@@ -70,9 +70,14 @@ long** goes back. The last three commands stay at the top.
   `boot_logo.png`, `boot_sheet.png`, `deepkit_preview.png`.
 
 ### Home screen — Nyx
-* Native 240×135 colour mascot (not a scaled 1-bit bitmap), drawn from the
-  reference cat image so the shape and pose match exactly.
-* 7 animations: Idle, Hiss, Bite, Play, Chase, Sleep, Happy.
+* Native colour mascot, drawn from the reference cat image so the shape and
+  pose match exactly. It is 174×88 (about 25 % smaller than the first 5.2
+  build), leaving room for its home.
+* **The cardboard box is Nyx's home.** It sits at the right of the shelf; Nyx
+  walks between the box and the rest of the screen, and returns to it to sleep.
+* 8 animations: Idle, Hiss, Bite, Play, Chase, Sleep, Happy and **Walk**
+  (alternating paws, bob, lean and dust). Speech bubbles and "CHOMP!" text are
+  gone.
 * Blue eyes, visible fangs and tongue on hiss/bite, purple rim light.
 * Tamagotchi-style XP, levels, bond and a passport screen.
 * **Hunger / Energy / Mood** stats (persisted, slow decay): feed, play, pet and
@@ -149,6 +154,12 @@ Implemented on the M5StickS3 hardware:
 * **WiFi** — connect to an AP, start an AP, AP info, target scan, Evil Portal,
   WiFi beacon spam, passive packet monitor with channel hopping, channel
   analyzer, Web Files.
+* **WiFi defense (passive, real)** — **Deauth Detect** counts deauth/disassoc
+  frames and shows the source MAC; **NetCut Detect** watches ARP replies and
+  flags a gateway IP whose MAC changes; **Rogue AP Detect** flags duplicate
+  SSIDs and open twins; **Jam/Noise Monitor** shows per-channel congestion and
+  RSSI; **WiFi Audit** writes `/wifi/audit.txt` with encryption, channel, RSSI
+  and duplicate counts. These only listen; they never inject frames.
 * **Bluetooth** — BLE scan/sniffer, BLE spam, Bad BLE / BLE keyboard (Bad KB).
 * **Infrared** — TV-B-Gone, custom universal/learn, IR read, found devices.
 * **Wire Tools** — UART terminal on Grove G9/G10, I2C scan, voltage multimeter.
@@ -156,9 +167,11 @@ Implemented on the M5StickS3 hardware:
   display/power/system settings, about.
 
 Everything that needs a missing radio (CC1101, NRF24, LoRa, FM, GPS, Ethernet,
-PN532) or that is an active network attack (deauth, NetCut, Responder, WiFite,
-jamming) is listed with the exact reason instead of a fake success screen.
-Nothing in this menu pretends to work.
+PN532) is listed with the exact reason instead of a fake success screen.
+Active attacks — deauth flooding, NetCut/ARP poisoning, Responder credential
+capture, WiFite and RF jamming — are deliberately **not implemented**. The
+passive detectors above are the safe, working alternative. Nothing in this menu
+pretends to work.
 
 ### Wireless
 * **Bad Portal** — captive-portal access point with a DNS hijacker. Captures
@@ -236,7 +249,7 @@ python3 tools/gen_cat_ref.py # regenerate gen_cat.cpp from the reference art
 python3 tools/gen_boot.py    # regenerate gen_boot.cpp + boot previews
 python3 tools/sim.py         # decode the real C assets and render screens
 bash tools/test_host.sh      # 2.27M host checks under ASan + UBSan
-python3 tools/test_logic.py  # 557 source, asset, boot, flasher and zip checks
+python3 tools/test_logic.py  # 628 source, asset, boot, walk, flasher and zip checks
 python3 tools/package.py     # rebuild the release zip
 ```
 
@@ -249,8 +262,9 @@ matcher, IR power-name detection, eco timings and protocol ranking.
 If a frame is corrupt, the screenshots break too.
 
 Screenshots are in `screenshots/`: home (idle/hiss/bite/play/chase/sleep/happy),
-boot (box/jump/stretch/logo), commands/search/tools, IR discovery/sniffer, Nyx
-stats, DSi and list menus, Bruce/WiFi, settings, power, Bad Portal and passport.
+boot (box/jump/stretch/logo), home (idle/walk/hiss/bite/play/chase/sleep/happy)
+with the box, commands/search/tools, IR discovery/sniffer, Nyx stats, DSi and
+list menus, Bruce/WiFi/defense, settings, power, Bad Portal and passport.
 
 ---
 
@@ -286,7 +300,7 @@ screenshots/                  rendered previews
 
 GPL-3.0. The menu style, IR databases, DuckyScript interpreter and general
 structure come from **Momentum-Firmware** (a Flipper Zero firmware); parts of
-the wireless tooling are inspired by **Bruce**. Nyx, the DeepKit wordmark, the
+the wireless tooling are inspired by **Bruce**. Nyx, the box home, the
 colour renderer and the power/sleep logic are new for this port.
 
 No Sub-GHz, NFC, 125 kHz RFID, iButton, U2F or GPIO: the M5StickS3 has no such

@@ -3,8 +3,8 @@
 #include <stdint.h>
 #include <pgmspace.h>
 
-#define CAT_W 232
-#define CAT_H 118
+#define CAT_W 174
+#define CAT_H 88
 
 struct CatFrame { const uint8_t* rle; uint16_t len; };
 struct CatAnim { const char* name; const CatFrame* frames; uint8_t count; uint8_t fps; };

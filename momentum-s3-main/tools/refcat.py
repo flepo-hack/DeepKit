@@ -7,6 +7,7 @@ the original black silhouette, white ASCII details, pose and proportions are
 kept.  Eyes are tinted blue, a 1px purple rim keeps the black cat readable on
 the dark UI, and hiss/bite/sleep/happy are small overlays on the same face.
 """
+import math
 import os
 from collections import deque
 
@@ -275,16 +276,18 @@ def draw_mouse(img, x, y, r=7):
 def draw_zzz(img, phase):
     d = ImageDraw.Draw(img)
     f = ImageFont.truetype(gc.FONT_MONO, 9)
+    w, _h = img.size
     for i in range(3):
         a = (phase + i * 0.33) % 1.0
-        d.text((208 + i * 7, 18 - int(a * 10)), "Z", font=f, fill=GRAY + (255,))
+        d.text((w - 24 + i * 7, 18 - int(a * 10)), "Z", font=f, fill=GRAY + (255,))
 
 
 def draw_hearts(img, phase):
     d = ImageDraw.Draw(img)
+    w, _h = img.size
     for i in range(3):
         a = (phase + i * 0.33) % 1.0
-        x = 190 + i * 14
+        x = w - 42 + i * 14
         y = 32 - int(a * 18)
         s = 3
         d.ellipse([x - s, y - s, x, y], fill=TONGUE + (255,))
@@ -298,7 +301,32 @@ def shifted(img, dx=0, dy=0):
     return out
 
 
-def make_anims(w=232, h=118):
+def walk_frame(base, phase):
+    """Alternating paws + a small bob: a readable, cute walk cycle."""
+    out = base.copy()
+    bbox = base.getbbox()
+    if not bbox:
+        return out
+    x0, _y0, x1, y1 = bbox
+    d = ImageDraw.Draw(out)
+    span = max(1, x1 - x0)
+    for side in (0, 1):
+        lift = 3 if int(phase * 2 + side) % 2 == 0 else 0
+        x = x0 + int(span * (0.24 + 0.48 * side))
+        y = y1 - 2 - lift
+        d.ellipse([x - 4, y - 2, x + 4, y + 2], fill=FUR + (255,),
+                  outline=WHITE + (255,))
+        d.ellipse([x - 2, y - 1, x + 2, y + 1], fill=GRAY + (255,))
+    # faint paw dust behind the cat
+    for k in range(2):
+        a = (phase + k * 0.5) % 1.0
+        x = x0 - 4 - int(a * 10)
+        y = y1 - 2
+        d.ellipse([x - 2, y - 1, x + 2, y + 1], fill=GRAY + (90,))
+    return out
+
+
+def make_anims(w=174, h=88):
     sit = load_sprite(REF_SIT, w, h)
     stretch = load_sprite(REF_STRETCH, w, h)
     out = {}
@@ -334,9 +362,9 @@ def make_anims(w=232, h=118):
         im = sit.img.copy()
         import math
         t = i / 10.0
-        bx = 186 + int(math.sin(t * 2 * math.pi) * 20)
-        by = 92 - int(abs(math.sin(t * 4 * math.pi)) * 20)
-        draw_ball(im, bx, by, 8)
+        bx = int(w * 0.80) + int(math.sin(t * 2 * math.pi) * (w * 0.086))
+        by = int(h * 0.78) - int(abs(math.sin(t * 4 * math.pi)) * (h * 0.17))
+        draw_ball(im, bx, by, max(5, w // 29))
         play.append(im)
     out["Play"] = (play, 8)
 
@@ -347,7 +375,7 @@ def make_anims(w=232, h=118):
         t = i / 10.0
         dx = int(math.sin(t * 2 * math.pi) * 8)
         im = shifted(im, dx, 0)
-        draw_mouse(im, 214 - int((t * 1.2 % 1.0) * 50), 104, 6)
+        draw_mouse(im, int(w * 0.92) - int((t * 1.2 % 1.0) * (w * 0.22)), int(h * 0.88), max(4, w // 38))
         chase.append(im)
     out["Chase"] = (chase, 9)
 
@@ -366,4 +394,14 @@ def make_anims(w=232, h=118):
         draw_hearts(im, i / 6.0)
         happy.append(im)
     out["Happy"] = (happy, 5)
+
+    walk = []
+    for i in range(10):
+        phase = i / 10.0
+        bob = [0, -1, -2, -1, 0, -1, -2, -1, 0, 0][i]
+        lean = [0, 1, 1, 0, -1, -1, 0, 1, 0, 0][i]
+        im = walk_frame(sit.img, phase)
+        im = shifted(im, lean, bob)
+        walk.append(im)
+    out["Walk"] = (walk, 9)
     return out

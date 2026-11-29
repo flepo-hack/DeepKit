@@ -6,6 +6,8 @@
 #include <WiFi.h>
 #include <esp_wifi.h>
 #include <time.h>
+#include <string.h>
+#include <LittleFS.h>
 #include "app_wireless.h"
 #include "app_infrared.h"
 #include "app_badkb.h"
@@ -182,6 +184,276 @@ static void appPacketMonitor() {
   WiFi.mode(WIFI_OFF);
 }
 
+// ---------------------------------------------------------------- passive defense
+// These are real passive monitors: no deauth injection, no ARP poisoning,
+// no credential capture and no jamming.  The ESP32-S3 can see these frames;
+// the UI reports them instead of pretending to attack.
+
+static volatile uint32_t dkDeauthCnt = 0, dkDisassocCnt = 0;
+static uint8_t dkDeauthMac[6] = {0};
+
+static void dkDeauthCb(void* buf, wifi_promiscuous_pkt_type_t type) {
+  if (type != WIFI_PKT_MGMT) return;
+  const wifi_promiscuous_pkt_t* pkt = (const wifi_promiscuous_pkt_t*)buf;
+  if (pkt->rx_ctrl.sig_len < 24) return;
+  const uint8_t* p = pkt->payload;
+  uint8_t subtype = (p[0] >> 4) & 0x0F;
+  if (subtype == 12) dkDeauthCnt = dkDeauthCnt + 1;
+  else if (subtype == 10) dkDisassocCnt = dkDisassocCnt + 1;
+  else return;
+  for (int i = 0; i < 6; i++) dkDeauthMac[i] = p[10 + i];
+}
+
+static void appDeauthDetect() {
+  WiFi.mode(WIFI_STA);
+  WiFi.disconnect();
+  delay(80);
+  dkDeauthCnt = 0; dkDisassocCnt = 0;
+  for (int i = 0; i < 6; i++) dkDeauthMac[i] = 0;
+  esp_wifi_set_promiscuous(true);
+  esp_wifi_set_promiscuous_rx_cb(dkDeauthCb);
+  uint8_t ch = 1;
+  esp_wifi_set_channel(ch, WIFI_SECOND_CHAN_NONE);
+  uint32_t lastHop = millis();
+  waitRelease();
+  while (true) {
+    keepAwake();
+    Key k = readKey();
+    if (k == KeyBack || k == KeyOk) break;
+    if (millis() - lastHop > 1000) {
+      lastHop = millis();
+      ch = (ch % 13) + 1;
+      esp_wifi_set_channel(ch, WIFI_SECOND_CHAN_NONE);
+    }
+    M5.Display.fillScreen(DK_BG);
+    M5.Display.setTextFont(1); M5.Display.setTextSize(1);
+    M5.Display.setTextDatum(top_left); M5.Display.setTextColor(DK_WHITE, DK_BG);
+    M5.Display.drawString(T("Deauth Detector", "Deauth-Detektor"), 4, 4);
+    char b[64];
+    snprintf(b, sizeof b, "ch %u  deauth %lu", (unsigned)ch, (unsigned long)dkDeauthCnt);
+    M5.Display.drawString(b, 4, 24);
+    snprintf(b, sizeof b, "disassoc %lu", (unsigned long)dkDisassocCnt);
+    M5.Display.drawString(b, 4, 40);
+    snprintf(b, sizeof b, "last %02X:%02X:%02X:%02X:%02X:%02X",
+             dkDeauthMac[0], dkDeauthMac[1], dkDeauthMac[2],
+             dkDeauthMac[3], dkDeauthMac[4], dkDeauthMac[5]);
+    M5.Display.drawString(b, 4, 56);
+    M5.Display.drawString(T("passive, no injection", "passiv, keine Injection"), 4, 78);
+    M5.Display.drawString(T("hold M5: stop", "M5 halten: stopp"), 4, 96);
+    delay(120);
+  }
+  esp_wifi_set_promiscuous(false);
+  esp_wifi_set_promiscuous_rx_cb(nullptr);
+  WiFi.mode(WIFI_OFF);
+}
+
+static volatile uint32_t dkArpReplies = 0, dkArpAlerts = 0;
+static uint8_t dkArpIp[4] = {0}, dkArpMac[6] = {0};
+static bool dkArpHave = false;
+
+static void dkArpCb(void* buf, wifi_promiscuous_pkt_type_t type) {
+  if (type != WIFI_PKT_DATA) return;
+  const wifi_promiscuous_pkt_t* pkt = (const wifi_promiscuous_pkt_t*)buf;
+  const uint8_t* p = pkt->payload;
+  int len = pkt->rx_ctrl.sig_len;
+  for (int i = 0; i + 8 + 28 <= len && i < 96; i++) {
+    if (p[i] == 0xAA && p[i+1] == 0xAA && p[i+2] == 0x03 &&
+        p[i+3] == 0x00 && p[i+4] == 0x00 && p[i+5] == 0x00 &&
+        p[i+6] == 0x08 && p[i+7] == 0x06) {
+      const uint8_t* a = p + i + 8;
+      uint16_t op = (uint16_t)((a[6] << 8) | a[7]);
+      if (op == 2) {
+        dkArpReplies = dkArpReplies + 1;
+        bool same = dkArpHave && memcmp(a + 14, dkArpIp, 4) == 0;
+        if (same && memcmp(a + 8, dkArpMac, 6) != 0) {
+          dkArpAlerts = dkArpAlerts + 1;
+          memcpy(dkArpMac, a + 8, 6);
+        } else if (!same) {
+          memcpy(dkArpIp, a + 14, 4);
+          memcpy(dkArpMac, a + 8, 6);
+          dkArpHave = true;
+        }
+      }
+      break;
+    }
+  }
+}
+
+static void appArpWatch() {
+  WiFi.mode(WIFI_STA);
+  WiFi.disconnect();
+  delay(80);
+  dkArpReplies = 0; dkArpAlerts = 0; dkArpHave = false;
+  esp_wifi_set_promiscuous(true);
+  esp_wifi_set_promiscuous_rx_cb(dkArpCb);
+  uint8_t ch = 1;
+  esp_wifi_set_channel(ch, WIFI_SECOND_CHAN_NONE);
+  uint32_t lastHop = millis();
+  waitRelease();
+  while (true) {
+    keepAwake();
+    Key k = readKey();
+    if (k == KeyBack || k == KeyOk) break;
+    if (millis() - lastHop > 1000) {
+      lastHop = millis();
+      ch = (ch % 13) + 1;
+      esp_wifi_set_channel(ch, WIFI_SECOND_CHAN_NONE);
+    }
+    M5.Display.fillScreen(DK_BG);
+    M5.Display.setTextFont(1); M5.Display.setTextSize(1);
+    M5.Display.setTextDatum(top_left); M5.Display.setTextColor(DK_WHITE, DK_BG);
+    M5.Display.drawString(T("NetCut / ARP Watch", "NetCut / ARP-Wache"), 4, 4);
+    char b[64];
+    snprintf(b, sizeof b, "ch %u  arp %lu", (unsigned)ch, (unsigned long)dkArpReplies);
+    M5.Display.drawString(b, 4, 24);
+    snprintf(b, sizeof b, "MAC changes %lu", (unsigned long)dkArpAlerts);
+    M5.Display.drawString(b, 4, 40);
+    snprintf(b, sizeof b, "ip %u.%u.%u.%u", dkArpIp[0], dkArpIp[1], dkArpIp[2], dkArpIp[3]);
+    M5.Display.drawString(b, 4, 56);
+    snprintf(b, sizeof b, "mac %02X:%02X:%02X:%02X:%02X:%02X",
+             dkArpMac[0], dkArpMac[1], dkArpMac[2], dkArpMac[3], dkArpMac[4], dkArpMac[5]);
+    M5.Display.drawString(b, 4, 72);
+    M5.Display.drawString(dkArpAlerts ? T("possible spoof!", "moeglicher Spoof!") : T("passive watch", "passive Wache"), 4, 90);
+    M5.Display.drawString(T("hold M5: stop", "M5 halten: stopp"), 4, 108);
+    delay(140);
+  }
+  esp_wifi_set_promiscuous(false);
+  esp_wifi_set_promiscuous_rx_cb(nullptr);
+  WiFi.mode(WIFI_OFF);
+}
+
+static const char* dkEncName(int enc) {
+  switch (enc) {
+    case WIFI_AUTH_OPEN: return "OPEN";
+    case WIFI_AUTH_WEP: return "WEP";
+    case WIFI_AUTH_WPA_PSK: return "WPA";
+    case WIFI_AUTH_WPA2_PSK: return "WPA2";
+    case WIFI_AUTH_WPA_WPA2_PSK: return "WPA/2";
+    case WIFI_AUTH_WPA3_PSK: return "WPA3";
+    default: return "?";
+  }
+}
+
+struct DkAp { String ssid, bssid; int rssi, ch, enc; bool dup; };
+
+static void appRogueApDetect() {
+  WiFi.mode(WIFI_STA);
+  int n = WiFi.scanNetworks(false, true);
+  std::vector<DkAp> aps;
+  for (int i = 0; i < n; i++) {
+    DkAp a;
+    a.ssid = WiFi.SSID(i);
+    a.bssid = WiFi.BSSIDstr(i);
+    a.rssi = WiFi.RSSI(i);
+    a.ch = WiFi.channel(i);
+    a.enc = WiFi.encryptionType(i);
+    a.dup = false;
+    for (auto& b : aps) {
+      if (b.ssid == a.ssid && b.bssid != a.bssid) { a.dup = true; b.dup = true; }
+    }
+    aps.push_back(a);
+  }
+  std::vector<String> items;
+  for (auto& a : aps) {
+    String s = a.ssid.length() ? a.ssid : String("<hidden>");
+    if (a.dup) s += " !DUP";
+    if (a.enc == WIFI_AUTH_OPEN) s += " !OPEN";
+    items.push_back(s);
+  }
+  if (items.empty()) items.push_back(T("no APs", "keine APs"));
+  items.push_back(T("Back", "Zurueck"));
+  int sel = 0;
+  while (true) {
+    sel = submenu(T("Rogue AP", "Rogue-AP"), items, sel);
+    if (sel < 0 || sel == (int)items.size() - 1) break;
+    if (sel < (int)aps.size()) {
+      char b[96];
+      snprintf(b, sizeof b, "%s\n%s\nch %d  %d dBm\n%s%s",
+               aps[sel].ssid.length() ? aps[sel].ssid.c_str() : "<hidden>",
+               aps[sel].bssid.c_str(), aps[sel].ch, aps[sel].rssi,
+               dkEncName(aps[sel].enc), aps[sel].dup ? "\nDUPLICATE SSID" : "");
+      popup(T("Access point", "Access Point"), b, nullptr, 0, 0, 5000);
+    }
+  }
+  WiFi.scanDelete();
+  WiFi.mode(WIFI_OFF);
+}
+
+static void appJamNoise() {
+  WiFi.mode(WIFI_STA);
+  int n = WiFi.scanNetworks(false, true);
+  int cnt[14] = {0}, best[14];
+  for (int c = 1; c <= 13; c++) best[c] = -127;
+  for (int i = 0; i < n; i++) {
+    int ch = WiFi.channel(i);
+    if (ch >= 1 && ch <= 13) {
+      cnt[ch]++;
+      if (WiFi.RSSI(i) > best[ch]) best[ch] = WiFi.RSSI(i);
+    }
+  }
+  M5.Display.fillScreen(DK_BG);
+  M5.Display.setTextFont(1); M5.Display.setTextSize(1);
+  M5.Display.setTextDatum(top_left); M5.Display.setTextColor(DK_WHITE, DK_BG);
+  M5.Display.drawString(T("Jam / Noise (passive)", "Jam / Noise (passiv)"), 4, 2);
+  for (int c = 1; c <= 13; c++) {
+    int x = 6 + (c - 1) * 17;
+    int score = cnt[c] * 12 + max(0, best[c] + 100);
+    if (score > 100) score = 100;
+    int h = (score * 70) / 100;
+    if (h < 1) h = 1;
+    M5.Display.fillRect(x, 96 - h, 13, h, score > 60 ? DK_BOX_L : DK_FG);
+    char b[8];
+    snprintf(b, sizeof b, "%d", c);
+    M5.Display.drawString(b, x + 4, 100);
+  }
+  char b[64];
+  snprintf(b, sizeof b, "%d APs  congestion %s", n, n > 12 ? "HIGH" : (n > 5 ? "MID" : "LOW"));
+  M5.Display.drawString(b, 4, 114);
+  M5.Display.drawString(T("hold M5: back", "M5 halten: zurueck"), 4, 126);
+  WiFi.scanDelete();
+  WiFi.mode(WIFI_OFF);
+  waitRelease();
+  while (readKey() != KeyBack) { keepAwake(); delay(80); }
+}
+
+static void appWifiAudit() {
+  WiFi.mode(WIFI_STA);
+  int n = WiFi.scanNetworks(false, true);
+  int open = 0, wep = 0, wpa2 = 0, wpa3 = 0, hidden = 0, dup = 0;
+  std::vector<String> lines;
+  for (int i = 0; i < n; i++) {
+    String ssid = WiFi.SSID(i);
+    if (!ssid.length()) { hidden++; ssid = "<hidden>"; }
+    int enc = WiFi.encryptionType(i);
+    if (enc == WIFI_AUTH_OPEN) open++;
+    else if (enc == WIFI_AUTH_WEP) wep++;
+    else if (enc == WIFI_AUTH_WPA3_PSK) wpa3++;
+    else wpa2++;
+    for (int j = 0; j < i; j++) {
+      if (WiFi.SSID(j) == WiFi.SSID(i) && WiFi.BSSIDstr(j) != WiFi.BSSIDstr(i)) dup++;
+    }
+    char b[160];
+    snprintf(b, sizeof b, "%s|%s|ch%d|%ddBm|%s",
+             ssid.c_str(), WiFi.BSSIDstr(i).c_str(), (int)WiFi.channel(i),
+             (int)WiFi.RSSI(i), dkEncName(enc));
+    lines.push_back(String(b));
+  }
+  LittleFS.mkdir("/wifi");
+  File f = LittleFS.open("/wifi/audit.txt", "w");
+  if (f) {
+    f.println("# Nyx WiFi audit (passive)");
+    for (auto& l : lines) f.println(l);
+    f.close();
+  }
+  char b[192];
+  snprintf(b, sizeof b, "%d APs\nopen %d  WEP %d\nWPA2+ %d  WPA3 %d\nhidden %d  dup %d\n%s",
+           n, open, wep, wpa2, wpa3, hidden, dup,
+           f ? "saved /wifi/audit.txt" : "file write failed");
+  popup(T("WiFi Audit", "WLAN-Audit"), b, nullptr, 0, 0, 7000);
+  WiFi.scanDelete();
+  WiFi.mode(WIFI_OFF);
+}
+
 static void appWifiTargets() {
   appWifiScan();
 }
@@ -202,19 +474,23 @@ static void appWifiAtks() {
 }
 
 static void appBruceWifi() {
+  std::vector<String> items = {
+    T("Connect to WiFi", "Mit WLAN verbinden"), T("Start WiFi AP", "WLAN-AP starten"),
+    T("Turn Off WiFi", "WLAN aus"), T("AP info", "AP-Info"),
+    T("Wifi Atks", "WLAN-Angriffe"), T("Evil Portal", "Evil Portal"),
+    T("Sniffer", "Sniffer"), T("Channel Analyzer", "Kanal-Analyse"),
+    T("Deauth Detect", "Deauth-Erkennung"), T("NetCut Detect", "NetCut-Erkennung"),
+    T("Rogue AP Detect", "Rogue-AP-Erkennung"), T("Jam/Noise Monitor", "Jam/Noise-Monitor"),
+    T("WiFi Audit", "WLAN-Audit"),
+    "NetCut", "Listen TCP", "Client TCP", "SOCKS4 Proxy", "TelNET", "SSH",
+    "Dual Band Analyzer", "SDR", "Scan Hosts", "Wireguard",
+    "Responder", "Brucegotchi", "WiFite", "WiFi Pass Recovery", "Config",
+    T("Web Files", "Web-Dateien"), T("Back", "Zurueck"),
+  };
   int sel = 0;
   while (true) {
-    sel = submenu("WiFi", {
-      T("Connect to WiFi", "Mit WLAN verbinden"), T("Start WiFi AP", "WLAN-AP starten"),
-      T("Turn Off WiFi", "WLAN aus"), T("AP info", "AP-Info"),
-      T("Wifi Atks", "WLAN-Angriffe"), T("Evil Portal", "Evil Portal"),
-      T("Sniffer", "Sniffer"), T("Channel Analyzer", "Kanal-Analyse"),
-      "NetCut", "Listen TCP", "Client TCP", "SOCKS4 Proxy", "TelNET", "SSH",
-      "Dual Band Analyzer", "Jam Detect", "SDR", "Scan Hosts", "Wireguard",
-      "Responder", "Brucegotchi", "WiFite", "WiFi Pass Recovery", "Config",
-      T("Web Files", "Web-Dateien"), T("Back", "Zurueck"),
-    }, sel);
-    if (sel < 0 || sel == 25) return;
+    sel = submenu("WiFi", items, sel);
+    if (sel < 0 || sel == (int)items.size() - 1) return;
     switch (sel) {
       case 0: appWifiConnect(); break;
       case 1: appWifiAp(); break;
@@ -224,23 +500,27 @@ static void appBruceWifi() {
       case 5: appBadPortal(); break;
       case 6: appPacketMonitor(); break;
       case 7: appChannelAnalyzer(); break;
-      case 8: bruceUnavailable("NetCut", T("Active ARP attack; not included.", "Aktiver ARP-Angriff; nicht enthalten.")); break;
-      case 9: bruceUnavailable("Listen TCP", T("TCP service not ported.", "TCP-Dienst nicht portiert.")); break;
-      case 10: bruceUnavailable("Client TCP", T("TCP client not ported.", "TCP-Client nicht portiert.")); break;
-      case 11: bruceUnavailable("SOCKS4 Proxy", T("Proxy not ported.", "Proxy nicht portiert.")); break;
-      case 12: bruceUnavailable("TelNET", T("Telnet not ported.", "Telnet nicht portiert.")); break;
-      case 13: bruceUnavailable("SSH", T("SSH not ported.", "SSH nicht portiert.")); break;
-      case 14: bruceUnavailable("Dual Band", T("ESP32-S3 is 2.4 GHz only.", "ESP32-S3 kann nur 2,4 GHz.")); break;
-      case 15: bruceUnavailable("Jam Detect", T("Needs RF hardware.", "Braucht RF-Hardware.")); break;
-      case 16: bruceUnavailable("SDR", T("Needs RF hardware.", "Braucht RF-Hardware.")); break;
-      case 17: bruceUnavailable("Scan Hosts", T("Host scan not ported.", "Host-Scan nicht portiert.")); break;
-      case 18: bruceUnavailable("Wireguard", T("VPN not ported.", "VPN nicht portiert.")); break;
-      case 19: bruceUnavailable("Responder", T("Credential capture; not included.", "Credential-Capture; nicht enthalten.")); break;
-      case 20: bruceUnavailable("Brucegotchi", T("Pwnagotchi port not included.", "Pwnagotchi-Port nicht enthalten.")); break;
-      case 21: bruceUnavailable("WiFite", T("Active attack; not included.", "Aktiver Angriff; nicht enthalten.")); break;
-      case 22: bruceUnavailable("Pass Recovery", T("Not ported.", "Nicht portiert.")); break;
-      case 23: appSettings(); break;
-      case 24: appWebFiles(); break;
+      case 8: appDeauthDetect(); break;
+      case 9: appArpWatch(); break;
+      case 10: appRogueApDetect(); break;
+      case 11: appJamNoise(); break;
+      case 12: appWifiAudit(); break;
+      case 13: bruceUnavailable("NetCut", T("Active ARP attack not included. Use NetCut Detect.", "Aktiver ARP-Angriff nicht enthalten. Nutze NetCut-Erkennung.")); break;
+      case 14: bruceUnavailable("Listen TCP", T("TCP service not ported.", "TCP-Dienst nicht portiert.")); break;
+      case 15: bruceUnavailable("Client TCP", T("TCP client not ported.", "TCP-Client nicht portiert.")); break;
+      case 16: bruceUnavailable("SOCKS4 Proxy", T("Proxy not ported.", "Proxy nicht portiert.")); break;
+      case 17: bruceUnavailable("TelNET", T("Telnet not ported.", "Telnet nicht portiert.")); break;
+      case 18: bruceUnavailable("SSH", T("SSH not ported.", "SSH nicht portiert.")); break;
+      case 19: bruceUnavailable("Dual Band", T("ESP32-S3 is 2.4 GHz only.", "ESP32-S3 kann nur 2,4 GHz.")); break;
+      case 20: bruceUnavailable("SDR", T("Needs RF hardware.", "Braucht RF-Hardware.")); break;
+      case 21: bruceUnavailable("Scan Hosts", T("Host scan not ported.", "Host-Scan nicht portiert.")); break;
+      case 22: bruceUnavailable("Wireguard", T("VPN not ported.", "VPN nicht portiert.")); break;
+      case 23: bruceUnavailable("Responder", T("Credential capture not included. Use Rogue AP Detect.", "Credential-Capture nicht enthalten. Nutze Rogue-AP-Erkennung.")); break;
+      case 24: bruceUnavailable("Brucegotchi", T("Pwnagotchi port not included.", "Pwnagotchi-Port nicht enthalten.")); break;
+      case 25: bruceUnavailable("WiFite", T("Active attack not included. Use WiFi Audit.", "Aktiver Angriff nicht enthalten. Nutze WLAN-Audit.")); break;
+      case 26: bruceUnavailable("Pass Recovery", T("Not ported.", "Nicht portiert.")); break;
+      case 27: appSettings(); break;
+      case 28: appWebFiles(); break;
     }
   }
 }

@@ -11,11 +11,27 @@ static const uint16_t DK_FG    = rgb565(155, 123, 255);
 static const uint16_t DK_DIM   = rgb565(96, 78, 150);
 static const uint16_t DK_WHITE = rgb565(240, 238, 255);
 static const uint16_t DK_EYE   = rgb565(92, 200, 255);
+static const uint16_t DK_BOX   = rgb565(150, 96, 52);
+static const uint16_t DK_BOX_D = rgb565(92, 56, 30);
+static const uint16_t DK_BOX_L = rgb565(196, 146, 92);
+static const uint16_t DK_TAPE  = rgb565(214, 202, 174);
 
 // ---------------------------------------------------------------- RLE blit
 static uint16_t catLine[CAT_W];
+static uint8_t catIdxLine[CAT_W];
 
-static void blitCatFrame(const CatFrame& f, int ox, int oy, uint16_t bg) {
+static void pushCatRow(int row, int ox, int oy) {
+  int x = 0;
+  while (x < CAT_W) {
+    while (x < CAT_W && !catIdxLine[x]) x++;
+    int start = x;
+    while (x < CAT_W && catIdxLine[x]) x++;
+    if (x > start) M5.Display.pushImage(ox + start, oy + row, x - start, 1, &catLine[start]);
+  }
+}
+
+// Transparent pixels are skipped, so the cat can stand in front of the box.
+static void blitCatFrame(const CatFrame& f, int ox, int oy) {
   const uint8_t* p = f.rle;
   const uint8_t* end = p + f.len;
   int px = 0, row = 0;
@@ -23,23 +39,22 @@ static void blitCatFrame(const CatFrame& f, int ox, int oy, uint16_t bg) {
   while (p + 1 < end && row < CAT_H) {
     int cnt = *p++;
     int idx = *p++;
-    uint16_t col = idx ? CAT_PAL565[idx] : bg;
+    uint16_t col = idx ? CAT_PAL565[idx] : 0;
     while (cnt-- && row < CAT_H) {
-      catLine[px++] = col;
+      catLine[px] = col;
+      catIdxLine[px] = (uint8_t)idx;
+      px++;
       if (px == CAT_W) {
-        M5.Display.pushImage(ox, oy + row, CAT_W, 1, catLine);
+        pushCatRow(row, ox, oy);
         px = 0;
         row++;
       }
     }
   }
-  if (px) {  // flush a partial row defensively
-    while (px < CAT_W) catLine[px++] = bg;
-    M5.Display.pushImage(ox, oy + row, CAT_W, 1, catLine);
-    row++;
+  if (px) {
+    while (px < CAT_W) { catLine[px] = 0; catIdxLine[px] = 0; px++; }
+    pushCatRow(row, ox, oy);
   }
-  for (int i = 0; i < CAT_W; i++) catLine[i] = bg;
-  while (row < CAT_H) { M5.Display.pushImage(ox, oy + row, CAT_W, 1, catLine); row++; }
   M5.Display.endWrite();
 }
 
@@ -50,31 +65,29 @@ struct CatPlayer {
   uint32_t nextFrame = 0;
   uint32_t oneShotUntil = 0;
   bool oneShot = false;
-  uint32_t bubbleUntil = 0;
-  const char* bubble = nullptr;
 
   const CatAnim& A() const { return CAT_ANIMS[idx]; }
   bool busy() const { return oneShot; }
 
-  void set(int i, uint32_t dur = 0, const char* text = nullptr) {
+  void set(int i, uint32_t dur = 0) {
     idx = constrain(i, 0, CAT_ANIM_COUNT - 1);
     frame = 0;
     nextFrame = 0;
     oneShot = dur > 0;
     oneShotUntil = millis() + dur;
-    if (text) { bubble = text; bubbleUntil = millis() + 1600; }
   }
   void reset() { set(0); }
   void pick() {
     static const int pool[] = {0, 0, 0, 6, 5};  // mostly idle, sometimes happy/sleep
     set(pool[random(sizeof(pool) / sizeof(pool[0]))]);
   }
-  void activate() { set(2, 1500, "*HISS*"); beep(620, 70); }
-  void happy() { set(6, 2200, "Purrr..."); beep(2600, 40); }
+  void activate() { set(2, 1500); beep(620, 70); }
+  void happy() { set(6, 2200); beep(2600, 40); }
+  void walkTo(uint32_t dur) { set(7, dur); }
   void randomTrick() {
     int r = random(3);
     if (r == 0) activate();
-    else if (r == 1) { set(1, 1800, "*hiss*"); beep(700, 60); }
+    else if (r == 1) { set(1, 1800); beep(700, 60); }
     else happy();
   }
 
@@ -98,7 +111,7 @@ struct CatPlayer {
   void draw(int ox, int oy) {
     const CatAnim& a = A();
     int f = a.count ? (frame % a.count) : 0;
-    blitCatFrame(a.frames[f], ox, oy, DK_BG);
+    blitCatFrame(a.frames[f], ox, oy);
   }
 };
 static CatPlayer anim;
@@ -156,24 +169,30 @@ static void drawHomeChrome() {
   d.fillRect(0, 133, (240 * pct) / 100, 2, DK_FG);
 }
 
-// Word-wrapped bubble in the top-right corner (inside the sprite rect).
-static void drawBubble(const char* text, uint32_t until) {
-  if (!text || millis() > until) return;
-  const int x = 148, y = 17, w = 86, lh = 10;
-  char buf[40];
-  strlcpy(buf, text, sizeof buf);
-  int lines = 1;
-  for (char* c = buf; *c; c++) if (*c == '\n') lines++;
-  int h = lines * lh + 8;
+// ---------------------------------------------------------------- home box
+static void drawBoxBack() {
   auto& d = M5.Display;
-  d.fillRoundRect(x, y, w, h, 5, DK_PANEL);
-  d.drawRoundRect(x, y, w, h, 5, DK_FG);
-  d.setTextFont(1);
-  d.setTextSize(1);
-  d.setTextDatum(textdatum_t::top_left);
-  d.setTextColor(DK_WHITE, DK_PANEL);
-  d.setCursor(x + 5, y + 5);
-  d.print(text);
+  const int x = 168, y = 94, w = 66, h = 38;
+  d.fillRect(x + 3, y + 8, w - 6, h - 8, DK_BOX_D);
+  d.fillTriangle(x + 2, y + 9, x + 20, y - 2, x + 25, y + 10, DK_BOX);
+  d.fillTriangle(x + w - 2, y + 9, x + w - 20, y - 2, x + w - 25, y + 10, DK_BOX);
+  d.fillRect(x + 5, y + 7, w - 10, 3, DK_BOX_L);
+}
+
+static void drawBoxFront() {
+  auto& d = M5.Display;
+  const int x = 168, y = 94, w = 66, h = 38;
+  d.fillRect(x, y + 18, w, h - 18, DK_BOX);
+  d.drawRect(x, y + 18, w, h - 18, DK_BOX_D);
+  d.fillRect(x + w / 2 - 2, y + 18, 4, h - 18, DK_TAPE);
+  d.fillRect(x + 4, y + h + 1, w - 8, 2, DK_PANEL);
+}
+
+static void drawHomeScene(int catX) {
+  M5.Display.fillRect(0, 14, 240, 119, DK_BG);
+  drawBoxBack();
+  anim.draw(catX, 135 - CAT_H - 4);
+  drawBoxFront();
 }
 
 // ---------------------------------------------------------------- desktop loop
@@ -185,28 +204,50 @@ static void desktop() {
   waitRelease();
   uint32_t playNext = millis() + 9000;
   int playAlt = 0;
-  uint32_t lastChrome = 0;
-  int lastIdx = -1, lastFrame = -1;
-  bool lastBubble = false;
+  int catX = 16;
+  int walkTarget = -1;
+  uint32_t nextWalk = millis() + 6000;
+  uint32_t lastStep = 0;
+  int lastIdx = -1, lastFrame = -1, lastCatX = -999;
   M5.Display.fillScreen(DK_BG);
   M5.Power.setExtOutput(false);   // IR tools re-enable the Grove rail themselves
   while (true) {
     Key k = readKey();
-    if (forceRedraw) { forceRedraw = false; lastChrome = 0; lastIdx = -1; }
-    if (k == KeyOk) { mainMenu(); waitRelease(); M5.Display.fillScreen(DK_BG); lastChrome = 0; lastIdx = -1; }
-    else if (k == KeyDown) { passport(); waitRelease(); M5.Display.fillScreen(DK_BG); lastChrome = 0; lastIdx = -1; }
-    else if (k == KeyUp) { anim.randomTrick(); }
-    else if (k == KeyBack) { commandsMenu(); waitRelease(); M5.Display.fillScreen(DK_BG); lastChrome = 0; lastIdx = -1; }
+    if (forceRedraw) { forceRedraw = false; lastIdx = -1; }
+    if (k == KeyOk) { walkTarget = -1; mainMenu(); waitRelease(); M5.Display.fillScreen(DK_BG); lastIdx = -1; }
+    else if (k == KeyDown) { walkTarget = -1; passport(); waitRelease(); M5.Display.fillScreen(DK_BG); lastIdx = -1; }
+    else if (k == KeyUp) { walkTarget = -1; anim.randomTrick(); }
+    else if (k == KeyBack) { walkTarget = -1; commandsMenu(); waitRelease(); M5.Display.fillScreen(DK_BG); lastIdx = -1; }
 
     // Pet behaviour (only when enabled in Settings).
     uint32_t idle = millis() - lastInput;
-    if (dk::petShouldPlay(S.catPlay, anim.busy(), idle, 7000) && millis() > playNext) {
-      anim.set(playAlt ? 4 : 3, 6500, playAlt ? "Squeak!" : "Ball!");
+    if (dk::petShouldPlay(S.catPlay, anim.busy(), idle, 7000) && millis() > playNext && walkTarget < 0) {
+      anim.set(playAlt ? 4 : 3, 6500);
       playAlt ^= 1;
       playNext = millis() + 15000;
     }
-    // Tired cat dozes off when left alone.
-    if (!S.catPlay && !anim.busy() && idle > 20000 && anim.idx != 5) anim.set(5);
+    // Tired cat returns to its box and dozes off.
+    if (!S.catPlay && !anim.busy() && idle > 20000 && anim.idx != 5) {
+      walkTarget = -1;
+      catX = 70;
+      anim.set(5);
+    }
+    // Random walk between the box and the rest of the shelf.
+    if (walkTarget < 0 && !anim.busy() && millis() > nextWalk && S.energy > 10) {
+      static const int targets[] = {-35, 0, 30, 70, 50};
+      walkTarget = targets[random(5)];
+      anim.walkTo(8000);
+    }
+    if (walkTarget >= 0 && millis() - lastStep > 38) {
+      lastStep = millis();
+      if (catX < walkTarget) catX++;
+      else if (catX > walkTarget) catX--;
+      if (abs(catX - walkTarget) <= 1) {
+        walkTarget = -1;
+        anim.set(0);
+        nextWalk = millis() + random(5000, 10000);
+      }
+    }
 
     // Eco: stop the animation clock and drop to 40 MHz after 15 s of no input.
     bool ecoIdle = ecoOn() && (screenOff || (!anim.busy() && idle > ecoIdleMs()));
@@ -229,13 +270,13 @@ static void desktop() {
       if (++saveTick >= 10) { saveTick = 0; settingsSave(); }
     }
     if (screenOff) { delay(40); continue; }
-    bool bubbleOn = anim.bubble && millis() < anim.bubbleUntil;
-    if (anim.idx != lastIdx || anim.frame != lastFrame || bubbleOn != lastBubble) {
-      anim.draw((240 - CAT_W) / 2, 135 - CAT_H - 3);
-      drawBubble(anim.bubble, anim.bubbleUntil);
-      lastIdx = anim.idx; lastFrame = anim.frame; lastBubble = bubbleOn;
+    if (anim.idx != lastIdx || anim.frame != lastFrame || catX != lastCatX) {
+      drawHomeScene(catX);
+      drawHomeChrome();
+      lastIdx = anim.idx;
+      lastFrame = anim.frame;
+      lastCatX = catX;
     }
-    if (millis() - lastChrome > 900) { drawHomeChrome(); lastChrome = millis(); }
     delay(12);
   }
 }

@@ -133,14 +133,14 @@ static void cmdFlashlight() { appFlashlight(); }
 
 // ---------------------------------------------------------------- Nyx
 static void cmdHiss() { anim.activate(); }
-static void cmdBite() { anim.set(2, 2000, "CHOMP!"); beep(520, 70); }
+static void cmdBite() { anim.set(2, 2000); beep(520, 70); }
 static void cmdHappy() { anim.happy(); }
-static void cmdPlay() { anim.set(3, 6500, "Ball!"); beep(2800, 40); S.mood = min(100, S.mood + 20); S.energy = max(0, S.energy - 15); S.hunger = max(0, S.hunger - 5); settingsSave(); }
-static void cmdChase() { anim.set(4, 6500, "Squeak!"); beep(3200, 40); }
+static void cmdPlay() { anim.set(3, 6500); beep(2800, 40); S.mood = min(100, S.mood + 20); S.energy = max(0, S.energy - 15); S.hunger = max(0, S.hunger - 5); settingsSave(); }
+static void cmdChase() { anim.set(4, 6500); beep(3200, 40); }
 static void cmdCatSleep() { anim.set(5); S.energy = min(100, S.energy + 30); settingsSave(); }
 static void cmdCatWake() { anim.reset(); addXp(1); S.energy = max(0, S.energy - 5); settingsSave(); infoPopup("Nyx", T("Nyaa! +1 XP", "Nyaa! +1 XP")); }
 static void cmdPet() { addXp(5); anim.happy(); S.mood = min(100, S.mood + 10); settingsSave(); infoPopup("Nyx", T("Purrr... +5 XP", "Purrr... +5 XP")); }
-static void cmdFeed() { addXp(10); anim.set(6, 2200, "Nom!"); S.hunger = min(100, S.hunger + 25); S.energy = min(100, S.energy + 5); S.mood = min(100, S.mood + 5); settingsSave(); infoPopup("Nyx", T("Nom nom! +10 XP", "Nom nom! +10 XP")); }
+static void cmdFeed() { addXp(10); anim.set(6, 2200); S.hunger = min(100, S.hunger + 25); S.energy = min(100, S.energy + 5); S.mood = min(100, S.mood + 5); settingsSave(); infoPopup("Nyx", T("Nom nom! +10 XP", "Nom nom! +10 XP")); }
 static void cmdNyxStats() { nyxStats(); }
 static void cmdResetXp() {
   if (dialogYesNo(T("Reset XP?", "XP zuruecksetzen?"), T("Nyx goes back to level 1.", "Nyx faellt auf Level 1."), T("Cancel", "Abbrechen"), T("Reset", "Reset"))) {
