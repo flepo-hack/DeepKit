@@ -1,0 +1,10 @@
+# Agent scratch / memory
+.openhands/
+
+# Firmware build artifacts (the release zip carries the prebuilt image)
+momentum-s3-main/dist/build/
+momentum-s3-main/dist/*.bin
+momentum-s3-main/**/__pycache__/
+**/__pycache__/
+*.pyc
+.pytest_cache/
