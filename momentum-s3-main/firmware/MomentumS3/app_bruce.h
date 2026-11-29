@@ -439,16 +439,18 @@ static void appWifiAudit() {
     lines.push_back(String(b));
   }
   LittleFS.mkdir("/wifi");
+  bool wrote = false;
   File f = LittleFS.open("/wifi/audit.txt", "w");
   if (f) {
     f.println("# Nyx WiFi audit (passive)");
     for (auto& l : lines) f.println(l);
     f.close();
+    wrote = true;
   }
   char b[192];
   snprintf(b, sizeof b, "%d APs\nopen %d  WEP %d\nWPA2+ %d  WPA3 %d\nhidden %d  dup %d\n%s",
            n, open, wep, wpa2, wpa3, hidden, dup,
-           f ? "saved /wifi/audit.txt" : "file write failed");
+           wrote ? "saved /wifi/audit.txt" : "file write failed");
   popup(T("WiFi Audit", "WLAN-Audit"), b, nullptr, 0, 0, 7000);
   WiFi.scanDelete();
   WiFi.mode(WIFI_OFF);

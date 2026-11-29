@@ -278,7 +278,7 @@ firmware/MomentumS3/          Arduino sketch
   commands.h                  command palette (9 categories, 108 commands, search)
   core_logic.h                pure logic shared with the host tests
   app_extras.h                stopwatch, timer, password, I2C, power, ...
-  desktop.h                   Nyx mascot, home screen, passport
+  desktop.h                   Nyx mascot, box home, walk, passport
   gen_cat.cpp/.h              4-bit RLE cat frames (generated)
   gen_boot.cpp/.h             boot animation frames (generated)
   app_bruce.h                 Bruce-style menu tree (hardware-honest)
