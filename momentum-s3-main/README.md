@@ -1,9 +1,10 @@
-# DeepKit 5.0 — M5StickS3 (8 MB) firmware
+# DeepKit 5.2 — M5StickS3 (8 MB) firmware
 
 DeepKit is an unofficial, Flipper-Class firmware for the **M5StickS3** (ESP32-S3,
 8 MB flash, 135×240 display). It keeps the Momentum/Flipper way of doing things
 (menus, IR, Bad KB, wireless tools) and adds a proper mascot: **Nyx**, a black
-cat with blue eyes, hiss and bite animations, and tamagotchi-style XP.
+cat with blue eyes, hiss/bite/stretch animations, tamagotchi stats and XP.
+The default UI is deep blue/purple.
 
 > The bundled `dist/DeepKit-M5StickS3-8MB.bin` is a complete 8 MB image built
 > from this source. `download.bat` flashes it in one double-click.
@@ -56,45 +57,79 @@ long** goes back. The last three commands stay at the top.
 
 ## What is inside
 
+### Boot animation — Nyx in a box
+* 16 full-screen 240×135 frames (4-bit RLE, ~5 KB): Nyx sits in a box, jumps
+  out, stretches with a yawn while the progress bar says “Preparing files…”,
+  then the **DeepKit** logo with a paw print and “M5StickS3 firmware”.
+* Any button skips the animation. The “Preparing files…” phase really runs
+  before LittleFS is mounted.
+* Previews: `screenshots/boot_box.png`, `boot_jump.png`, `boot_stretch.png`,
+  `boot_logo.png`, `boot_sheet.png`.
+
 ### Home screen — Nyx
 * Native 240×135 colour mascot (not a scaled 1-bit bitmap).
 * 7 animations: Idle, Hiss, Bite, Play, Chase, Sleep, Happy.
-* Blue eyes, visible fangs and tongue on hiss/bite, cool rim light.
+* Blue eyes, visible fangs and tongue on hiss/bite, purple rim light.
 * Tamagotchi-style XP, levels, bond and a passport screen.
+* **Hunger / Energy / Mood** stats (persisted, slow decay): feed, play, pet and
+  rest from **DeepKit → Nyx stats** or the command palette.
 * **Cat Play** (off by default): after 7 s idle Nyx plays with a ball or chases
   a mouse. Enable it in **Settings → Power → Cat Play**.
 * After 20 s idle Nyx dozes off (unless Cat Play is on).
 
 ### Command palette
 Hold **M5** on the home screen (or open **Main menu → Commands**) to reach every
-action in one place: 9 categories, 80+ commands, recent commands on top and the
-current value shown next to toggles.
+action in one place: 9 categories, **107 commands (92 handlers)**, a text
+**Search…** entry, recent commands on top and the current value shown next to
+toggles.
 
-* **Quick** — Bad Portal, WiFi/BLE scan, IR TV power, Ducky demo, Snake,
-  passport, theme, Cat Play, Eco, sleep, restart.
+* **Quick** — Bad Portal, WiFi/BLE scan, IR TV power, **IR search nearby**,
+  command search, Ducky demo, Snake, Tools, passport, theme, Cat Play, Eco,
+  sleep, restart.
 * **Wireless** — Bad Portal, portal config, captures, WiFi/BLE spam, scanners,
   Web Files, radio off.
-* **Infrared** — universal remotes plus one-tap TV power/mute/volume, AC off,
-  audio, projector, fan, LED, monitor, Blu-ray and IR repeat.
+* **Infrared** — **search nearby (smart)**, step scan, blast power codes, IR
+  sniffer, found devices, universal remotes, plus one-tap TV power/mute/volume,
+  AC off, audio, projector, fan, LED, monitor, Blu-ray and IR repeat.
 * **Bad KB** — menu, Ducky demos, mouse demo.
-* **Apps** — Snake, dice, clock, flashlight.
-* **Nyx** — hiss, bite, happy, play, chase, sleep, wake, pet, feed, passport,
-  Cat Play, unlock animations, level override, reset XP.
+* **Apps** — Snake, dice, clock, flashlight and the Tools menu (stopwatch,
+  timer, password generator, random/8-ball, Morse SOS, unit converter, Grove
+  I2C scan, power dashboard).
+* **Nyx** — hiss, bite, happy, play, chase, sleep, wake, pet, feed, stats,
+  passport, Cat Play, unlock animations, level override, reset XP.
 * **Display** — theme next/previous (16 themes), brightness, menu style,
-  language, cycle animations, animation speed, battery percent, Eco, screen off.
+  language, cycle animations, animation speed, battery percent, Eco level,
+  screen off.
 * **Power** — auto sleep, sleep now, restart, battery info.
 * **System** — main menu, settings, DeepKit, apps, wireless, about, battery,
   memory, storage, MAC, IP, uptime, chip, flash, save settings, format storage,
   factory reset.
+
+### IR search nearby (smart)
+IR is one-way, so “search nearby” is honest: DeepKit blasts the known power
+codes for the selected device type, shows the protocol and progress, and you
+press **OK** the moment the device reacts. The hit is saved to
+`/ir/found.txt` and appears under **IR → Found devices** for one-tap replay.
+* **Smart scan** — one power code every ~1.3 s; press OK on reaction.
+* **Step scan** — one code at a time with a 4 s confirmation window.
+* **Blast power codes** — sends every power code, Back stops.
+* **IR sniffer** — decodes NEC/Samsung/RC5/RC6/Sony/Panasonic/Pioneer and
+  matches the database, showing e.g. “TVs / Power”.
+* **Found devices** — replay or clear saved hits.
 
 ### Power / battery
 * **Settings → Power → Auto Sleep**: Off / 15 / 30 / 60 / 120 s (default 30 s).
   When idle, DeepKit powers the PMIC rails down (near-zero draw) and reboots on
   the power button. On USB it falls back to ESP deep sleep that wakes on either
   button. Auto sleep is skipped while the battery is charging.
-* **Eco Mode** (on by default): the CPU drops from 80 MHz to **40 MHz** after
-  15 s without input and the mascot animation clock freezes; the first key
-  restores full speed. Any key or app wakes it instantly.
+* **Eco Level** (default **Balanced**):
+  * **Off** — 80 MHz, normal animation.
+  * **Balanced** — 40 MHz after 15 s, mascot freezes.
+  * **Max** — 40 MHz after 8 s, animation ticks at half rate, panel sleep
+    capped at 15 s.
+  * **Ultra** — 40 MHz after 4 s, animation ticks at quarter rate, panel sleep
+    capped at 10 s.
+  The first key restores 80 MHz and wakes the panel instantly.
 * The panel is put to **sleep** (not just dimmed) after the screen timeout, and
   wakes on the first press with a forced redraw.
 * The panel is repainted only when something changes, the speaker amp is
@@ -133,10 +168,10 @@ Snake, dice, clock (synced from Web Files), flashlight.
 
 ## Size / optimisation
 
-| | Original port | DeepKit 5.0 |
+| | Original port | DeepKit 5.2 |
 |---|---|---|
 | App binary | 3.21 MB (96 % of a 3 MB partition) | **2.58 MB (41 % of the 6 MB app partition)** |
-| Mascot data | 40 580 lines of dolphin frames | 56 cat frames, 4-bit RLE (~250 KB) |
+| Mascot data | 40 580 lines of dolphin frames | 56 cat frames + 16 boot frames, 4-bit RLE (~260 KB) |
 | Idle repaint | continuous 15–20 ms loop | only on change / animation frame |
 | Idle power | 80 MHz, backlight dimmed | 40 MHz, panel asleep, animation frozen |
 
@@ -175,20 +210,22 @@ The result is `build/MomentumS3.ino.merged.bin` — flash it at `0x0`.
 bash tools/verify.sh         # everything below, one command
 python3 tools/gen_cat.py     # regenerate gen_cat.cpp / gen_logo.cpp + previews
 python3 tools/sim.py         # decode the real C assets and render screens
-bash tools/test_host.sh      # 2.15M host checks under ASan + UBSan
-python3 tools/test_logic.py  # 448+ source, asset, flasher and zip checks
+bash tools/test_host.sh      # 2.27M host checks under ASan + UBSan
+python3 tools/test_logic.py  # 516+ source, asset, boot, flasher and zip checks
 python3 tools/package.py     # rebuild the release zip
 ```
 
 `tools/test_host.cpp` compiles `core_logic.h` on the host with
 `-fsanitize=address,undefined` and fuzzes the DNS responder, the RLE decoder,
-the level table, sleep/pet decisions and the RGB565 palette. `tools/sim.py`
-parses the generated `gen_cat.cpp`, `gen_logo.cpp` and `gen_icons.h`, decodes the
-actual RLE/XBM data and composites the screens. If a frame is corrupt, the
-screenshots break too.
+the level table, sleep/pet decisions, the RGB565 palette, the command-search
+matcher, IR power-name detection, eco timings and protocol ranking.
+`tools/sim.py` parses the generated `gen_cat.cpp`, `gen_boot.cpp`,
+`gen_logo.cpp` and `gen_icons.h`, decodes the actual RLE/XBM data and composites
+the screens. If a frame is corrupt, the screenshots break too.
 
 Screenshots are in `screenshots/`: home (idle/hiss/bite/play/chase/sleep/happy),
-boot logo, DSi and list menus, settings, power, Bad Portal and passport.
+boot (box/jump/stretch/logo), commands/search/tools, IR discovery/sniffer, Nyx
+stats, DSi and list menus, settings, power, Bad Portal and passport.
 
 ---
 
@@ -199,11 +236,13 @@ download.bat                  one-click Windows flasher
 dist/DeepKit-M5StickS3-8MB.bin  prebuilt 8 MB image
 firmware/MomentumS3/          Arduino sketch
   MomentumS3.ino              setup, menus, boot
-  commands.h                  command palette (9 categories, 80+ commands)
+  commands.h                  command palette (9 categories, 107 commands, search)
   core_logic.h                pure logic shared with the host tests
+  app_extras.h                stopwatch, timer, password, I2C, power, ...
   desktop.h                   Nyx mascot, home screen, passport
   gen_cat.cpp/.h              4-bit RLE cat frames (generated)
-  gen_logo.cpp/.h             boot logo frames (generated)
+  gen_boot.cpp/.h             boot animation frames (generated)
+  gen_logo.cpp/.h             legacy logo frames (generated)
   app_portal.h                Bad Portal
   app_wireless.h              Wi-Fi / BLE spam
   app_tools.h                 apps + web files

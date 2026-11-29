@@ -9,8 +9,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-echo "== 1/6 regenerate mascot + logo assets =="
+echo "== 1/6 regenerate mascot + boot + logo assets =="
 python3 tools/gen_cat.py
+python3 tools/gen_boot.py
 
 echo "== 2/6 decode real C assets and render screenshots =="
 python3 tools/sim.py

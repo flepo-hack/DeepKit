@@ -5,11 +5,12 @@
 #include "gen_cat.h"
 #include <time.h>
 
-static const uint16_t DK_BG    = rgb565(7, 16, 31);
-static const uint16_t DK_PANEL = rgb565(12, 26, 48);
-static const uint16_t DK_FG    = rgb565(92, 200, 255);
-static const uint16_t DK_DIM   = rgb565(52, 84, 120);
-static const uint16_t DK_WHITE = rgb565(235, 246, 255);
+static const uint16_t DK_BG    = rgb565(10, 6, 24);
+static const uint16_t DK_PANEL = rgb565(24, 16, 52);
+static const uint16_t DK_FG    = rgb565(155, 123, 255);
+static const uint16_t DK_DIM   = rgb565(96, 78, 150);
+static const uint16_t DK_WHITE = rgb565(240, 238, 255);
+static const uint16_t DK_EYE   = rgb565(92, 200, 255);
 
 // ---------------------------------------------------------------- RLE blit
 static uint16_t catLine[CAT_W];
@@ -214,9 +215,25 @@ static void desktop() {
     if (!S.catPlay && !anim.busy() && idle > 20000 && anim.idx != 5) anim.set(5);
 
     // Eco: stop the animation clock and drop to 40 MHz after 15 s of no input.
-    bool ecoIdle = S.eco && (screenOff || (!anim.busy() && idle > 15000));
+    bool ecoIdle = ecoOn() && (screenOff || (!anim.busy() && idle > ecoIdleMs()));
     if (ecoIdle) powerIdle(); else powerActive();
-    if (!ecoIdle) anim.tick();
+    static uint8_t ecoTick = 0;
+    bool tickAnim = true;
+    if (S.ecoLevel >= 2 && !screenOff) {
+      ecoTick++;
+      tickAnim = (ecoTick % (S.ecoLevel >= 3 ? 4 : 2)) == 0;
+    }
+    if (!ecoIdle && tickAnim) anim.tick();
+    static uint32_t lastDecay = 0;
+    if (millis() - lastDecay > 60000) {
+      lastDecay = millis();
+      if (S.hunger > 0) S.hunger--;
+      if (S.energy > 0) S.energy--;
+      if (S.hunger < 20 || S.energy < 20) { if (S.mood > 0) S.mood--; }
+      else if (S.mood < 100) S.mood++;
+      static uint8_t saveTick = 0;
+      if (++saveTick >= 10) { saveTick = 0; settingsSave(); }
+    }
     if (screenOff) { delay(40); continue; }
     bool bubbleOn = anim.bubble && millis() < anim.bubbleUntil;
     if (anim.idx != lastIdx || anim.frame != lastFrame || bubbleOn != lastBubble) {
@@ -230,6 +247,34 @@ static void desktop() {
 }
 
 // ---------------------------------------------------------------- passport
+static void nyxStats() {
+  waitRelease();
+  while (true) {
+    Key k = readKey();
+    if (k == KeyBack) break;
+    if (k == KeyOk) { S.mood = min(100, S.mood + 5); addXp(1); beep(2600, 12); }
+    if (k == KeyDown) { S.hunger = min(100, S.hunger + 20); S.mood = min(100, S.mood + 3); beep(2200, 12); }
+    if (k == KeyUp) { S.energy = min(100, S.energy + 20); beep(2400, 12); }
+    cv.clear();
+    cv.setFont(FontPrimary);
+    cv.drawStr(2, 8, "Nyx");
+    cv.setFont(FontSecondary);
+    char b[40];
+    snprintf(b, sizeof b, "Lv %d   XP %lu   Bond %u", curLevel(), (unsigned long)S.xp, (unsigned)(S.xp / 10));
+    cv.drawStr(2, 20, b);
+    cv.drawStr(2, 33, T("Hunger", "Hunger"));
+    el_progress(50, 32, 74, S.hunger / 100.0f);
+    cv.drawStr(2, 43, T("Energy", "Energie"));
+    el_progress(50, 42, 74, S.energy / 100.0f);
+    cv.drawStr(2, 53, T("Mood", "Laune"));
+    el_progress(50, 52, 74, S.mood / 100.0f);
+    cv.drawStr(2, 61, T("OK pet  Down feed  Up rest", "OK streicheln  Runter fressen  Hoch ruhen"));
+    cv.flush();
+    delay(20);
+  }
+  settingsSave();
+}
+
 static void passport() {
   waitRelease();
   uint32_t t0 = millis();

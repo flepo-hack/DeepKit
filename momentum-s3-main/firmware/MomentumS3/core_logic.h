@@ -95,4 +95,43 @@ inline bool rleDecode(const uint8_t* data, int len, uint8_t* out, int outLen) {
   return o == outLen;
 }
 
+
+inline char lowerAscii(char c) { return (c >= 'A' && c <= 'Z') ? (char)(c + 32) : c; }
+
+// Case-insensitive substring search (ASCII). Empty needle matches everything.
+inline bool containsCI(const char* hay, const char* needle) {
+  if (!hay || !needle) return false;
+  if (!*needle) return true;
+  for (const char* h = hay; *h; h++) {
+    const char* a = h;
+    const char* b = needle;
+    while (*a && *b && lowerAscii(*a) == lowerAscii(*b)) { a++; b++; }
+    if (!*b) return true;
+  }
+  return false;
+}
+
+// True for "Power", "POWER", "Power_on", "power off", "On", "Off".
+inline bool irPowerName(const char* n) {
+  if (!n) return false;
+  if (!strcasecmp(n, "on") || !strcasecmp(n, "off")) return true;
+  return containsCI(n, "power");
+}
+
+// Eco level 0=off, 1=balanced, 2=max, 3=ultra.
+inline uint32_t ecoIdleMs(int level) {
+  switch (level) {
+    case 1: return 15000;
+    case 2: return 8000;
+    case 3: return 4000;
+    default: return 0xFFFFFFFFu;
+  }
+}
+
+// Lower is sent first by IR discovery (most common consumer protocols).
+inline int protocolRank(int proto) {
+  static const uint8_t rank[15] = {0, 1, 2, 8, 8, 3, 4, 5, 6, 7, 7, 7, 9, 10, 11};
+  return (proto > 0 && proto < 15) ? rank[proto] : 20;
+}
+
 }  // namespace dk

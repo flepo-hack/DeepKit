@@ -210,8 +210,8 @@ check("Cat Play" in ino, "Cat Play not in settings UI")
 check("deepSleepNow();" in ino, "Sleep Now action missing")
 check("appBadPortal" in ino, "Bad Portal not wired into menu")
 check("Wireless" in ino, "Wireless menu missing")
-check("LOGO_FRAMES" in ino, "boot logo not used")
-check("gen_logo.h" in ino, "gen_logo.h not included")
+check("BOOT_FRAMES" in ino, "boot animation not used")
+check("gen_boot.h" in ino, "gen_boot.h not included")
 
 
 # ---------------------------------------------------------------- command palette
@@ -233,26 +233,64 @@ check("commandsMenu" in desk, "command palette not reachable from home")
 check('{"Commands", &A_Momentum_14, commandsMenu}' in ino, "Commands not in main menu")
 check("HOLD M5: COMMANDS" in ino, "boot hint missing")
 check("COMMAND_COUNT" in ino, "command count not shown in About")
+check("commandsSearch" in cmd_h and "textInput" in cmd_h and "Search..." in cmd_h, "command search missing")
+check("dk::containsCI" in cmd_h, "command search does not use shared matcher")
 
 # ---------------------------------------------------------------- pure logic / power
 core = read("core_logic.h")
 check("M5Unified" not in core and "Arduino.h" not in core and "esp_" not in core, "core_logic.h is not hardware-free")
 for fn in ["clampInt", "wrapIndex", "rgb565", "levelFromXp", "autoSleepMs", "shouldAutoSleep",
-           "petShouldPlay", "dnsBuildResponse", "rlePixelCount", "rleDecode"]:
+           "petShouldPlay", "dnsBuildResponse", "rlePixelCount", "rleDecode",
+           "containsCI", "irPowerName", "ecoIdleMs", "protocolRank"]:
     check(fn in core, "core_logic missing %s" % fn)
 check("dk::dnsBuildResponse" in portal, "portal DNS does not use shared builder")
 check("dk::levelFromXp" in views, "level logic not shared")
 check("dk::autoSleepMs" in inp and "dk::shouldAutoSleep" in inp, "sleep logic not shared")
 check("powerIdle()" in desk and "powerActive()" in desk, "CPU scaling not wired")
 check("M5.Display.sleep()" in inp and "M5.Display.wakeup()" in inp, "panel sleep not wired")
-check("S.eco" in inp and 'prefs.putBool("eco"' in inp and 'prefs.getBool("eco"' in inp, "eco setting not persisted")
+check("S.ecoLevel" in inp and 'prefs.putInt("ecol"' in inp and 'prefs.getInt("ecol"' in inp, "eco setting not persisted")
 check("ecoIdle" in desk, "eco idle freeze missing")
 check("settingsReset" in inp, "factory reset helper missing")
 check("cmdFactory" in cmd_h, "factory reset command missing")
-check("Eco Mode" in ino, "Eco mode not in settings UI")
+check("Eco Level" in ino, "Eco level not in settings UI")
 check("M5.Imu.sleep()" in ino, "IMU not parked")
 check("M5.Power.setExtOutput(false)" in ino and "M5.Power.setExtOutput(false)" in desk, "Grove rail not cut")
 check("setCpuFrequencyMhz(40)" in inp and "setCpuFrequencyMhz(80)" in inp, "CPU scaling values missing")
+check("dk::ecoIdleMs" in inp, "eco idle timing not shared")
+check("S.hunger" in inp and "S.energy" in inp and "S.mood" in inp, "Nyx care stats missing")
+check("nyxStats" in desk, "Nyx stats screen missing")
+check("Nyx stats" in cmd_h, "Nyx stats command missing")
+
+# ---------------------------------------------------------------- boot animation
+boot_cpp = read("gen_boot.cpp")
+boot_h = read("gen_boot.h")
+boot_arr = parse_arrays(boot_cpp)
+boot_names = re.findall(r"static const uint8_t (BOOT_f\d+)\[\] PROGMEM", boot_cpp)
+check(len(boot_names) == 16, "expected 16 boot frames, got %d" % len(boot_names))
+check("BOOT_FRAME_COUNT = 16" in boot_cpp, "boot frame count mismatch")
+check("BOOT_PAL565[16]" in boot_cpp and "BOOT_W 240" in boot_h and "BOOT_H 135" in boot_h, "boot metadata missing")
+bad_boot = []
+for n in boot_names:
+    px, mx, tail = rle_pixels(boot_arr[n])
+    if px != 240 * 135 or mx > 15 or tail:
+        bad_boot.append("%s px=%d max=%d tail=%s" % (n, px, mx, tail))
+check(not bad_boot, "boot RLE broken: %s" % bad_boot[:3])
+check(sum(len(boot_arr[n]) for n in boot_names) < 300000, "boot frames too large")
+check("boot" in read("MomentumS3.ino").lower() and "BOOT_PAL565" in ino, "boot blitter missing")
+
+# ---------------------------------------------------------------- IR discovery / tools / Nyx
+irh = read("app_infrared.h")
+for fn in ["irDiscover", "irBlast", "irSniffer", "irFoundMenu", "irFoundAppend", "irMatchDecoded"]:
+    check(fn in irh, "IR discovery missing %s" % fn)
+check("Search nearby (smart)" in irh, "IR search menu entry missing")
+check("dk::irPowerName" in irh and "dk::protocolRank" in irh, "IR search does not use shared helpers")
+extras = read("app_extras.h")
+for fn in ["appStopwatch", "appTimer", "appPassword", "appRandom", "appMorse", "appConverter", "appI2C", "appPower", "appTools"]:
+    check(fn in extras, "tools missing %s" % fn)
+check("appTools" in ino and '{"Tools", &A_Plugins_14, appTools}' in ino, "Tools not in main menu")
+check("appTools" in read("app_tools.h"), "Tools not in Apps menu")
+for word in ["Search nearby (smart)", "Step scan", "Blast power codes", "IR sniffer", "Found devices"]:
+    check(word in cmd_h, "IR command missing: %s" % word)
 
 # level table in the host test must match views.h
 host = open(os.path.join(ROOT, "tools", "test_host.cpp"), encoding="utf-8").read()
@@ -274,7 +312,13 @@ check(not bad_icons, "icon data length mismatch: %s" % bad_icons[:4])
 
 # ---------------------------------------------------------------- screenshots
 shots = sorted(glob.glob(os.path.join(ROOT, "screenshots", "screen_*.png")))
-check(len(shots) >= 15, "expected >=15 screenshots, got %d" % len(shots))
+check(len(shots) >= 24, "expected >=24 screenshots, got %d" % len(shots))
+for want in ["screen_boot_box.png", "screen_boot_jump.png", "screen_boot_stretch.png", "screen_boot.png",
+             "screen_commands.png", "screen_search.png", "screen_tools.png", "screen_ir_discovery.png",
+             "screen_ir_sniffer.png", "screen_nyx_stats.png"]:
+    check(os.path.exists(os.path.join(ROOT, "screenshots", want)), "missing screenshot %s" % want)
+for want in ["boot_box.png", "boot_jump.png", "boot_stretch.png", "boot_logo.png", "boot_sheet.png"]:
+    check(os.path.exists(os.path.join(ROOT, "screenshots", want)), "missing boot preview %s" % want)
 bad_shots = []
 for p in shots:
     im = Image.open(p)
@@ -312,6 +356,9 @@ if os.path.exists(zp):
     check(any(n.endswith("download.bat") for n in names), "zip has no download.bat")
     check(any(n.endswith("commands.h") for n in names), "zip has no commands.h")
     check(any(n.endswith("core_logic.h") for n in names), "zip has no core_logic.h")
+    check(any(n.endswith("gen_boot.cpp") for n in names) and any(n.endswith("gen_boot.h") for n in names), "zip has no boot assets")
+    check(any(n.endswith("app_extras.h") for n in names), "zip has no app_extras.h")
+    check(any(n.endswith("tools/gen_boot.py") for n in names), "zip has no gen_boot.py")
     # the packaged source must match the working tree
     stale = []
     for n in names:
@@ -324,7 +371,7 @@ if os.path.exists(zp):
 
 # ---------------------------------------------------------------- docs
 readme = open(os.path.join(ROOT, "README.md"), encoding="utf-8").read()
-for word in ["Commands", "Eco", "Auto Sleep", "Bad Portal", "download.bat"]:
+for word in ["Commands", "Eco", "Auto Sleep", "Bad Portal", "download.bat", "boot", "IR search", "Tools", "Nyx"]:
     check(word in readme, "README missing %s" % word)
 
 # ---------------------------------------------------------------- report

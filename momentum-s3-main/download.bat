@@ -16,7 +16,7 @@ set "PORT="
 if not exist "%WORK%" mkdir "%WORK%" >nul 2>nul
 
 echo ============================================================
-echo   DeepKit 5.0  -  M5StickS3 8 MB firmware flasher
+echo   DeepKit 5.2  -  M5StickS3 8 MB firmware flasher
 echo ============================================================
 echo.
 
@@ -140,7 +140,7 @@ goto FAIL
 :DONE
 echo.
 echo ============================================================
-echo   Done! DeepKit 5.0 is on the stick.
+echo   Done! DeepKit 5.2 is on the stick.
 echo   It reboots and shows the DeepKit logo, then Nyx.
 echo   Press M5 = menu, side = down, long-press = back.
 echo ============================================================

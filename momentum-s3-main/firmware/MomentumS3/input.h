@@ -21,7 +21,7 @@ struct Settings {
   bool sound = true;
   bool showBatPct = true;
   bool catPlay = false;      // ball / mouse play on the home screen
-  bool eco = true;           // 40 MHz + freeze idle animation after 15 s
+  int ecoLevel = 1;          // 0=off, 1=balanced, 2=max, 3=ultra
   int irRepeat = 1;
   int kbLayout = -1;
   bool kbBle = false;
@@ -29,6 +29,7 @@ struct Settings {
   int lang = 0;              // 0 = English, 1 = Deutsch
   char name[16] = "Stick";
   uint32_t xp = 0;
+  uint8_t hunger = 80, energy = 80, mood = 80;
 };
 static Settings S;
 static Preferences prefs;
@@ -46,7 +47,8 @@ static void settingsLoad() {
   S.sound = prefs.getBool("snd", true);
   S.showBatPct = prefs.getBool("batp", true);
   S.catPlay = prefs.getBool("play", false);
-  S.eco = prefs.getBool("eco", true);
+  S.ecoLevel = prefs.getInt("ecol", prefs.getBool("eco", true) ? 1 : 0);
+  if (S.ecoLevel < 0 || S.ecoLevel > 3) S.ecoLevel = 1;
   S.irRepeat = prefs.getInt("irrep", 1);
   S.kbLayout = prefs.getInt("kbl", -1);
   S.kbBle = prefs.getBool("kbble", false);
@@ -55,6 +57,9 @@ static void settingsLoad() {
   prefs.getString("name", S.name, sizeof(S.name));
   if (!S.name[0]) strcpy(S.name, "Stick");
   S.xp = prefs.getUInt("xp", 0);
+  S.hunger = prefs.getUChar("hng", 80);
+  S.energy = prefs.getUChar("nrg", 80);
+  S.mood = prefs.getUChar("mood", 80);
   prefs.end();
 }
 static void settingsSave() {
@@ -64,16 +69,28 @@ static void settingsSave() {
   prefs.putBool("cycle", S.cycleAnims); prefs.putInt("aspd", S.animSpeed); prefs.putInt("lvlo", S.levelOverride);
   prefs.putBool("unlock", S.unlockAll); prefs.putBool("snd", S.sound); prefs.putBool("batp", S.showBatPct);
   prefs.putBool("play", S.catPlay);
-  prefs.putBool("eco", S.eco);
+  prefs.putInt("ecol", S.ecoLevel); prefs.putBool("eco", S.ecoLevel > 0);
   prefs.putInt("irrep", S.irRepeat); prefs.putInt("kbl", S.kbLayout); prefs.putBool("kbble", S.kbBle);
   prefs.putInt("mstyle", S.menuStyle);
   prefs.putInt("lang", S.lang);
   prefs.putString("name", S.name); prefs.putUInt("xp", S.xp);
+  prefs.putUChar("hng", S.hunger); prefs.putUChar("nrg", S.energy); prefs.putUChar("mood", S.mood);
   prefs.end();
 }
 
 // English (default) or German, depending on S.lang.
 static inline const char* T(const char* en, const char* de) { return S.lang ? de : en; }
+
+static inline bool ecoOn() { return S.ecoLevel > 0; }
+static inline uint32_t ecoIdleMs() { return dk::ecoIdleMs(S.ecoLevel); }
+static inline const char* ecoName() {
+  switch (S.ecoLevel) {
+    case 1: return T("Balanced", "Ausgeglichen");
+    case 2: return T("Max", "Max");
+    case 3: return T("Ultra", "Ultra");
+    default: return T("Off", "Aus");
+  }
+}
 
 static const uint8_t BRIGHT_LV[] = {0, 20, 50, 90, 150, 255};
 static const uint32_t TIMEOUT_MS[] = {0, 15000, 30000, 60000, 120000};
@@ -168,6 +185,8 @@ static Key readKey() {
     if (screenOff) wakeScreen();
   }
   uint32_t to = TIMEOUT_MS[constrain(S.timeoutIdx, 0, 4)];
+  if (to && S.ecoLevel >= 3 && to > 10000) to = 10000;
+  else if (to && S.ecoLevel == 2 && to > 15000) to = 15000;
   if (to && !screenOff && millis() - lastInput > to) screenOffNow();
   autoSleepTick();
   return k;

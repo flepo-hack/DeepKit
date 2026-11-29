@@ -23,11 +23,11 @@ OUT = os.path.join(ROOT, "screenshots")
 os.makedirs(OUT, exist_ok=True)
 
 W, H = 240, 135
-BG = (7, 16, 31)
-PANEL = (12, 26, 48)
-FG = (92, 200, 255)
-DIM = (52, 84, 120)
-WHITE = (235, 246, 255)
+BG = (10, 6, 24)
+PANEL = (24, 16, 52)
+FG = (155, 123, 255)
+DIM = (96, 78, 150)
+WHITE = (240, 238, 255)
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 FONT_B = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
@@ -79,6 +79,21 @@ def parse_logo():
     arr = parse_byte_arrays(text)
     m = re.search(r"const LogoFrame LOGO_FRAMES\[\] = \{(.*?)\};", text, re.S)
     return arr, [(n, int(sz)) for n, sz in re.findall(r"\{(LOGO_\w+),(\d+)\}", m.group(1))]
+
+
+def parse_boot():
+    text = read(os.path.join(FW, "gen_boot.cpp"))
+    arr = parse_byte_arrays(text)
+    pm = re.search(r"BOOT_PAL565\[16\] = \{(.*?)\};", text, re.S)
+    pal = []
+    for v in re.findall(r"0x([0-9a-fA-F]{4})", pm.group(1)):
+        v = int(v, 16)
+        r = ((v >> 11) & 0x1F) * 255 // 31
+        g = ((v >> 5) & 0x3F) * 255 // 63
+        b = (v & 0x1F) * 255 // 31
+        pal.append((r, g, b))
+    m = re.search(r"const BootFrame BOOT_FRAMES\[\] = \{(.*?)\};", text, re.S)
+    return arr, pal, [(n, int(sz)) for n, sz in re.findall(r"\{(BOOT_\w+),(\d+)\}", m.group(1))]
 
 
 def parse_icons():
@@ -276,6 +291,77 @@ def list_screen(title, rows, selected=0, header=True):
     return out
 
 
+
+def canvas_screen(c):
+    c = c.resize((240, 128), Image.NEAREST)
+    out = Image.new("RGB", (W, H), BG)
+    mask = Image.new("L", (W, H), 0)
+    mask.paste(c, (0, 3))
+    out.paste(Image.new("RGB", (W, H), FG), (0, 0), mask)
+    return out
+
+
+def ir_discovery_screen():
+    c = Image.new("L", (128, 64), 0)
+    d = ImageDraw.Draw(c)
+    f1 = ImageFont.truetype(FONT_B, 9)
+    f2 = ImageFont.truetype(FONT, 8)
+    d.text((4, 10), "IR search", font=f1, fill=255, anchor="lm")
+    d.text((4, 24), "TVs", font=f2, fill=255, anchor="lm")
+    d.text((4, 35), "12/240  NEC", font=f2, fill=255, anchor="lm")
+    d.text((4, 46), "OK = it reacted", font=f2, fill=255, anchor="lm")
+    d.text((4, 57), "Back = stop", font=f2, fill=255, anchor="lm")
+    d.rectangle([4, 62, 124, 62], outline=255)
+    d.rectangle([4, 62, 64, 62], fill=255)
+    return canvas_screen(c)
+
+
+def ir_sniffer_screen():
+    c = Image.new("L", (128, 64), 0)
+    d = ImageDraw.Draw(c)
+    f1 = ImageFont.truetype(FONT_B, 9)
+    f2 = ImageFont.truetype(FONT, 8)
+    d.text((4, 10), "IR sniffer", font=f1, fill=255, anchor="lm")
+    d.text((4, 23), "NEC 32 bit", font=f2, fill=255, anchor="lm")
+    d.text((4, 34), "A 04EB  C 10EF", font=f2, fill=255, anchor="lm")
+    d.text((4, 45), "V 20DF10EF", font=f2, fill=255, anchor="lm")
+    d.text((4, 56), "* TVs / Power", font=f2, fill=255, anchor="lm")
+    return canvas_screen(c)
+
+
+def nyx_stats_screen():
+    c = Image.new("L", (128, 64), 0)
+    d = ImageDraw.Draw(c)
+    f1 = ImageFont.truetype(FONT_B, 9)
+    f2 = ImageFont.truetype(FONT, 8)
+    d.text((4, 10), "Nyx", font=f1, fill=255, anchor="lm")
+    d.text((4, 21), "Lv 7  XP 1240  Bond 124", font=f2, fill=255, anchor="lm")
+    for i, (lab, val) in enumerate([("Hunger", 0.72), ("Energy", 0.55), ("Mood", 0.86)]):
+        y = 29 + i * 10
+        d.text((4, y + 4), lab, font=f2, fill=255, anchor="lm")
+        d.rectangle([50, y, 122, y + 6], outline=255)
+        d.rectangle([52, y + 2, 52 + int(68 * val), y + 4], fill=255)
+    d.text((4, 60), "OK pet  Down feed  Up rest", font=f2, fill=255, anchor="lm")
+    return canvas_screen(c)
+
+
+def make_preview(paths, out):
+    cols, rows = 3, 3
+    pad, label = 8, 18
+    cw, ch = 240, 135
+    Wp = cols * cw + (cols + 1) * pad
+    Hp = rows * (ch + label) + (rows + 1) * pad
+    sheet = Image.new("RGB", (Wp, Hp), (8, 5, 18))
+    d = ImageDraw.Draw(sheet)
+    f = ImageFont.truetype(FONT_B, 12)
+    for i, (p, title) in enumerate(paths):
+        x = pad + (i % cols) * (cw + pad)
+        y = pad + (i // cols) * (ch + label + pad)
+        im = Image.open(p).convert("RGB")
+        sheet.paste(im, (x, y))
+        d.text((x + 2, y + ch + 2), title, font=f, fill=(200, 185, 255))
+    sheet.save(out)
+
 def portal_screen():
     c = Image.new("L", (128, 64), 0)
     d = ImageDraw.Draw(c)
@@ -333,9 +419,10 @@ def main():
     global ICONS
     cat_arr, pal, cat_frames, anims = parse_cat()
     logo_arr, logo_frames = parse_logo()
+    boot_arr, boot_pal, boot_frames = parse_boot()
     ICONS = parse_icons()
-    print("parsed: %d cat arrays, %d anims, %d icons, %d logo frames" %
-          (len(cat_arr), len(anims), len(ICONS), len(logo_frames)))
+    print("parsed: %d cat arrays, %d anims, %d icons, %d logo frames, %d boot frames" %
+          (len(cat_arr), len(anims), len(ICONS), len(logo_frames), len(boot_frames)))
 
     def frame(anim_name, idx):
         a = next(x for x in anims if x["name"] == anim_name)
@@ -362,20 +449,48 @@ def main():
     menu_canvas(2, 1).save(os.path.join(OUT, "screen_menu_list.png"))
     list_screen("Settings", ["Display & Sound", "Power", "Passport", "Storage"], 1).save(
         os.path.join(OUT, "screen_settings.png"))
-    list_screen("Power", [("Auto Sleep", "30s"), ("Cat Play", "OFF"), ("Sleep Now", "")], 0).save(
+    list_screen("Power", [("Eco Level", "Balanced"), ("Auto Sleep", "30s"), ("Cat Play", "OFF"), ("Sleep Now", "")], 0).save(
         os.path.join(OUT, "screen_power.png"))
     list_screen("Display", [("Brightness", "60%"), ("Screen Timeout", "30s"), ("Sound", "ON")], 0).save(
         os.path.join(OUT, "screen_display.png"))
+    list_screen("Commands", ["Search...", "Quick", "Wireless", "Infrared", "Bad KB", "Apps", "Nyx", "Display", "Power", "System"], 0).save(
+        os.path.join(OUT, "screen_commands.png"))
+    list_screen("Results: ir", ["IR: search nearby", "IR sniffer", "Found devices", "Search commands"], 0).save(
+        os.path.join(OUT, "screen_search.png"))
+    list_screen("Tools", ["Stopwatch", "Timer", "Password", "Random", "Morse SOS", "Converter", "I2C scan", "Power"], 0).save(
+        os.path.join(OUT, "screen_tools.png"))
+    ir_discovery_screen().save(os.path.join(OUT, "screen_ir_discovery.png"))
+    ir_sniffer_screen().save(os.path.join(OUT, "screen_ir_sniffer.png"))
+    nyx_stats_screen().save(os.path.join(OUT, "screen_nyx_stats.png"))
     portal_screen().save(os.path.join(OUT, "screen_portal.png"))
     passport_screen().save(os.path.join(OUT, "screen_passport.png"))
 
-    # boot logo (real logo frame)
-    name, size = logo_frames[1]
-    data = logo_arr[name]
-    px = decode_rle(data, 240, 135)
-    logo = sprite_rgba(px, 240, 135, pal).convert("RGB")
-    boot_screen(logo).save(os.path.join(OUT, "screen_boot.png"))
+    # boot animation (real generated frames)
+    def boot_img(idx):
+        name, size = boot_frames[idx]
+        data = boot_arr[name]
+        if len(data) != size:
+            raise SystemExit("size mismatch %s: %d != %d" % (name, len(data), size))
+        return sprite_rgba(decode_rle(data, 240, 135), 240, 135, boot_pal).convert("RGB")
+
+    boot_img(0).save(os.path.join(OUT, "screen_boot_box.png"))
+    boot_img(5).save(os.path.join(OUT, "screen_boot_jump.png"))
+    boot_img(8).save(os.path.join(OUT, "screen_boot_stretch.png"))
+    logo = boot_img(12)
+    logo.save(os.path.join(OUT, "screen_boot.png"))
     logo.save(os.path.join(OUT, "screen_logo.png"))
+
+    make_preview([
+        (os.path.join(OUT, "screen_boot_box.png"), "Boot: Nyx in a box"),
+        (os.path.join(OUT, "screen_boot_jump.png"), "Boot: jump out"),
+        (os.path.join(OUT, "screen_boot_stretch.png"), "Boot: stretch + yawn"),
+        (os.path.join(OUT, "screen_boot.png"), "DeepKit paw logo"),
+        (os.path.join(OUT, "screen_home_idle.png"), "Home: Nyx"),
+        (os.path.join(OUT, "screen_home_hiss.png"), "Hiss"),
+        (os.path.join(OUT, "screen_home_bite.png"), "Bite"),
+        (os.path.join(OUT, "screen_commands.png"), "Command palette"),
+        (os.path.join(OUT, "screen_ir_discovery.png"), "Smart IR search"),
+    ], os.path.join(OUT, "deepkit_preview.png"))
 
     print("wrote screens to", OUT)
 

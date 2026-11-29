@@ -242,6 +242,68 @@ static void testMoreFuzz() {
   CHECK(dk::dnsBuildResponse(q.data(), (int)q.size(), resp, (int)q.size() + 16) == n);
 }
 
+
+static bool refContainsCI(const char* hay, const char* needle) {
+  if (!hay || !needle) return false;
+  if (!*needle) return true;
+  size_t hn = strlen(hay), nn = strlen(needle);
+  if (nn > hn) return false;
+  for (size_t i = 0; i + nn <= hn; i++) {
+    size_t j = 0;
+    while (j < nn && dk::lowerAscii(hay[i + j]) == dk::lowerAscii(needle[j])) j++;
+    if (j == nn) return true;
+  }
+  return false;
+}
+
+static void testSearchEcoIr() {
+  CHECK(dk::containsCI("IR: search nearby", "search"));
+  CHECK(dk::containsCI("IR: SEARCH nearby", "seArCh"));
+  CHECK(!dk::containsCI("abc", "d"));
+  CHECK(dk::containsCI("abc", ""));
+  CHECK(!dk::containsCI(nullptr, "a"));
+  CHECK(!dk::containsCI("a", nullptr));
+
+  CHECK(dk::irPowerName("Power"));
+  CHECK(dk::irPowerName("POWER"));
+  CHECK(dk::irPowerName("Power_on"));
+  CHECK(dk::irPowerName("power off"));
+  CHECK(dk::irPowerName("On"));
+  CHECK(dk::irPowerName("Off"));
+  CHECK(!dk::irPowerName("Volume"));
+  CHECK(!dk::irPowerName(nullptr));
+
+  CHECK(dk::ecoIdleMs(0) == 0xFFFFFFFFu);
+  CHECK(dk::ecoIdleMs(1) == 15000);
+  CHECK(dk::ecoIdleMs(2) == 8000);
+  CHECK(dk::ecoIdleMs(3) == 4000);
+  CHECK(dk::ecoIdleMs(-1) == 0xFFFFFFFFu);
+  CHECK(dk::ecoIdleMs(4) == 0xFFFFFFFFu);
+  for (int lv = 0; lv <= 3; lv++) {
+    uint32_t a = dk::ecoIdleMs(lv);
+    CHECK(a == 0xFFFFFFFFu || (a >= 4000 && a <= 15000));
+  }
+
+  CHECK(dk::protocolRank(1) < dk::protocolRank(5));
+  CHECK(dk::protocolRank(5) < dk::protocolRank(9));
+  CHECK(dk::protocolRank(0) == 20);
+  CHECK(dk::protocolRank(15) == 20);
+  CHECK(dk::protocolRank(-3) == 20);
+  for (int p = 0; p < 15; p++) CHECK(dk::protocolRank(p) <= 20);
+
+  // fuzz containsCI against a straightforward reference
+  char hay[24], needle[8];
+  const char alphabet[] = "abcABC 012";
+  for (int i = 0; i < 120000; i++) {
+    int hl = (int)(rnd() % 20), nl = (int)(rnd() % 6);
+    for (int j = 0; j < hl; j++) hay[j] = alphabet[rnd() % (sizeof(alphabet) - 1)];
+    hay[hl] = 0;
+    for (int j = 0; j < nl; j++) needle[j] = alphabet[rnd() % (sizeof(alphabet) - 1)];
+    needle[nl] = 0;
+    CHECK(dk::containsCI(hay, needle) == refContainsCI(hay, needle));
+  }
+}
+
 int main() {
   testRgb();
   testClampWrap();
@@ -250,6 +312,7 @@ int main() {
   testDns();
   testRle();
   testMoreFuzz();
+  testSearchEcoIr();
   std::printf("%d checks, %d failure(s)\n", checks, failures);
   return failures ? 1 : 0;
 }

@@ -1,6 +1,7 @@
 // Apps: Snake, Clock, Flashlight, WiFi Scanner, BLE Scanner, Web Files (Upload + Zeit-Sync), Dice
 #pragma once
 #include "views.h"
+#include "app_extras.h"
 #include <WiFi.h>
 #include <WebServer.h>
 #include <LittleFS.h>
@@ -304,13 +305,14 @@ static void appWifiSpam();
 static void appApps() {
   int sel = 0;
   while (true) {
-    sel = submenu("Apps", {"Snake", T("Dice", "Wuerfel"), T("Clock", "Uhr"), T("Flashlight", "Taschenlampe")}, sel);
+    sel = submenu("Apps", {"Snake", T("Dice", "Wuerfel"), T("Clock", "Uhr"), T("Flashlight", "Taschenlampe"), T("Tools", "Werkzeuge")}, sel);
     if (sel < 0) return;
     switch (sel) {
       case 0: appSnake(); break;
       case 1: appDice(); break;
       case 2: appClock(); break;
       case 3: appFlashlight(); break;
+      case 4: appTools(); break;
     }
   }
 }

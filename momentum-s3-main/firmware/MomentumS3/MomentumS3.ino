@@ -1,5 +1,5 @@
 // =====================================================================
-//  DeepKit 5.0 - M5StickS3 (ESP32-S3, 8 MB) firmware
+//  DeepKit 5.2 - M5StickS3 (ESP32-S3, 8 MB) firmware
 //  Flipper-Class toolkit in the spirit of Momentum-Firmware (GPL-3.0):
 //   - DeepKit home screen with "Nyx", the black cat mascot (blue eyes,
 //     hiss + bite animations, tamagotchi-style XP/levels, optional play)
@@ -24,26 +24,26 @@
 #include "app_wireless.h"
 #include "app_portal.h"
 #include "commands.h"
-#include "gen_logo.h"
+#include "gen_boot.h"
 
-#define FW_VERSION "DeepKit 5.0"
+#define FW_VERSION "DeepKit 5.2"
 
-// ---------------------------------------------------------------- boot logo
-static uint16_t logoLine[LOGO_W];
+// ---------------------------------------------------------------- boot animation
+static uint16_t bootLine[BOOT_W];
 
-static void blitLogo(const LogoFrame& f) {
+static void blitBoot(const BootFrame& f) {
   const uint8_t* p = f.rle;
   const uint8_t* end = p + f.len;
   int px = 0, row = 0;
   M5.Display.startWrite();
-  while (p + 1 < end && row < LOGO_H) {
+  while (p + 1 < end && row < BOOT_H) {
     int cnt = *p++;
-    int idx = *p++;
-    uint16_t col = idx ? CAT_PAL565[idx] : 0x0000;
-    while (cnt-- && row < LOGO_H) {
-      logoLine[px++] = col;
-      if (px == LOGO_W) {
-        M5.Display.pushImage(0, row, LOGO_W, 1, logoLine);
+    int idx = *p++ & 0xF;
+    uint16_t col = BOOT_PAL565[idx];
+    while (cnt-- && row < BOOT_H) {
+      bootLine[px++] = col;
+      if (px == BOOT_W) {
+        M5.Display.pushImage(0, row, BOOT_W, 1, bootLine);
         px = 0;
         row++;
       }
@@ -52,26 +52,25 @@ static void blitLogo(const LogoFrame& f) {
   M5.Display.endWrite();
 }
 
+// Nyx in a box -> jump -> stretch -> DeepKit logo with paw.  Any button skips.
 static void bootScreen() {
-  uint32_t t0 = millis();
-  int f = 0;
-  while (millis() - t0 < 1500) {
+  for (int i = 0; i < BOOT_FRAME_COUNT; i++) {
     M5.update();
-    blitLogo(LOGO_FRAMES[(f / 5) % LOGO_FRAME_COUNT]);
-    int w = (int)((millis() - t0) * LOGO_W / 1500);
-    M5.Display.fillRect(0, LOGO_H - 4, w, 3, DK_FG);
-    f++;
-    delay(55);
+    if (M5.BtnA.isPressed() || M5.BtnB.isPressed()) break;
+    blitBoot(BOOT_FRAMES[i]);
+    if (i == 0) beep(1500, 22);
+    if (i == 4) beep(2000, 22);
+    if (i == 7) beep(2600, 26);
+    if (i == 12) { beep(3000, 30); delay(35); beep(3800, 40); }
+    delay(i < 12 ? 95 : 150);
   }
-  beep(2400, 30);
-  delay(60);
-  beep(3200, 40);
+  delay(450);
   M5.Display.setTextFont(1);
   M5.Display.setTextSize(1);
   M5.Display.setTextDatum(textdatum_t::middle_center);
   M5.Display.setTextColor(DK_DIM, DK_BG);
-  M5.Display.drawString("HOLD M5: COMMANDS", 120, 124);
-  delay(350);
+  M5.Display.drawString("HOLD M5: COMMANDS", 120, 128);
+  delay(300);
   M5.Display.fillScreen(DK_BG);
 }
 
@@ -87,6 +86,7 @@ static void appMomentum() {
     {T("Unlock All Anims", "Alle Anims frei"), [] { return String(S.unlockAll ? "ON" : "OFF"); }, [](int) { S.unlockAll = !S.unlockAll; anim.reset(); }},
     {T("Battery Percent", "Akku-Prozent"), [] { return String(S.showBatPct ? "ON" : "OFF"); }, [](int) { S.showBatPct = !S.showBatPct; }},
     {T("Device Name", "Geraete-Name"), [] { return String(S.name); }, [](int) { char b[16]; strlcpy(b, S.name, sizeof b); if (textInput(T("Device name", "Geraete-Name"), b, 12)) strlcpy(S.name, b, sizeof S.name); }},
+    {T("Nyx stats", "Nyx-Werte"), [] { return String(""); }, [](int) { nyxStats(); }},
   };
   varItemList("DeepKit", v);
 }
@@ -145,7 +145,7 @@ static void appSettings() {
       std::vector<VarItem> v = {
         {T("Auto Sleep", "Auto-Sleep"), [] { const char* n[] = {T("Off", "Aus"), "15s", "30s", "60s", "120s"}; return String(n[constrain(S.autoSleepIdx, 0, 4)]); }, [](int) { S.autoSleepIdx = (S.autoSleepIdx + 1) % 5; }},
         {T("Cat Play", "Katze spielt"), [] { return String(S.catPlay ? "ON" : "OFF"); }, [](int) { S.catPlay = !S.catPlay; }},
-        {T("Eco Mode", "Eco-Modus"), [] { return String(S.eco ? "ON" : "OFF"); }, [](int) { S.eco = !S.eco; if (S.eco) powerIdle(); else powerActive(); }},
+        {T("Eco Level", "Eco-Stufe"), [] { return String(ecoName()); }, [](int) { S.ecoLevel = (S.ecoLevel + 1) % 4; if (S.ecoLevel) powerIdle(); else powerActive(); }},
         {T("Sleep Now", "Jetzt schlafen"), [] { return String(""); }, [](int) { deepSleepNow(); }},
       };
       varItemList(T("Power", "Energie"), v);
@@ -192,6 +192,7 @@ static const MainItem MAIN_ITEMS[] = {
   {"Bad KB", &A_BadUsb_14, appBadKb},
   {"Wireless", &A_Sub1ghz_14, appWireless},
   {"Apps", &A_Plugins_14, appApps},
+  {"Tools", &A_Plugins_14, appTools},
   {"DeepKit", &I_CC_Momentum_16x16, appMomentum},
   {"Settings", &A_Settings_14, appSettings},
 };
@@ -203,6 +204,7 @@ static const char* mainName(const char* n) {
   if (!strcmp(n, "Infrared")) return T("Infrared", "Infrarot");
   if (!strcmp(n, "Wireless")) return T("Wireless", "Funk");
   if (!strcmp(n, "Settings")) return T("Settings", "Einstellungen");
+  if (!strcmp(n, "Tools")) return T("Tools", "Werkzeuge");
   return n;
 }
 
@@ -280,14 +282,14 @@ void setup() {
   M5.BtnA.setHoldThresh(550);
   M5.BtnB.setHoldThresh(450);
   settingsLoad();
+  M5.Speaker.setVolume(70);
+  applyBrightness();
+  bootScreen();
   cv.begin();
   cv.setTheme(S.theme);
-  applyBrightness();
-  M5.Speaker.setVolume(70);
   if (!LittleFS.begin(true)) { /* formatted on first boot */ }
   randomSeed(esp_random());
   rtcToSystem();
-  bootScreen();
   lastInput = millis();
 }
 

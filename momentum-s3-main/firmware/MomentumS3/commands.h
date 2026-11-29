@@ -12,6 +12,7 @@
 #include <esp_mac.h>
 
 static void mainMenu();
+static void commandsSearch();
 static void appSettings();
 static void appMomentum();
 static void appWireless();
@@ -33,6 +34,7 @@ struct Command {
 
 // ---------------------------------------------------------------- helpers
 static const char* valTheme() { return THEMES[S.theme].name; }
+static const char* val_eco() { return ecoName(); }
 static const char* valBright() { static char b[16]; snprintf(b, sizeof b, "%d%%", BRIGHT_LV[dk::clampInt(S.brightness, 1, 5)] * 100 / 255); return b; }
 static const char* valAutoSleep() {
   static const char* n[] = {"Off", "15s", "30s", "60s", "120s"};
@@ -45,7 +47,6 @@ static const char* valIrRepeat() { static char b[8]; snprintf(b, sizeof b, "%d",
 static const char* valLevel() { static char b[16]; snprintf(b, sizeof b, "%d", curLevel()); return b; }
 #define VAL_ONOFF(field) static const char* val_##field() { return S.field ? "ON" : "OFF"; }
 VAL_ONOFF(catPlay)
-VAL_ONOFF(eco)
 VAL_ONOFF(cycleAnims)
 VAL_ONOFF(showBatPct)
 VAL_ONOFF(unlockAll)
@@ -102,6 +103,21 @@ static void cmdIrLedOn() { irQuick("LEDs", "Power_on"); }
 static void cmdIrLedOff() { irQuick("LEDs", "Power_off"); }
 static void cmdIrMonitorPower() { irQuick("Monitors", "POWER"); }
 static void cmdIrBlurayPower() { irQuick("Blu-ray/DVD", "Power"); }
+static void cmdIrSearch() { irDiscover(false); }
+static void cmdIrStepScan() { irDiscover(true); }
+static void cmdIrBlast() { irBlast(); }
+static void cmdIrSniffer() { irSniffer(); }
+static void cmdIrFound() { irFoundMenu(); }
+static void cmdSearch() { commandsSearch(); }
+static void cmdTools() { appTools(); }
+static void cmdStopwatch() { appStopwatch(); }
+static void cmdTimer() { appTimer(); }
+static void cmdPassword() { appPassword(); }
+static void cmdRandom() { appRandom(); }
+static void cmdMorse() { appMorse(); }
+static void cmdConverter() { appConverter(); }
+static void cmdI2C() { appI2C(); }
+static void cmdPowerDash() { appPower(); }
 
 // ---------------------------------------------------------------- Bad KB
 static void cmdDuckyDemo() { if (DEMO_SCRIPT_COUNT > 0) badkbRun(DEMO_SCRIPTS[0].name, DEMO_SCRIPTS[0].text); }
@@ -117,12 +133,13 @@ static void cmdFlashlight() { appFlashlight(); }
 static void cmdHiss() { anim.activate(); }
 static void cmdBite() { anim.set(2, 2000, "CHOMP!"); beep(520, 70); }
 static void cmdHappy() { anim.happy(); }
-static void cmdPlay() { anim.set(3, 6500, "Ball!"); beep(2800, 40); }
+static void cmdPlay() { anim.set(3, 6500, "Ball!"); beep(2800, 40); S.mood = min(100, S.mood + 20); S.energy = max(0, S.energy - 15); S.hunger = max(0, S.hunger - 5); settingsSave(); }
 static void cmdChase() { anim.set(4, 6500, "Squeak!"); beep(3200, 40); }
-static void cmdCatSleep() { anim.set(5); }
-static void cmdCatWake() { anim.reset(); addXp(1); infoPopup("Nyx", T("Nyaa! +1 XP", "Nyaa! +1 XP")); }
-static void cmdPet() { addXp(5); anim.happy(); infoPopup("Nyx", T("Purrr... +5 XP", "Purrr... +5 XP")); }
-static void cmdFeed() { addXp(10); anim.set(6, 2200, "Nom!"); infoPopup("Nyx", T("Nom nom! +10 XP", "Nom nom! +10 XP")); }
+static void cmdCatSleep() { anim.set(5); S.energy = min(100, S.energy + 30); settingsSave(); }
+static void cmdCatWake() { anim.reset(); addXp(1); S.energy = max(0, S.energy - 5); settingsSave(); infoPopup("Nyx", T("Nyaa! +1 XP", "Nyaa! +1 XP")); }
+static void cmdPet() { addXp(5); anim.happy(); S.mood = min(100, S.mood + 10); settingsSave(); infoPopup("Nyx", T("Purrr... +5 XP", "Purrr... +5 XP")); }
+static void cmdFeed() { addXp(10); anim.set(6, 2200, "Nom!"); S.hunger = min(100, S.hunger + 25); S.energy = min(100, S.energy + 5); S.mood = min(100, S.mood + 5); settingsSave(); infoPopup("Nyx", T("Nom nom! +10 XP", "Nom nom! +10 XP")); }
+static void cmdNyxStats() { nyxStats(); }
 static void cmdResetXp() {
   if (dialogYesNo(T("Reset XP?", "XP zuruecksetzen?"), T("Nyx goes back to level 1.", "Nyx faellt auf Level 1."), T("Cancel", "Abbrechen"), T("Reset", "Reset"))) {
     S.xp = 0; settingsSave(); anim.reset(); infoPopup(T("Done", "Fertig"), T("XP reset", "XP zurueckgesetzt"));
@@ -141,7 +158,7 @@ static void cmdLang() { S.lang ^= 1; settingsSave(); infoPopup(T("Language", "Sp
 static void cmdCycle() { S.cycleAnims = !S.cycleAnims; settingsSave(); infoPopup(T("Cycle animations", "Animationen"), S.cycleAnims ? "ON" : "OFF"); }
 static void cmdAnimSpeed() { S.animSpeed = S.animSpeed % 4 + 1; settingsSave(); infoPopup(T("Anim speed", "Anim-Tempo"), valAnimSpeed()); }
 static void cmdBatPct() { S.showBatPct = !S.showBatPct; settingsSave(); infoPopup(T("Battery %", "Akku-Prozent"), S.showBatPct ? "ON" : "OFF"); }
-static void cmdEco() { S.eco = !S.eco; settingsSave(); if (S.eco) powerIdle(); else powerActive(); infoPopup(T("Eco mode", "Eco-Modus"), S.eco ? "ON" : "OFF"); }
+static void cmdEco() { S.ecoLevel = (S.ecoLevel + 1) % 4; settingsSave(); if (S.ecoLevel) powerIdle(); else powerActive(); infoPopup(T("Eco mode", "Eco-Modus"), ecoName()); }
 static void cmdScreenOff() { screenOffNow(); }
 static void cmdIrRepeat() { S.irRepeat = S.irRepeat % 9 + 1; settingsSave(); infoPopup(T("IR repeat", "IR-Wiederholung"), valIrRepeat()); }
 static void cmdLevel() { S.levelOverride = (S.levelOverride + 1) % 31; settingsSave(); anim.reset(); infoPopup(T("Cat level", "Katzen-Level"), valLevel()); }
@@ -219,6 +236,8 @@ static const Command COMMANDS[] = {
   {"WiFi scan", "WLAN-Scan", CC_QUICK, cmdWifiScan, nullptr},
   {"BLE scan", "BLE-Scan", CC_QUICK, cmdBleScan, nullptr},
   {"IR: TV power", "IR: TV Power", CC_QUICK, cmdIrTvPower, nullptr},
+  {"IR: search nearby", "IR: suche in Naehe", CC_QUICK, cmdIrSearch, nullptr},
+  {"Search commands", "Befehle suchen", CC_QUICK, cmdSearch, nullptr},
   {"Ducky demo", "Ducky-Demo", CC_QUICK, cmdDuckyDemo, nullptr},
   {"Snake", "Snake", CC_QUICK, cmdSnake, nullptr},
   {"Passport", "Passport", CC_QUICK, cmdPassport, nullptr},
@@ -240,6 +259,11 @@ static const Command COMMANDS[] = {
   {"WiFi off", "WLAN aus", CC_WIRELESS, cmdWifiOff, nullptr},
 
   // Infrared
+  {"Search nearby (smart)", "In der Naehe suchen", CC_IR, cmdIrSearch, nullptr},
+  {"Step scan", "Schritt-Scan", CC_IR, cmdIrStepScan, nullptr},
+  {"Blast power codes", "Power-Codes blasten", CC_IR, cmdIrBlast, nullptr},
+  {"IR sniffer", "IR-Schnueffler", CC_IR, cmdIrSniffer, nullptr},
+  {"Found devices", "Gefundene Geraete", CC_IR, cmdIrFound, nullptr},
   {"Universal remotes", "Universal-FB", CC_IR, cmdInfrared, nullptr},
   {"TV power", "TV Power", CC_IR, cmdIrTvPower, nullptr},
   {"TV mute", "TV Mute", CC_IR, cmdIrTvMute, nullptr},
@@ -262,10 +286,20 @@ static const Command COMMANDS[] = {
   {"Ducky mouse", "Ducky-Maus", CC_BADKB, cmdDuckyMouse, nullptr},
 
   // Apps
+  {"Tools menu", "Werkzeuge", CC_QUICK, cmdTools, nullptr},
   {"Snake", "Snake", CC_APPS, cmdSnake, nullptr},
   {"Dice", "Wuerfel", CC_APPS, cmdDice, nullptr},
   {"Clock", "Uhr", CC_APPS, cmdClock, nullptr},
   {"Flashlight", "Taschenlampe", CC_APPS, cmdFlashlight, nullptr},
+  {"Tools menu", "Werkzeuge", CC_APPS, cmdTools, nullptr},
+  {"Stopwatch", "Stoppuhr", CC_APPS, cmdStopwatch, nullptr},
+  {"Timer", "Timer", CC_APPS, cmdTimer, nullptr},
+  {"Password generator", "Passwort-Generator", CC_APPS, cmdPassword, nullptr},
+  {"Random / 8-ball", "Zufall / 8-ball", CC_APPS, cmdRandom, nullptr},
+  {"Morse SOS", "Morse SOS", CC_APPS, cmdMorse, nullptr},
+  {"Unit converter", "Umrechner", CC_APPS, cmdConverter, nullptr},
+  {"I2C scan (Grove)", "I2C-Scan (Grove)", CC_APPS, cmdI2C, nullptr},
+  {"Power dashboard", "Energie-Dashboard", CC_APPS, cmdPowerDash, nullptr},
 
   // Nyx
   {"Hiss", "Fauch", CC_CAT, cmdHiss, nullptr},
@@ -277,6 +311,7 @@ static const Command COMMANDS[] = {
   {"Wake", "Aufwecken", CC_CAT, cmdCatWake, nullptr},
   {"Pet", "Streicheln", CC_CAT, cmdPet, nullptr},
   {"Feed", "Fuettern", CC_CAT, cmdFeed, nullptr},
+  {"Nyx stats", "Nyx-Werte", CC_CAT, cmdNyxStats, nullptr},
   {"Passport", "Passport", CC_CAT, cmdPassport, nullptr},
   {"Cat play", "Katze spielt", CC_CAT, cmdCatPlay, val_catPlay},
   {"Unlock animations", "Anims freischalten", CC_CAT, cmdUnlock, val_unlockAll},
@@ -369,6 +404,22 @@ static void commandList(CmdCat cat) {
   }
 }
 
+static void commandsSearch() {
+  char q[24] = "";
+  if (!textInput(T("Search commands", "Befehle suchen"), q, 20)) return;
+  String needle(q);
+  if (!needle.length()) return;
+  std::vector<String> labels;
+  std::vector<int> map;
+  for (int i = 0; i < COMMAND_COUNT; i++) {
+    String s = cmdLabel(i);
+    if (dk::containsCI(s.c_str(), needle.c_str())) { labels.push_back(s); map.push_back(i); }
+  }
+  if (labels.empty()) { popup(T("No match", "Kein Treffer"), q); return; }
+  int sel = submenu(T("Results", "Treffer"), labels);
+  if (sel >= 0) runCommand(map[sel]);
+}
+
 static void commandsMenu() {
   int sel = 0;
   while (true) {
@@ -380,12 +431,14 @@ static void commandsMenu() {
       items.push_back(String("* ") + cmdLabel(i));
       map.push_back(i);
     }
+    items.push_back(T("Search...", "Suchen...")); map.push_back(-200);
     for (int c = 0; c < CC_COUNT; c++) { items.push_back(cmdCatName((CmdCat)c)); map.push_back(-1 - c); }
     items.push_back(T("All commands", "Alle Befehle")); map.push_back(-100);
     sel = submenu(T("Commands", "Befehle"), items, sel);
     if (sel < 0) return;
     int m = map[sel];
     if (m >= 0) runCommand(m);
+    else if (m == -200) commandsSearch();
     else if (m == -100) commandList(CC_COUNT);
     else commandList((CmdCat)(-1 - m));
   }
