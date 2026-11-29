@@ -9,6 +9,7 @@
 #include "app_badkb.h"
 #include "app_wireless.h"
 #include "app_portal.h"
+#include <esp_mac.h>
 
 static void mainMenu();
 static void appSettings();
@@ -169,9 +170,17 @@ static void cmdStorageInfo() {
   snprintf(b, sizeof b, T("%lu of %lu KB used", "%lu von %lu KB belegt"), (unsigned long)(LittleFS.usedBytes() / 1024), (unsigned long)(LittleFS.totalBytes() / 1024));
   infoPopup(T("Storage", "Speicher"), b);
 }
-static void cmdMac() { String s = WiFi.macAddress(); infoPopup("MAC", s.c_str()); }
+static void cmdMac() {
+  uint8_t m[6] = {0};
+  esp_read_mac(m, ESP_MAC_WIFI_STA);
+  char b[24];
+  snprintf(b, sizeof b, "%02X:%02X:%02X:%02X:%02X:%02X", m[0], m[1], m[2], m[3], m[4], m[5]);
+  infoPopup("MAC", b);
+}
 static void cmdIp() {
-  String s = WiFi.getMode() == WIFI_AP ? WiFi.softAPIP().toString() : WiFi.localIP().toString();
+  String s;
+  if (WiFi.getMode() & WIFI_AP) s = WiFi.softAPIP().toString();
+  else s = WiFi.localIP().toString();
   if (!s.length() || s == "0.0.0.0") s = T("not connected", "nicht verbunden");
   infoPopup("IP", s.c_str());
 }
