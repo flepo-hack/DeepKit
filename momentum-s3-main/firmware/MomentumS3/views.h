@@ -50,9 +50,8 @@ static void drawBattery(int x, int y) {
 static void __attribute__((unused)) drawStatusBar() {
   cv.setColor(ColorBlack);
   cv.drawLine(0, 10, 127, 10);
-  drawPaw(6, 5, 1);
   cv.setFont(FontSecondary);
-  cv.drawStr(14, 9, "DEEPKIT");
+  cv.drawStr(6, 9, "NYX");
   drawBattery(100, 2);
 }
 

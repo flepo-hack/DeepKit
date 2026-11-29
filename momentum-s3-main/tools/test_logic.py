@@ -17,7 +17,6 @@ ROOT = os.path.dirname(HERE)
 FW = os.path.join(ROOT, "firmware", "MomentumS3")
 
 CAT_W, CAT_H = 232, 118
-LOGO_W, LOGO_H = 240, 135
 
 failures = []
 checks = 0
@@ -58,7 +57,6 @@ def rle_pixels(data):
 # ---------------------------------------------------------------- assets
 cat_cpp = read("gen_cat.cpp")
 cat_h = read("gen_cat.h")
-logo_cpp = read("gen_logo.cpp")
 icons_h = read("gen_icons.h")
 
 cat_arr = parse_arrays(cat_cpp)
@@ -94,18 +92,6 @@ for name, key, count, fps in anims:
 names = {a[0] for a in anims}
 for need in ("Idle", "Hiss", "Bite", "Play", "Chase", "Sleep", "Happy"):
     check(need in names, "missing animation %s" % need)
-
-logo_arr = parse_arrays(logo_cpp)
-lm = re.search(r"const LogoFrame LOGO_FRAMES\[\] = \{(.*?)\};", logo_cpp, re.S)
-logo_frames = [(n, int(sz)) for n, sz in re.findall(r"\{(LOGO_\w+),(\d+)\}", lm.group(1))]
-check(len(logo_frames) == 3, "expected 3 logo frames")
-for name, size in logo_frames:
-    check(name in logo_arr, "missing logo array %s" % name)
-    if name in logo_arr:
-        n, mx, tail = rle_pixels(logo_arr[name])
-        check(n == LOGO_W * LOGO_H, "%s decodes to %d pixels (want %d)" % (name, n, LOGO_W * LOGO_H))
-        check(mx < 16, "%s palette index out of range" % name)
-        check(not tail, "%s RLE odd length" % name)
 
 # palette must be 16 valid RGB565 entries
 pm = re.search(r"CAT_PAL565\[16\] = \{(.*?)\};", cat_h, re.S)
@@ -210,6 +196,26 @@ check("Cat Play" in ino, "Cat Play not in settings UI")
 check("deepSleepNow();" in ino, "Sleep Now action missing")
 check("appBadPortal" in ino, "Bad Portal not wired into menu")
 check("Wireless" in ino, "Wireless menu missing")
+
+# Bruce parity menu (pr3y/Bruce names) and no paw glyphs
+bruce = read("app_bruce.h")
+for want in ["Connect to WiFi", "Start WiFi AP", "AP info", "Wifi Atks", "Evil Portal",
+             "Sniffer", "Channel Analyzer", "NetCut", "Listen TCP", "Client TCP",
+             "SOCKS4 Proxy", "TelNET", "SSH", "Dual Band Analyzer", "Jam Detect",
+             "SDR", "Scan Hosts", "Wireguard", "Responder", "Brucegotchi", "WiFite",
+             "WiFi Pass Recovery", "BLE Scan", "BLE Sniffer", "BLE Spam", "Bad BLE",
+             "BLE Keyboard", "Media Cmds", "iBeacon", "BLE Suite", "Ninebot",
+             "Presenter mode", "TV-B-Gone", "Custom IR", "IR Read", "IR Jammer",
+             "UART Terminal", "I2C Bus", "Multimeter", "SPI Bus", "JTAG Scanner",
+             "Logic Analyzer", "BadUSB & HID", "Microphone", "QRCodes", "iButton",
+             "Megalodon", "LittleFS", "WebUI", "Mass Storage"]:
+    check(want in bruce, "Bruce tool missing: %s" % want)
+check('{"Bruce", &A_Plugins_14, appBruce}' in ino, "Bruce not in main menu")
+check("drawPaw" not in ino + read("gui.h") + read("views.h") + read("desktop.h"),
+      "paw glyph still drawn")
+check("DEEPKIT" not in ino + read("views.h") + read("desktop.h"),
+      "DEEPKIT text still drawn in the UI")
+check(not os.path.exists(os.path.join(FW, "gen_logo.cpp")), "legacy paw logo still present")
 check("BOOT_FRAMES" in ino, "boot animation not used")
 check("gen_boot.h" in ino, "gen_boot.h not included")
 

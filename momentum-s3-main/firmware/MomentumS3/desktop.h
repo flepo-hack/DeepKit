@@ -127,13 +127,7 @@ static void drawHomeChrome() {
   d.setTextSize(1);
   d.setTextDatum(textdatum_t::middle_left);
   d.setTextColor(DK_FG, DK_BG);
-  d.drawString("DEEPKIT", 14, 7);
-  // paw
-  d.fillCircle(6, 8, 2, DK_FG);
-  d.fillCircle(3, 5, 1, DK_FG);
-  d.fillCircle(5, 3, 1, DK_FG);
-  d.fillCircle(8, 3, 1, DK_FG);
-  d.fillCircle(10, 5, 1, DK_FG);
+  d.drawString("NYX", 6, 7);
   // divider
   d.drawFastHLine(0, 13, 240, DK_DIM);
   // clock
@@ -285,11 +279,10 @@ static void passport() {
     uint32_t xp = S.xp;
     cv.clear();
     cv.setColor(ColorBlack);
-    drawPaw(12, 14, 2);
     cv.setFont(FontPrimary);
-    cv.drawStr(32, 19, S.name);
+    cv.drawStr(12, 19, S.name);
     cv.setFont(FontSecondary);
-    cv.drawStr(32, 30, T("Mood: Curious", "Laune: Neugierig"));
+    cv.drawStr(12, 30, T("Mood: Curious", "Laune: Neugierig"));
     char b[32];
     snprintf(b, sizeof b, T("Level %d   Bond %u", "Level %d   Bindung %u"), lv, (unsigned)(S.xp / 10));
     cv.drawStr(6, 44, b);

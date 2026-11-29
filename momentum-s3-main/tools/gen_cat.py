@@ -685,4 +685,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    print("legacy generator - use tools/gen_cat_ref.py")

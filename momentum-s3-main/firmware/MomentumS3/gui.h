@@ -18,7 +18,7 @@ static const lgfx::U8g2font F_5X7(u8g2_font_5x7_tr);
 
 struct Theme { const char* name; uint32_t bg, fg; };
 static const Theme THEMES[] = {
-  {"DeepKit", 0x0A0618, 0x9B7BFF},
+  {"Nyx", 0x0A0618, 0x9B7BFF},
   {"Orange", 0xFF8200, 0x000000}, {"Inverted", 0x000000, 0xFF8200}, {"White", 0xFFFFFF, 0x000000},
   {"Night", 0x000000, 0xFFFFFF},  {"Matrix", 0x000000, 0x00FF41},   {"Blue", 0x3D8BFF, 0x000000},
   {"Red", 0xFF3B3B, 0x000000},    {"Pink", 0xFF5FB4, 0x000000},     {"Purple", 0xA066FF, 0x000000},
@@ -304,13 +304,4 @@ static void el_scroll_text(int x, int y, int width, const char* s, uint32_t scro
 // ---------------------------------------------------------------------------
 static inline uint16_t rgb565(uint8_t r, uint8_t g, uint8_t b) {
   return dk::rgb565(r, g, b);
-}
-
-// Tiny paw glyph used by the status bar and boot animation.
-static void drawPaw(int x, int y, int s = 1) {
-  cv.drawDisc(x, y + 2 * s, 2 * s);
-  cv.drawDisc(x - 3 * s, y - 1 * s, s);
-  cv.drawDisc(x - 1 * s, y - 3 * s, s);
-  cv.drawDisc(x + 1 * s, y - 3 * s, s);
-  cv.drawDisc(x + 3 * s, y - 1 * s, s);
 }

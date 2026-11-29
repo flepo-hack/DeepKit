@@ -24,9 +24,10 @@
 #include "app_wireless.h"
 #include "app_portal.h"
 #include "commands.h"
+#include "app_bruce.h"
 #include "gen_boot.h"
 
-#define FW_VERSION "DeepKit 5.2"
+#define FW_VERSION "M5StickS3 5.2"
 
 // ---------------------------------------------------------------- boot animation
 static uint16_t bootLine[BOOT_W];
@@ -52,7 +53,7 @@ static void blitBoot(const BootFrame& f) {
   M5.Display.endWrite();
 }
 
-// Nyx in a box -> jump -> stretch -> DeepKit logo with paw.  Any button skips.
+// Nyx in a box -> jump -> stretch -> Nyx card.  Any button skips.
 static void bootScreen() {
   for (int i = 0; i < BOOT_FRAME_COUNT; i++) {
     M5.update();
@@ -88,7 +89,7 @@ static void appMomentum() {
     {T("Device Name", "Geraete-Name"), [] { return String(S.name); }, [](int) { char b[16]; strlcpy(b, S.name, sizeof b); if (textInput(T("Device name", "Geraete-Name"), b, 12)) strlcpy(S.name, b, sizeof S.name); }},
     {T("Nyx stats", "Nyx-Werte"), [] { return String(""); }, [](int) { nyxStats(); }},
   };
-  varItemList("DeepKit", v);
+  varItemList("Nyx", v);
 }
 
 // ---------------------------------------------------------------- settings
@@ -102,8 +103,7 @@ static void aboutScreen() {
     cv.clear();
     cv.setFont(FontPrimary);
     if (page == 0) {
-      drawPaw(8, 14, 2);
-      cv.drawStr(26, 16, "DeepKit");
+      cv.drawStr(2, 16, "Nyx");
       cv.setFont(FontSecondary);
       cv.drawStr(2, 30, FW_VERSION);
       cv.drawStr(2, 40, T("Flipper-class toolkit", "Flipper-Klasse Toolkit"));
@@ -191,9 +191,10 @@ static const MainItem MAIN_ITEMS[] = {
   {"Infrared", &A_Infrared_14, appInfrared},
   {"Bad KB", &A_BadUsb_14, appBadKb},
   {"Wireless", &A_Sub1ghz_14, appWireless},
+  {"Bruce", &A_Plugins_14, appBruce},
   {"Apps", &A_Plugins_14, appApps},
   {"Tools", &A_Plugins_14, appTools},
-  {"DeepKit", &I_CC_Momentum_16x16, appMomentum},
+  {"Nyx", &I_CC_Momentum_16x16, appMomentum},
   {"Settings", &A_Settings_14, appSettings},
 };
 static const int MAIN_COUNT = sizeof(MAIN_ITEMS) / sizeof(MAIN_ITEMS[0]);
@@ -203,6 +204,8 @@ static const char* mainName(const char* n) {
   if (!strcmp(n, "Commands")) return T("Commands", "Befehle");
   if (!strcmp(n, "Infrared")) return T("Infrared", "Infrarot");
   if (!strcmp(n, "Wireless")) return T("Wireless", "Funk");
+  if (!strcmp(n, "Bruce")) return "Bruce";
+  if (!strcmp(n, "Nyx")) return "Nyx";
   if (!strcmp(n, "Settings")) return T("Settings", "Einstellungen");
   if (!strcmp(n, "Tools")) return T("Tools", "Werkzeuge");
   return n;

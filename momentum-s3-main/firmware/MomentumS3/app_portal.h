@@ -58,7 +58,6 @@ static String portalShell(const String& body) {
          "font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#e8f4ff;padding:20px}"
          ".card{width:100%;max-width:380px;background:#0b1728;border:1px solid #1d3b5c;border-radius:18px;"
          "padding:26px 22px;box-shadow:0 24px 60px rgba(0,0,0,.55)}"
-         ".paw{width:44px;height:44px;margin:0 auto 10px;display:block}"
          "h1{font-size:21px;margin:0 0 4px;text-align:center;letter-spacing:.5px}"
          ".sub{color:#7fa6c9;font-size:13px;text-align:center;margin:0 0 20px}"
          "label{display:block;font-size:12px;color:#8fb6d8;margin:12px 0 5px;text-transform:uppercase;letter-spacing:1px}"
@@ -69,7 +68,7 @@ static String portalShell(const String& body) {
          ".note{color:#5f86a8;font-size:11px;text-align:center;margin-top:16px;line-height:1.5}"
          "</style></head><body><div class=card>");
   p += body;
-  p += F("<div class=note>DeepKit captive portal &middot; authorised testing only</div></div></body></html>");
+  p += F("<div class=note>Nyx captive portal &middot; authorised testing only</div></div></body></html>");
   return p;
 }
 

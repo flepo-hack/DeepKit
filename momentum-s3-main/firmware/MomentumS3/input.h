@@ -25,7 +25,7 @@ struct Settings {
   int irRepeat = 1;
   int kbLayout = -1;
   bool kbBle = false;
-  int menuStyle = 0;         // 0 = DSi carousel, 1 = list
+  int menuStyle = 1;         // 0 = DSi carousel, 1 = list (Flipper-style default)
   int lang = 0;              // 0 = English, 1 = Deutsch
   char name[16] = "Stick";
   uint32_t xp = 0;
@@ -52,7 +52,7 @@ static void settingsLoad() {
   S.irRepeat = prefs.getInt("irrep", 1);
   S.kbLayout = prefs.getInt("kbl", -1);
   S.kbBle = prefs.getBool("kbble", false);
-  S.menuStyle = prefs.getInt("mstyle", 0);
+  S.menuStyle = prefs.getInt("mstyle", 1);
   S.lang = prefs.getInt("lang", 0);
   prefs.getString("name", S.name, sizeof(S.name));
   if (!S.name[0]) strcpy(S.name, "Stick");

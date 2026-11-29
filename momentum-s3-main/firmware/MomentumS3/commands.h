@@ -18,6 +18,7 @@ static void appMomentum();
 static void appWireless();
 static void appApps();
 static void aboutScreen();
+static void appBruce();
 
 enum CmdCat : uint8_t {
   CC_QUICK, CC_WIRELESS, CC_IR, CC_BADKB, CC_APPS, CC_CAT,
@@ -117,6 +118,7 @@ static void cmdRandom() { appRandom(); }
 static void cmdMorse() { appMorse(); }
 static void cmdConverter() { appConverter(); }
 static void cmdI2C() { appI2C(); }
+static void cmdBruce() { appBruce(); }
 static void cmdPowerDash() { appPower(); }
 
 // ---------------------------------------------------------------- Bad KB
@@ -299,6 +301,7 @@ static const Command COMMANDS[] = {
   {"Morse SOS", "Morse SOS", CC_APPS, cmdMorse, nullptr},
   {"Unit converter", "Umrechner", CC_APPS, cmdConverter, nullptr},
   {"I2C scan (Grove)", "I2C-Scan (Grove)", CC_APPS, cmdI2C, nullptr},
+  {"Bruce tools", "Bruce-Werkzeuge", CC_APPS, cmdBruce, nullptr},
   {"Power dashboard", "Energie-Dashboard", CC_APPS, cmdPowerDash, nullptr},
 
   // Nyx
@@ -340,7 +343,7 @@ static const Command COMMANDS[] = {
   // System
   {"Main menu", "Hauptmenue", CC_SYSTEM, cmdMain, nullptr},
   {"Settings", "Einstellungen", CC_SYSTEM, cmdSettings, nullptr},
-  {"DeepKit", "DeepKit", CC_SYSTEM, cmdDeepKit, nullptr},
+  {"Nyx", "Nyx", CC_SYSTEM, cmdDeepKit, nullptr},
   {"Apps", "Apps", CC_SYSTEM, cmdApps, nullptr},
   {"Wireless", "Funk", CC_SYSTEM, cmdWireless, nullptr},
   {"About", "Ueber", CC_SYSTEM, cmdAbout, nullptr},

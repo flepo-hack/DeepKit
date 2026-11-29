@@ -15,7 +15,7 @@ The default UI is deep blue/purple.
 
 1. Plug the M5StickS3 into the PC with a USB-C **data** cable.
 2. Double-click **`download.bat`**.
-3. Wait for “Done”. The stick reboots and shows the DeepKit logo.
+3. Wait for “Done”. The stick reboots and shows Nyx.
 
 The script finds the COM port, downloads esptool once (or uses Python if
 available), and writes the bundled image at `0x0`. If no image is present it
@@ -57,17 +57,21 @@ long** goes back. The last three commands stay at the top.
 
 ## What is inside
 
-### Boot animation — Nyx in a box
-* 16 full-screen 240×135 frames (4-bit RLE, ~5 KB): Nyx sits in a box, jumps
-  out, stretches with a yawn while the progress bar says “Preparing files…”,
-  then the **DeepKit** logo with a paw print and “M5StickS3 firmware”.
+### Boot animation — the reference Nyx
+* 16 full-screen 240×135 frames (4-bit RLE, ~65 KB): the exact black cat from
+  the reference art sits in its box, jumps out, stretches (second reference
+  pose), lands in the sitting pose (third reference pose), then a clean Nyx
+  card. No paw logo, no DeepKit text logo, no cat-label text.
+* Blue eyes and the white pixel hatching are kept; the rim light is dim purple
+  so the black body reads on the dark background.
 * Any button skips the animation. The “Preparing files…” phase really runs
   before LittleFS is mounted.
 * Previews: `screenshots/boot_box.png`, `boot_jump.png`, `boot_stretch.png`,
-  `boot_logo.png`, `boot_sheet.png`.
+  `boot_logo.png`, `boot_sheet.png`, `deepkit_preview.png`.
 
 ### Home screen — Nyx
-* Native 240×135 colour mascot (not a scaled 1-bit bitmap).
+* Native 240×135 colour mascot (not a scaled 1-bit bitmap), drawn from the
+  reference cat image so the shape and pose match exactly.
 * 7 animations: Idle, Hiss, Bite, Play, Chase, Sleep, Happy.
 * Blue eyes, visible fangs and tongue on hiss/bite, purple rim light.
 * Tamagotchi-style XP, levels, bond and a passport screen.
@@ -79,7 +83,7 @@ long** goes back. The last three commands stay at the top.
 
 ### Command palette
 Hold **M5** on the home screen (or open **Main menu → Commands**) to reach every
-action in one place: 9 categories, **107 commands (92 handlers)**, a text
+action in one place: 9 categories, **108 commands (93 handlers)**, a text
 **Search…** entry, recent commands on top and the current value shown next to
 toggles.
 
@@ -135,6 +139,26 @@ press **OK** the moment the device reacts. The hit is saved to
 * The panel is repainted only when something changes, the speaker amp is
   stopped when sound is off, and Wi-Fi/BT are shut down after each wireless tool.
 * Brightness and screen timeout are separate settings.
+
+### Bruce menu (hardware-honest parity)
+The main menu has a **Bruce** entry that mirrors the pr3y/Bruce menu tree:
+WiFi, Bluetooth, RF, NRF24, LoRa, FM, Infrared, Ethernet, GPS, RFID/NFC,
+File, Scripts, Clock, Others, Wire Tools and Config.
+
+Implemented on the M5StickS3 hardware:
+* **WiFi** — connect to an AP, start an AP, AP info, target scan, Evil Portal,
+  WiFi beacon spam, passive packet monitor with channel hopping, channel
+  analyzer, Web Files.
+* **Bluetooth** — BLE scan/sniffer, BLE spam, Bad BLE / BLE keyboard (Bad KB).
+* **Infrared** — TV-B-Gone, custom universal/learn, IR read, found devices.
+* **Wire Tools** — UART terminal on Grove G9/G10, I2C scan, voltage multimeter.
+* **Clock / File / Config** — clock, timer, stopwatch, LittleFS browser, WebUI,
+  display/power/system settings, about.
+
+Everything that needs a missing radio (CC1101, NRF24, LoRa, FM, GPS, Ethernet,
+PN532) or that is an active network attack (deauth, NetCut, Responder, WiFite,
+jamming) is listed with the exact reason instead of a fake success screen.
+Nothing in this menu pretends to work.
 
 ### Wireless
 * **Bad Portal** — captive-portal access point with a DNS hijacker. Captures
@@ -208,10 +232,11 @@ The result is `build/MomentumS3.ino.merged.bin` — flash it at `0x0`.
 
 ```bash
 bash tools/verify.sh         # everything below, one command
-python3 tools/gen_cat.py     # regenerate gen_cat.cpp / gen_logo.cpp + previews
+python3 tools/gen_cat_ref.py # regenerate gen_cat.cpp from the reference art
+python3 tools/gen_boot.py    # regenerate gen_boot.cpp + boot previews
 python3 tools/sim.py         # decode the real C assets and render screens
 bash tools/test_host.sh      # 2.27M host checks under ASan + UBSan
-python3 tools/test_logic.py  # 516+ source, asset, boot, flasher and zip checks
+python3 tools/test_logic.py  # 557 source, asset, boot, flasher and zip checks
 python3 tools/package.py     # rebuild the release zip
 ```
 
@@ -219,13 +244,13 @@ python3 tools/package.py     # rebuild the release zip
 `-fsanitize=address,undefined` and fuzzes the DNS responder, the RLE decoder,
 the level table, sleep/pet decisions, the RGB565 palette, the command-search
 matcher, IR power-name detection, eco timings and protocol ranking.
-`tools/sim.py` parses the generated `gen_cat.cpp`, `gen_boot.cpp`,
-`gen_logo.cpp` and `gen_icons.h`, decodes the actual RLE/XBM data and composites
-the screens. If a frame is corrupt, the screenshots break too.
+`tools/sim.py` parses the generated `gen_cat.cpp`, `gen_boot.cpp` and
+`gen_icons.h`, decodes the actual RLE/XBM data and composites the screens.
+If a frame is corrupt, the screenshots break too.
 
 Screenshots are in `screenshots/`: home (idle/hiss/bite/play/chase/sleep/happy),
 boot (box/jump/stretch/logo), commands/search/tools, IR discovery/sniffer, Nyx
-stats, DSi and list menus, settings, power, Bad Portal and passport.
+stats, DSi and list menus, Bruce/WiFi, settings, power, Bad Portal and passport.
 
 ---
 
@@ -236,13 +261,13 @@ download.bat                  one-click Windows flasher
 dist/DeepKit-M5StickS3-8MB.bin  prebuilt 8 MB image
 firmware/MomentumS3/          Arduino sketch
   MomentumS3.ino              setup, menus, boot
-  commands.h                  command palette (9 categories, 107 commands, search)
+  commands.h                  command palette (9 categories, 108 commands, search)
   core_logic.h                pure logic shared with the host tests
   app_extras.h                stopwatch, timer, password, I2C, power, ...
   desktop.h                   Nyx mascot, home screen, passport
   gen_cat.cpp/.h              4-bit RLE cat frames (generated)
   gen_boot.cpp/.h             boot animation frames (generated)
-  gen_logo.cpp/.h             legacy logo frames (generated)
+  app_bruce.h                 Bruce-style menu tree (hardware-honest)
   app_portal.h                Bad Portal
   app_wireless.h              Wi-Fi / BLE spam
   app_tools.h                 apps + web files
@@ -261,7 +286,7 @@ screenshots/                  rendered previews
 
 GPL-3.0. The menu style, IR databases, DuckyScript interpreter and general
 structure come from **Momentum-Firmware** (a Flipper Zero firmware); parts of
-the wireless tooling are inspired by **Bruce**. Nyx, the DeepKit logo, the
+the wireless tooling are inspired by **Bruce**. Nyx, the DeepKit wordmark, the
 colour renderer and the power/sleep logic are new for this port.
 
 No Sub-GHz, NFC, 125 kHz RFID, iButton, U2F or GPIO: the M5StickS3 has no such

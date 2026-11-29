@@ -3,7 +3,7 @@
 DeepKit firmware simulator / screenshot renderer.
 
 This does NOT re-draw the mascot with a different code path: it parses the
-generated C arrays in firmware/MomentumS3/gen_cat.cpp, gen_logo.cpp and
+generated C arrays in firmware/MomentumS3/gen_cat.cpp and
 gen_icons.h, decodes the real 4-bit RLE / XBM data, and composites the
 screens the firmware draws.  If a frame or icon is broken, the screenshots
 break too - so this doubles as an asset integrity test.
@@ -72,13 +72,6 @@ def parse_cat():
         if mm:
             anims.append({"name": mm.group(1), "key": mm.group(2), "count": int(mm.group(3)), "fps": int(mm.group(4))})
     return arr, pal, frames, anims
-
-
-def parse_logo():
-    text = read(os.path.join(FW, "gen_logo.cpp"))
-    arr = parse_byte_arrays(text)
-    m = re.search(r"const LogoFrame LOGO_FRAMES\[\] = \{(.*?)\};", text, re.S)
-    return arr, [(n, int(sz)) for n, sz in re.findall(r"\{(LOGO_\w+),(\d+)\}", m.group(1))]
 
 
 def parse_boot():
@@ -157,11 +150,7 @@ def text(d, xy, s, font, fill=WHITE, anchor=None):
 def draw_status_bar(d, clock="20:24", batt=82):
     d.rectangle([0, 0, W, 13], fill=BG)
     d.line([0, 13, W, 13], fill=DIM)
-    # paw
-    d.ellipse([4, 6, 8, 10], fill=FG)
-    for cx, cy in [(2, 4), (4, 2), (7, 2), (9, 4)]:
-        d.ellipse([cx, cy, cx + 2, cy + 2], fill=FG)
-    text(d, (14, 7), "DEEPKIT", ImageFont.truetype(FONT_B, 9), FG, anchor="lm")
+    text(d, (6, 7), "NYX", ImageFont.truetype(FONT_B, 9), FG, anchor="lm")
     text(d, (120, 7), clock, ImageFont.truetype(FONT, 9), WHITE, anchor="mm")
     # battery
     x, y = 212, 2
@@ -198,7 +187,7 @@ def menu_canvas(selected=0, style=0):
     d = ImageDraw.Draw(c)
     f1 = ImageFont.truetype(FONT_B, 9)
     f2 = ImageFont.truetype(FONT, 8)
-    items = ["Infrared", "Bad KB", "Wireless", "Apps", "DeepKit", "Settings"]
+    items = ["Commands", "Infrared", "Bad KB", "Wireless", "Bruce", "Apps", "Tools", "Nyx", "Settings"]
     icons = ["A_Infrared_14", "A_BadUsb_14", "A_Sub1ghz_14", "A_Plugins_14", "A_Momentum_14", "A_Settings_14"]
     n = len(items)
     if style == 0:
@@ -346,7 +335,8 @@ def nyx_stats_screen():
 
 
 def make_preview(paths, out):
-    cols, rows = 3, 3
+    cols = 3
+    rows = (len(paths) + cols - 1) // cols
     pad, label = 8, 18
     cw, ch = 240, 135
     Wp = cols * cw + (cols + 1) * pad
@@ -388,12 +378,8 @@ def passport_screen():
     d = ImageDraw.Draw(c)
     f1 = ImageFont.truetype(FONT_B, 10)
     f2 = ImageFont.truetype(FONT, 8)
-    # paw
-    d.ellipse([8, 10, 16, 18], fill=255)
-    for cx, cy in [(5, 7), (8, 4), (12, 4), (15, 7)]:
-        d.ellipse([cx, cy, cx + 3, cy + 3], fill=255)
-    d.text((24, 14), "Nyx", font=f1, fill=255, anchor="lm")
-    d.text((24, 25), "Mood: Curious", font=f2, fill=255, anchor="lm")
+    d.text((8, 14), "Nyx", font=f1, fill=255, anchor="lm")
+    d.text((8, 25), "Mood: Curious", font=f2, fill=255, anchor="lm")
     d.text((4, 40), "Level 12   Bond 137", font=f2, fill=255, anchor="lm")
     d.rounded_rectangle([4, 46, 120, 55], radius=2, outline=255)
     d.rectangle([6, 48, 6 + int(112 * 0.63), 53], fill=255)
@@ -418,11 +404,10 @@ def boot_screen(logo_img):
 def main():
     global ICONS
     cat_arr, pal, cat_frames, anims = parse_cat()
-    logo_arr, logo_frames = parse_logo()
     boot_arr, boot_pal, boot_frames = parse_boot()
     ICONS = parse_icons()
-    print("parsed: %d cat arrays, %d anims, %d icons, %d logo frames, %d boot frames" %
-          (len(cat_arr), len(anims), len(ICONS), len(logo_frames), len(boot_frames)))
+    print("parsed: %d cat arrays, %d anims, %d icons, %d boot frames" %
+          (len(cat_arr), len(anims), len(ICONS), len(boot_frames)))
 
     def frame(anim_name, idx):
         a = next(x for x in anims if x["name"] == anim_name)
@@ -459,6 +444,10 @@ def main():
         os.path.join(OUT, "screen_search.png"))
     list_screen("Tools", ["Stopwatch", "Timer", "Password", "Random", "Morse SOS", "Converter", "I2C scan", "Power"], 0).save(
         os.path.join(OUT, "screen_tools.png"))
+    list_screen("Bruce", ["WiFi", "Bluetooth", "Infrared", "Wire Tools", "Others", "Clock", "File", "Config"], 0).save(
+        os.path.join(OUT, "screen_bruce.png"))
+    list_screen("WiFi", ["Connect to WiFi", "Start WiFi AP", "Turn Off WiFi", "AP info", "Wifi Atks", "Evil Portal", "Sniffer", "Channel Analyzer"], 0).save(
+        os.path.join(OUT, "screen_bruce_wifi.png"))
     ir_discovery_screen().save(os.path.join(OUT, "screen_ir_discovery.png"))
     ir_sniffer_screen().save(os.path.join(OUT, "screen_ir_sniffer.png"))
     nyx_stats_screen().save(os.path.join(OUT, "screen_nyx_stats.png"))
@@ -478,18 +467,20 @@ def main():
     boot_img(8).save(os.path.join(OUT, "screen_boot_stretch.png"))
     logo = boot_img(12)
     logo.save(os.path.join(OUT, "screen_boot.png"))
-    logo.save(os.path.join(OUT, "screen_logo.png"))
 
     make_preview([
         (os.path.join(OUT, "screen_boot_box.png"), "Boot: Nyx in a box"),
         (os.path.join(OUT, "screen_boot_jump.png"), "Boot: jump out"),
-        (os.path.join(OUT, "screen_boot_stretch.png"), "Boot: stretch + yawn"),
-        (os.path.join(OUT, "screen_boot.png"), "DeepKit paw logo"),
+        (os.path.join(OUT, "screen_boot_stretch.png"), "Boot: stretch"),
+        (os.path.join(OUT, "screen_boot.png"), "Nyx boot card"),
         (os.path.join(OUT, "screen_home_idle.png"), "Home: Nyx"),
         (os.path.join(OUT, "screen_home_hiss.png"), "Hiss"),
         (os.path.join(OUT, "screen_home_bite.png"), "Bite"),
         (os.path.join(OUT, "screen_commands.png"), "Command palette"),
         (os.path.join(OUT, "screen_ir_discovery.png"), "Smart IR search"),
+        (os.path.join(OUT, "screen_bruce.png"), "Bruce menu"),
+        (os.path.join(OUT, "screen_bruce_wifi.png"), "Bruce WiFi tools"),
+        (os.path.join(OUT, "screen_nyx_stats.png"), "Nyx stats"),
     ], os.path.join(OUT, "deepkit_preview.png"))
 
     print("wrote screens to", OUT)
