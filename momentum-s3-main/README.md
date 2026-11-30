@@ -125,6 +125,10 @@ press **OK** the moment the device reacts. The hit is saved to
 * **IR sniffer** — decodes NEC/Samsung/RC5/RC6/Sony/Panasonic/Pioneer and
   matches the database, showing e.g. “TVs / Power”.
 * **Found devices** — replay or clear saved hits.
+* **TV-B-Gone full DB** — the complete Bruce `WORLD_IR_CODES.h` regional
+  tables (NA/Asia and EU/AU/NZ), sent with real 38 kHz timing. Back stops.
+* **Universal codes full DB** — all Bruce universal parsed + raw power-off
+  codes, including projectors, fans, Roku, Xiaomi and generic TVs.
 
 ### Power / battery
 * **Settings → Power → Auto Sleep**: Off / 15 / 30 / 60 / 120 s (default 30 s).
@@ -161,11 +165,26 @@ Implemented on the M5StickS3 hardware:
   twins; **Jam/Noise Monitor** shows per-channel congestion and RSSI; **WiFi
   Audit** writes `/wifi/audit.txt` with encryption, channel, RSSI and duplicate
   counts. These only listen; they never inject frames.
-* **Bluetooth** — BLE scan/sniffer, BLE spam, Bad BLE / BLE keyboard (Bad KB).
-* **Infrared** — TV-B-Gone, custom universal/learn, IR read, found devices.
+* **Bluetooth** — BLE scan/sniffer, BLE spam, Bad BLE / BLE keyboard (Bad KB),
+  real iBeacon advertiser (UUID/major/minor, no pairing).
+* **Infrared** — TV-B-Gone full regional database, universal parsed/raw
+  database, custom universal/learn, IR read and found devices.
 * **Wire Tools** — UART terminal on Grove G9/G10, I2C scan, voltage multimeter.
 * **Clock / File / Config** — clock, timer, stopwatch, LittleFS browser, WebUI,
   display/power/system settings, about.
+
+### Bruce parity matrix
+
+| Bruce area | DeepKit status |
+| --- | --- |
+| IR TV-B-Gone + universal database | **ported** (full `WORLD_IR_CODES.h`) |
+| IR custom/learn/read/sniffer | **ported** |
+| IR jammer | not included (RF jamming) |
+| WiFi scan/connect/AP/portal/spam/packet/channel/defense | **ported** |
+| WiFi deauth/NetCut/Responder/WiFite/SDR | not included (active DoS/credential theft) |
+| BLE scan/spam/iBeacon/Bad KB | **ported** |
+| RF, NRF24, LoRa, FM, GPS, Ethernet, RFID/NFC | needs external hardware; listed unavailable |
+| Microphone/speaker apps | hardware present; not yet ported |
 
 Everything that needs a missing radio (CC1101, NRF24, LoRa, FM, GPS, Ethernet,
 PN532) is listed with the exact reason instead of a fake success screen.
@@ -250,7 +269,7 @@ python3 tools/gen_cat_ref.py # regenerate gen_cat.cpp from the reference art
 python3 tools/gen_boot.py    # regenerate gen_boot.cpp + boot previews
 python3 tools/sim.py         # decode the real C assets and render screens
 bash tools/test_host.sh      # 2.27M host checks under ASan + UBSan
-python3 tools/test_logic.py  # 631 source, asset, boot, walk, flasher and zip checks
+python3 tools/test_logic.py  # 649 source, asset, boot, walk, IR, flasher and zip checks
 python3 tools/package.py     # rebuild the release zip
 ```
 
@@ -287,6 +306,7 @@ firmware/MomentumS3/          Arduino sketch
   app_wireless.h              Wi-Fi / BLE spam
   app_tools.h                 apps + web files
   app_infrared.h / ir.h       IR
+  world_ir_codes.h            Bruce TV-B-Gone + universal IR database
   app_badkb.h / ducky.h / hid.h  Bad KB
   gui.h / views.h / input.h   UI, menus, settings, power
   partitions.csv              6 MB app / 1.9 MB LittleFS
@@ -301,8 +321,10 @@ screenshots/                  rendered previews
 
 GPL-3.0. The menu style, IR databases, DuckyScript interpreter and general
 structure come from **Momentum-Firmware** (a Flipper Zero firmware); parts of
-the wireless tooling are inspired by **Bruce**. Nyx, the box home, the
-colour renderer and the power/sleep logic are new for this port.
+the wireless tooling are inspired by **Bruce**. `world_ir_codes.h` is the
+Bruce TV-B-Gone/universal database (CC BY-SA 2.5, Bruce project GPL-3.0).
+Nyx, the box home, the colour renderer and the power/sleep logic are new for
+this port.
 
 No Sub-GHz, NFC, 125 kHz RFID, iButton, U2F or GPIO: the M5StickS3 has no such
 hardware.

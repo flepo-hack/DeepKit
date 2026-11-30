@@ -303,8 +303,18 @@ check("boot" in read("MomentumS3.ino").lower() and "BOOT_PAL565" in ino, "boot b
 
 # ---------------------------------------------------------------- IR discovery / tools / Nyx
 irh = read("app_infrared.h")
-for fn in ["irDiscover", "irBlast", "irSniffer", "irFoundMenu", "irFoundAppend", "irMatchDecoded"]:
+for fn in ["irDiscover", "irBlast", "irSniffer", "irFoundMenu", "irFoundAppend", "irMatchDecoded",
+           "irTvBGoneFull", "irUniversalFull", "irSendBruceParsed", "irSendBruceRaw"]:
     check(fn in irh, "IR discovery missing %s" % fn)
+world_ir = read("world_ir_codes.h")
+check(len(world_ir) > 100000, "Bruce IR database is missing or truncated")
+for sym in ["NApowerCodes", "EUpowerCodes", "UniversalParsedCodes", "UniversalRawCodes",
+            "num_NAcodes", "num_EUcodes", "num_UniversalParsedCodes", "num_UniversalRawCodes"]:
+    check(sym in world_ir, "Bruce IR symbol missing: %s" % sym)
+check("world_ir_codes.h" in irh, "full IR database not included")
+wireless = read("app_wireless.h")
+check("appBleBeacon" in wireless and "setManufacturerData" in wireless, "BLE iBeacon advertiser missing")
+check("case 6: appBleBeacon" in bruce, "iBeacon not wired into Bluetooth menu")
 check("Search nearby (smart)" in irh, "IR search menu entry missing")
 check("dk::irPowerName" in irh and "dk::protocolRank" in irh, "IR search does not use shared helpers")
 extras = read("app_extras.h")
@@ -338,7 +348,8 @@ shots = sorted(glob.glob(os.path.join(ROOT, "screenshots", "screen_*.png")))
 check(len(shots) >= 24, "expected >=24 screenshots, got %d" % len(shots))
 for want in ["screen_boot_box.png", "screen_boot_jump.png", "screen_boot_stretch.png", "screen_boot.png",
              "screen_home_idle.png", "screen_home_walk.png", "screen_commands.png", "screen_search.png",
-             "screen_tools.png", "screen_ir_discovery.png", "screen_ir_sniffer.png", "screen_nyx_stats.png"]:
+             "screen_tools.png", "screen_ir_discovery.png", "screen_ir_sniffer.png",
+             "screen_ir_full_db.png", "screen_ble_ibeacon.png", "screen_nyx_stats.png"]:
     check(os.path.exists(os.path.join(ROOT, "screenshots", want)), "missing screenshot %s" % want)
 for want in ["boot_box.png", "boot_jump.png", "boot_stretch.png", "boot_logo.png", "boot_sheet.png"]:
     check(os.path.exists(os.path.join(ROOT, "screenshots", want)), "missing boot preview %s" % want)

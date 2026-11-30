@@ -2,6 +2,7 @@
 #pragma once
 #include "views.h"
 #include "ir.h"
+#include "world_ir_codes.h"
 #include <algorithm>
 
 // Momentum infrared_brute_force: alle Signale mit passendem Namen senden
@@ -492,6 +493,127 @@ static void irSniffer() {
   irRecvStop();
 }
 
+// Full TV-B-Gone database from Bruce (WORLD_IR_CODES.h).
+// Sends the real regional power-code tables; no fake entries.
+static uint8_t irBitsLeft = 0, irBits = 0, irCodePtr = 0;
+static const IrCode* irCode = nullptr;
+
+static uint8_t irReadBits(uint8_t count) {
+  uint8_t tmp = 0;
+  while (count--) {
+    if (irBitsLeft == 0) {
+      irBits = irCode->codes[irCodePtr++];
+      irBitsLeft = 8;
+    }
+    tmp = (uint8_t)((tmp << 1) | ((irBits >> --irBitsLeft) & 1));
+  }
+  return tmp;
+}
+
+static void irSendBruceParsed(const IrCode* c) {
+  uint16_t raw[300];
+  irCode = c;
+  irCodePtr = 0;
+  irBitsLeft = 0;
+  for (uint8_t k = 0; k < c->numpairs; k++) {
+    uint16_t ti = (uint16_t)(irReadBits(c->bitcompression) * 2);
+    raw[k * 2] = (uint16_t)(c->times[ti] * 10);
+    raw[k * 2 + 1] = (uint16_t)(c->times[ti + 1] * 10);
+  }
+  irsend.sendRaw(raw, c->numpairs * 2, c->timer_val);
+}
+
+static void irSendBruceRaw(const RawIrCode* c) {
+  uint16_t raw[300];
+  for (uint8_t k = 0; k < c->numpairs; k++) {
+    raw[k * 2] = (uint16_t)c->times[k * 2];
+    raw[k * 2 + 1] = (uint16_t)c->times[k * 2 + 1];
+  }
+  irsend.sendRaw(raw, c->numpairs * 2, c->timer_val);
+}
+
+static void irTvBGoneFull() {
+  int region = submenu(T("TV-B-Gone full", "TV-B-Gone komplett"),
+                       {T("North America / Asia", "Nordamerika / Asien"),
+                        T("Europe / AU / NZ", "Europa / AU / NZ")}, 0);
+  if (region < 0) return;
+  if (!dialogYesNo(T("Send full TV-B-Gone?", "TV-B-Gone komplett senden?"),
+                   T("Real regional power codes.\nBack stops.", "Echte regionale Power-Codes.\nBack stoppt."),
+                   T("Cancel", "Abbrechen"), T("Start", "Start"))) return;
+  irBegin();
+  waitRelease();
+  const IrCode* const* codes = region ? EUpowerCodes : NApowerCodes;
+  uint8_t total = region ? num_EUcodes : num_NAcodes;
+  for (uint8_t i = 0; i < total; i++) {
+    cv.clear();
+    cv.setFont(FontPrimary);
+    cv.drawStr(2, 9, T("TV-B-Gone", "TV-B-Gone"));
+    cv.setFont(FontSecondary);
+    char b[40];
+    snprintf(b, sizeof b, "%u/%u  %s", (unsigned)(i + 1), (unsigned)total,
+             region ? "EU" : "NA");
+    cv.drawStr(2, 24, b);
+    cv.drawStr(2, 40, T("Back = stop", "Back = Stop"));
+    el_progress(2, 58, 124, (float)i / total);
+    cv.flush();
+    irSendBruceParsed(codes[i]);
+    keepAwake();
+    delay(20);
+    Key k = readKey();
+    if (k == KeyBack || k == KeyOk) break;
+  }
+  M5.Power.setExtOutput(false);
+  addXp(2);
+}
+
+static void irUniversalFull() {
+  if (!dialogYesNo(T("Send universal codes?", "Universal-Codes senden?"),
+                   T("All parsed + raw codes.\nBack stops.", "Alle parsed + raw Codes.\nBack stoppt."),
+                   T("Cancel", "Abbrechen"), T("Start", "Start"))) return;
+  irBegin();
+  waitRelease();
+  int total = num_UniversalParsedCodes + num_UniversalRawCodes;
+  int done = 0;
+  for (uint8_t i = 0; i < num_UniversalParsedCodes; i++) {
+    cv.clear();
+    cv.setFont(FontPrimary);
+    cv.drawStr(2, 9, T("Universal IR", "Universal-IR"));
+    cv.setFont(FontSecondary);
+    char b[40];
+    snprintf(b, sizeof b, "%d/%d  parsed", done + 1, total);
+    cv.drawStr(2, 24, b);
+    cv.drawStr(2, 40, T("Back = stop", "Back = Stop"));
+    el_progress(2, 58, 124, (float)done / total);
+    cv.flush();
+    irSendBruceParsed(UniversalParsedCodes[i]);
+    done++;
+    keepAwake();
+    delay(20);
+    Key k = readKey();
+    if (k == KeyBack || k == KeyOk) { M5.Power.setExtOutput(false); return; }
+  }
+  for (uint8_t i = 0; i < num_UniversalRawCodes; i++) {
+    cv.clear();
+    cv.setFont(FontPrimary);
+    cv.drawStr(2, 9, T("Universal IR", "Universal-IR"));
+    cv.setFont(FontSecondary);
+    char b[40];
+    snprintf(b, sizeof b, "%d/%d  raw", done + 1, total);
+    cv.drawStr(2, 24, b);
+    cv.drawStr(2, 40, T("Back = stop", "Back = Stop"));
+    el_progress(2, 58, 124, (float)done / total);
+    cv.flush();
+    irSendBruceRaw(UniversalRawCodes[i]);
+    done++;
+    keepAwake();
+    delay(20);
+    Key k = readKey();
+    if (k == KeyBack || k == KeyOk) { M5.Power.setExtOutput(false); return; }
+  }
+  M5.Power.setExtOutput(false);
+  addXp(2);
+}
+
 static void appInfrared() {
   int sel = 0;
   while (true) {
@@ -499,7 +621,9 @@ static void appInfrared() {
                             T("Blast power codes","Power-Codes blasten"), T("IR sniffer","IR-Schnueffler"),
                             T("Found devices","Gefundene Geraete"), T("Universal Remotes","Universal-Fernbed."),
                             T("Learn New Remote","Neue lernen"), T("Saved Remotes","Gespeicherte"),
-                            T("Signal Repeat","Signal-Wiederhol.")}, sel);
+                            T("Signal Repeat","Signal-Wiederhol."),
+                            T("TV-B-Gone full DB","TV-B-Gone komplett"),
+                            T("Universal codes full DB","Universal-Codes komplett")}, sel);
     if (sel < 0) return;
     if (sel == 0) irDiscover(false);
     if (sel == 1) irDiscover(true);
@@ -513,5 +637,7 @@ static void appInfrared() {
       std::vector<VarItem> v = {{T("Repeat each signal","Signal wiederholen"), [] { return String(S.irRepeat) + "x"; }, [](int) { S.irRepeat = S.irRepeat % 3 + 1; }}};
       varItemList("IR", v);
     }
+    if (sel == 9) irTvBGoneFull();
+    if (sel == 10) irUniversalFull();
   }
 }

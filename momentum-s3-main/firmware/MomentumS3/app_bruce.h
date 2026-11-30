@@ -623,7 +623,7 @@ static void appBruceBle() {
       case 3: appBadKb(); break;
       case 4: appBadKb(); break;
       case 5: bruceUnavailable("Media Cmds", T("HID media keys not ported.", "HID-Medientasten nicht portiert.")); break;
-      case 6: bruceUnavailable("iBeacon", T("iBeacon advertising not ported.", "iBeacon-Werbung nicht portiert.")); break;
+      case 6: appBleBeacon(); break;
       case 7: bruceUnavailable("BLE Suite", T("Bruce BLE suite is not ported.", "Bruce-BLE-Suite nicht portiert.")); break;
       case 8: bruceUnavailable("Ninebot", T("Scooter control not included.", "Scooter-Steuerung nicht enthalten.")); break;
       case 9: bruceUnavailable("Presenter", T("Presenter HID not ported.", "Presenter-HID nicht portiert.")); break;

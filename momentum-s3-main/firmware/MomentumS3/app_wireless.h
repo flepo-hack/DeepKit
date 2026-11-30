@@ -96,6 +96,48 @@ static void bleSpam(BleMode mode) {
   delay(50);
 }
 
+// iBeacon advertiser (real BLE beacon, no pairing).
+static void appBleBeacon() {
+  static const uint8_t uuid[16] = {0xE2,0xC5,0x6D,0xB5,0xDF,0xFB,0x48,0xD2,
+                                   0xB0,0x60,0xD0,0xF5,0xA7,0x10,0x96,0xE0};
+  if (BLEDevice::getInitialized()) BLEDevice::deinit(true);
+  BLEDevice::init("Nyx-Beacon");
+  BLEAdvertising* adv = BLEDevice::getAdvertising();
+  adv->setMinInterval(0x20);
+  adv->setMaxInterval(0x20);
+  String mfg;
+  mfg += (char)0x4C; mfg += (char)0x00;
+  mfg += (char)0x02; mfg += (char)0x15;
+  for (int i = 0; i < 16; i++) mfg += (char)uuid[i];
+  mfg += (char)0x00; mfg += (char)0x01;  // major 1
+  mfg += (char)0x00; mfg += (char)0x01;  // minor 1
+  mfg += (char)0xC5;                      // -59 dBm
+  BLEAdvertisementData ad;
+  ad.setFlags(0x06);
+  ad.setManufacturerData(mfg);
+  adv->setAdvertisementData(ad);
+  adv->start();
+  waitRelease();
+  while (true) {
+    Key k = readKey();
+    keepAwake();
+    if (k == KeyBack || k == KeyOk) break;
+    cv.clear();
+    cv.setFont(FontPrimary);
+    cv.drawStr(2, 12, "iBeacon");
+    cv.setFont(FontSecondary);
+    cv.drawStr(2, 26, "Nyx-Beacon");
+    cv.drawStr(2, 38, "UUID E2C56DB5");
+    cv.drawStr(2, 50, "major 1  minor 1");
+    cv.drawStr(2, 62, T("Advertising...", "Sendet..."));
+    el_button_center("Stop");
+    cv.flush();
+    delay(150);
+  }
+  adv->stop();
+  BLEDevice::deinit(true);
+}
+
 static void appBleSpam() {
   int sel = 0;
   while (true) {

@@ -477,6 +477,10 @@ def main():
         os.path.join(OUT, "screen_wifi_defense.png"))
     ir_discovery_screen().save(os.path.join(OUT, "screen_ir_discovery.png"))
     ir_sniffer_screen().save(os.path.join(OUT, "screen_ir_sniffer.png"))
+    list_screen("IR full DB", ["TV-B-Gone full DB", "Universal codes full DB", "Back"], 0).save(
+        os.path.join(OUT, "screen_ir_full_db.png"))
+    list_screen("BLE beacon", ["iBeacon", "BLE Scan", "BLE Spam"], 0).save(
+        os.path.join(OUT, "screen_ble_ibeacon.png"))
     nyx_stats_screen().save(os.path.join(OUT, "screen_nyx_stats.png"))
     portal_screen().save(os.path.join(OUT, "screen_portal.png"))
     passport_screen().save(os.path.join(OUT, "screen_passport.png"))
@@ -506,6 +510,8 @@ def main():
         (os.path.join(OUT, "screen_home_walk.png"), "Walk + box home"),
         (os.path.join(OUT, "screen_commands.png"), "Command palette"),
         (os.path.join(OUT, "screen_ir_discovery.png"), "Smart IR search"),
+        (os.path.join(OUT, "screen_ir_full_db.png"), "Full Bruce IR database"),
+        (os.path.join(OUT, "screen_ble_ibeacon.png"), "BLE iBeacon"),
         (os.path.join(OUT, "screen_bruce.png"), "Bruce menu"),
         (os.path.join(OUT, "screen_bruce_wifi.png"), "Bruce WiFi tools"),
         (os.path.join(OUT, "screen_wifi_defense.png"), "Passive WiFi defense"),
