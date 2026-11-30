@@ -25,10 +25,10 @@ os.makedirs(OUT, exist_ok=True)
 W, H = 240, 135
 CAT_W, CAT_H = 174, 88
 BG = (10, 6, 24)
-PANEL = (24, 16, 52)
-FG = (155, 123, 255)
-DIM = (96, 78, 150)
-WHITE = (240, 238, 255)
+PANEL = (30, 18, 58)
+FG = (168, 85, 247)
+DIM = (120, 80, 190)
+WHITE = (225, 205, 255)
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 FONT_B = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
@@ -489,23 +489,21 @@ def main():
 
     # boot animation (real generated frames)
     def boot_img(idx):
-        name, size = boot_frames[idx]
+        name, size = boot_frames[idx % len(boot_frames)]
         data = boot_arr[name]
         if len(data) != size:
             raise SystemExit("size mismatch %s: %d != %d" % (name, len(data), size))
         return sprite_rgba(decode_rle(data, 240, 135), 240, 135, boot_pal).convert("RGB")
 
-    boot_img(0).save(os.path.join(OUT, "screen_boot_box.png"))
-    boot_img(5).save(os.path.join(OUT, "screen_boot_jump.png"))
-    boot_img(8).save(os.path.join(OUT, "screen_boot_stretch.png"))
-    logo = boot_img(12)
-    logo.save(os.path.join(OUT, "screen_boot.png"))
+    splash = boot_img(0)
+    # One BIOS splash image; keep the legacy filenames as aliases so old
+    # links still show the new image, never the removed Bruce/cat cards.
+    for name in ("screen_boot_box.png", "screen_boot_jump.png",
+                 "screen_boot_stretch.png", "screen_boot.png"):
+        splash.save(os.path.join(OUT, name))
 
     make_preview([
-        (os.path.join(OUT, "screen_boot_box.png"), "Boot: Nyx in a box"),
-        (os.path.join(OUT, "screen_boot_jump.png"), "Boot: jump out"),
-        (os.path.join(OUT, "screen_boot_stretch.png"), "Boot: stretch"),
-        (os.path.join(OUT, "screen_boot.png"), "Nyx boot card"),
+        (os.path.join(OUT, "screen_boot.png"), "DeepKit BIOS splash"),
         (os.path.join(OUT, "screen_home_idle.png"), "Home: Nyx"),
         (os.path.join(OUT, "screen_home_hiss.png"), "Hiss"),
         (os.path.join(OUT, "screen_home_bite.png"), "Bite"),

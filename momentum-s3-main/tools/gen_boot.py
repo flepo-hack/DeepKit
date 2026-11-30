@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""DeepKit boot animation from the user's three reference cats.
+"""DeepKit BIOS splash.
 
-16 frames, 240x135, 4-bit RLE:
-  cat in the box -> climbs/jumps out -> stretch (second reference) ->
-  sitting cat (third reference) -> clean DeepKit wordmark (no paw, no label).
+Uses the operator-supplied image when present (one 240x135 frame, 4-bit RLE).
+Falls back to the old reference-cat animation only if that image is missing.
 """
 import os
 
@@ -18,6 +17,7 @@ OUT_SHOTS = os.path.join(ROOT, "screenshots")
 os.makedirs(OUT_SHOTS, exist_ok=True)
 
 W, H = 240, 135
+NEW_BOOT = os.path.join(ROOT, "..", "Main", "M5STICKs3", "Bios", "1796022147677.jpg")
 BG_TOP = (10, 6, 24)
 BG_BOT = (24, 16, 52)
 PURPLE = (155, 123, 255)
@@ -77,6 +77,13 @@ def logo_frame(sit, p, text="Ready"):
 
 
 def make_frames():
+    # The operator supplied the BIOS splash image.  If it is present, it is
+    # the only boot frame: no old Bruce/cat boot cards are drawn.
+    if os.path.exists(NEW_BOOT):
+        src = Image.open(NEW_BOOT).convert("RGB")
+        src = src.resize((W, H), Image.LANCZOS)
+        return [src.convert("RGBA")]
+
     box = refcat.load_sprite(refcat.REF_BOX, W, H, 230, H)
     sit = refcat.load_sprite(refcat.REF_SIT, W, H, 170, H)
     sit_jump = refcat.load_sprite(refcat.REF_SIT, W, H, 150, 112)
@@ -147,6 +154,12 @@ extern const uint16_t BOOT_PAL565[16];
 
 
 def previews(frames):
+    if len(frames) == 1:
+        img = frames[0].convert("RGB").resize((W * 2, H * 2), Image.NEAREST)
+        for name in ("boot.png", "boot_sheet.png", "boot_box.png",
+                     "boot_jump.png", "boot_stretch.png", "boot_logo.png"):
+            img.save(os.path.join(OUT_SHOTS, name))
+        return
     for i, name in ((0, "box"), (4, "jump"), (7, "stretch"), (12, "logo")):
         frames[i].convert("RGB").resize((W * 2, H * 2), Image.NEAREST).save(
             os.path.join(OUT_SHOTS, "boot_%s.png" % name))

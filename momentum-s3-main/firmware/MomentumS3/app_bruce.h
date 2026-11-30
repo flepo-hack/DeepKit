@@ -932,7 +932,7 @@ static void appBruceConfig() {
       case 2: case 3: case 4: appSettings(); break;
       case 5: {
         char b[80];
-        snprintf(b, sizeof b, "%s\nHeap %lu KB\nPSRAM %lu KB", "M5StickS3 5.2",
+        snprintf(b, sizeof b, "%s\nHeap %lu KB\nPSRAM %lu KB", "DeepKit BIOS 5.2",
                  (unsigned long)(ESP.getFreeHeap() / 1024), (unsigned long)(ESP.getFreePsram() / 1024));
         popup("Nyx", b, nullptr, 0, 0, 4000);
       } break;

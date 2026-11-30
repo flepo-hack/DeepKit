@@ -1,5 +1,5 @@
 // =====================================================================
-//  DeepKit 5.2 - M5StickS3 (ESP32-S3, 8 MB) firmware
+//  DeepKit BIOS 5.2 - M5StickS3 (ESP32-S3, 8 MB) firmware
 //  Flipper-Class toolkit in the spirit of Momentum-Firmware (GPL-3.0):
 //   - DeepKit home screen with "Nyx", the black cat mascot (blue eyes,
 //     hiss + bite animations, tamagotchi-style XP/levels, optional play)
@@ -27,7 +27,7 @@
 #include "app_bruce.h"
 #include "gen_boot.h"
 
-#define FW_VERSION "M5StickS3 5.2"
+#define FW_VERSION "DeepKit BIOS 5.2"
 
 // ---------------------------------------------------------------- boot animation
 static uint16_t bootLine[BOOT_W];
@@ -65,13 +65,18 @@ static void bootScreen() {
     if (i == 12) { beep(3000, 30); delay(35); beep(3800, 40); }
     delay(i < 12 ? 95 : 150);
   }
-  delay(450);
-  M5.Display.setTextFont(1);
-  M5.Display.setTextSize(1);
-  M5.Display.setTextDatum(textdatum_t::middle_center);
-  M5.Display.setTextColor(DK_DIM, DK_BG);
-  M5.Display.drawString("HOLD M5: COMMANDS", 120, 128);
-  delay(300);
+  if (BOOT_FRAME_COUNT == 1) {
+    // Static BIOS splash: keep the operator image clean and readable.
+    delay(1800);
+  } else {
+    delay(450);
+    M5.Display.setTextFont(1);
+    M5.Display.setTextSize(1);
+    M5.Display.setTextDatum(textdatum_t::middle_center);
+    M5.Display.setTextColor(DK_DIM, DK_BG);
+    M5.Display.drawString("HOLD M5: COMMANDS", 120, 128);
+    delay(300);
+  }
   M5.Display.fillScreen(DK_BG);
 }
 

@@ -289,8 +289,9 @@ boot_cpp = read("gen_boot.cpp")
 boot_h = read("gen_boot.h")
 boot_arr = parse_arrays(boot_cpp)
 boot_names = re.findall(r"static const uint8_t (BOOT_f\d+)\[\] PROGMEM", boot_cpp)
-check(len(boot_names) == 16, "expected 16 boot frames, got %d" % len(boot_names))
-check("BOOT_FRAME_COUNT = 16" in boot_cpp, "boot frame count mismatch")
+check(len(boot_names) >= 1, "no boot frames generated")
+mcount = re.search(r"BOOT_FRAME_COUNT = (\d+);", boot_cpp)
+check(mcount and int(mcount.group(1)) == len(boot_names), "boot frame count mismatch")
 check("BOOT_PAL565[16]" in boot_cpp and "BOOT_W 240" in boot_h and "BOOT_H 135" in boot_h, "boot metadata missing")
 bad_boot = []
 for n in boot_names:

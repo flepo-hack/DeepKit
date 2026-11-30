@@ -1,4 +1,4 @@
-# DeepKit 5.2 — M5StickS3 (8 MB) firmware
+# DeepKit BIOS 5.2 — M5StickS3 (8 MB) firmware
 
 DeepKit is an unofficial, Flipper-Class firmware for the **M5StickS3** (ESP32-S3,
 8 MB flash, 135×240 display). It keeps the Momentum/Flipper way of doing things
@@ -57,17 +57,15 @@ long** goes back. The last three commands stay at the top.
 
 ## What is inside
 
-### Boot animation — the reference Nyx
-* 16 full-screen 240×135 frames (4-bit RLE, ~65 KB): the exact black cat from
-  the reference art sits in its box, jumps out, stretches (second reference
-  pose), lands in the sitting pose (third reference pose), then a clean Nyx
-  card. No paw logo, no DeepKit text logo, no cat-label text.
-* Blue eyes and the white pixel hatching are kept; the rim light is dim purple
-  so the black body reads on the dark background.
-* Any button skips the animation. The “Preparing files…” phase really runs
-  before LittleFS is mounted.
-* Previews: `screenshots/boot_box.png`, `boot_jump.png`, `boot_stretch.png`,
-  `boot_logo.png`, `boot_sheet.png`, `deepkit_preview.png`.
+### Boot — DeepKit BIOS splash
+* One full-screen 240×135 frame (4-bit RLE, 7.1 KB) generated from the
+  operator-supplied `Main/M5STICKs3/Bios/1796022147677.jpg`: purple DeepKit
+  wordmark, black Nyx in the box, no old Bruce/cat boot cards.
+* The splash is held for 1.8 s and any button skips it. It runs before LittleFS
+  is mounted, so the first frame is always available.
+* Menu and status text now use Bruce purple `#A855F7`; the dim/white text is
+  lavender for contrast.
+* Previews: `screenshots/boot.png`, `boot_sheet.png`, `deepkit_preview.png`.
 
 ### Home screen — Nyx
 * Native colour mascot, drawn from the reference cat image so the shape and
@@ -230,8 +228,8 @@ Snake, dice, clock (synced from Web Files), flashlight.
 
 | | Original port | DeepKit 5.2 |
 |---|---|---|
-| App binary | 3.21 MB (96 % of a 3 MB partition) | **2.58 MB (41 % of the 6 MB app partition)** |
-| Mascot data | 40 580 lines of dolphin frames | 56 cat frames + 16 boot frames, 4-bit RLE (~260 KB) |
+| App binary | 3.21 MB (96 % of a 3 MB partition) | **2.53 MB (40 % of the 6 MB app partition)** |
+| Mascot data | 40 580 lines of dolphin frames | 56 cat frames + 1 BIOS splash, 4-bit RLE (~250 KB) |
 | Idle repaint | continuous 15–20 ms loop | only on change / animation frame |
 | Idle power | 80 MHz, backlight dimmed | 40 MHz, panel asleep, animation frozen |
 
@@ -285,7 +283,7 @@ matcher, IR power-name detection, eco timings and protocol ranking.
 If a frame is corrupt, the screenshots break too.
 
 Screenshots are in `screenshots/`: home (idle/hiss/bite/play/chase/sleep/happy),
-boot (box/jump/stretch/logo), home (idle/walk/hiss/bite/play/chase/sleep/happy)
+boot (BIOS splash), home (idle/walk/hiss/bite/play/chase/sleep/happy)
 with the box, commands/search/tools, IR discovery/sniffer, Nyx stats, DSi and
 list menus, Bruce/WiFi/defense, settings, power, Bad Portal and passport.
 
@@ -303,7 +301,7 @@ firmware/MomentumS3/          Arduino sketch
   app_extras.h                stopwatch, timer, password, I2C, power, ...
   desktop.h                   Nyx mascot, box home, walk, passport
   gen_cat.cpp/.h              4-bit RLE cat frames (generated)
-  gen_boot.cpp/.h             boot animation frames (generated)
+  gen_boot.cpp/.h             BIOS splash frame (generated)
   app_bruce.h                 Bruce-style menu tree (hardware-honest)
   app_portal.h                Bad Portal
   app_wireless.h              Wi-Fi / BLE spam

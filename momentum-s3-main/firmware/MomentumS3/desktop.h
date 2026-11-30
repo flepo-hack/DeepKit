@@ -6,10 +6,10 @@
 #include <time.h>
 
 static const uint16_t DK_BG    = rgb565(10, 6, 24);
-static const uint16_t DK_PANEL = rgb565(24, 16, 52);
-static const uint16_t DK_FG    = rgb565(155, 123, 255);
-static const uint16_t DK_DIM   = rgb565(96, 78, 150);
-static const uint16_t DK_WHITE = rgb565(240, 238, 255);
+static const uint16_t DK_PANEL = rgb565(30, 18, 58);
+static const uint16_t DK_FG    = rgb565(168, 85, 247);   // Bruce purple #A855F7
+static const uint16_t DK_DIM   = rgb565(120, 80, 190);
+static const uint16_t DK_WHITE = rgb565(225, 205, 255);  // lavender text
 static const uint16_t DK_EYE   = rgb565(92, 200, 255);
 static const uint16_t DK_BOX   = rgb565(150, 96, 52);
 static const uint16_t DK_BOX_D = rgb565(92, 56, 30);
