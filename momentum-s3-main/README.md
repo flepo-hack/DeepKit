@@ -158,6 +158,9 @@ Implemented on the M5StickS3 hardware:
 * **WiFi** — connect to an AP, start an AP, AP info, target scan, Evil Portal,
   WiFi beacon spam, passive packet monitor with channel hopping, channel
   analyzer, Web Files.
+* **TCP tools** — **Client TCP** (host/port, send a line, read the reply),
+  **Listen TCP** (server on a chosen port, shows incoming data) and **TelNET**
+  (TCP client preset to port 23). These need an active WiFi connection.
 * **WiFi defense (passive, real)** — **Deauth Detect** counts deauth/disassoc
   frames and shows the source MAC; **NetCut Detect** watches ARP replies and
   flags a gateway IP whose MAC changes; **ARP Hosts** listens for ARP replies
@@ -180,7 +183,7 @@ Implemented on the M5StickS3 hardware:
 | IR TV-B-Gone + universal database | **ported** (full `WORLD_IR_CODES.h`) |
 | IR custom/learn/read/sniffer | **ported** |
 | IR jammer | not included (RF jamming) |
-| WiFi scan/connect/AP/portal/spam/packet/channel/defense | **ported** |
+| WiFi scan/connect/AP/portal/spam/packet/channel/TCP/defense | **ported** |
 | WiFi deauth/NetCut/Responder/WiFite/SDR | not included (active DoS/credential theft) |
 | BLE scan/spam/iBeacon/Bad KB | **ported** |
 | RF, NRF24, LoRa, FM, GPS, Ethernet, RFID/NFC | needs external hardware; listed unavailable |
@@ -269,7 +272,7 @@ python3 tools/gen_cat_ref.py # regenerate gen_cat.cpp from the reference art
 python3 tools/gen_boot.py    # regenerate gen_boot.cpp + boot previews
 python3 tools/sim.py         # decode the real C assets and render screens
 bash tools/test_host.sh      # 2.27M host checks under ASan + UBSan
-python3 tools/test_logic.py  # 649 source, asset, boot, walk, IR, flasher and zip checks
+python3 tools/test_logic.py  # 653 source, asset, boot, walk, IR, TCP, flasher and zip checks
 python3 tools/package.py     # rebuild the release zip
 ```
 

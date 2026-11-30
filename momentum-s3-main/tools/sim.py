@@ -475,6 +475,8 @@ def main():
         os.path.join(OUT, "screen_bruce_wifi.png"))
     list_screen("WiFi Defense", ["Deauth Detect", "NetCut Detect", "ARP Hosts", "Rogue AP", "Jam/Noise", "WiFi Audit"], 0).save(
         os.path.join(OUT, "screen_wifi_defense.png"))
+    list_screen("WiFi TCP", ["Client TCP", "Listen TCP", "TelNET"], 0).save(
+        os.path.join(OUT, "screen_wifi_tcp.png"))
     ir_discovery_screen().save(os.path.join(OUT, "screen_ir_discovery.png"))
     ir_sniffer_screen().save(os.path.join(OUT, "screen_ir_sniffer.png"))
     list_screen("IR full DB", ["TV-B-Gone full DB", "Universal codes full DB", "Back"], 0).save(
@@ -515,6 +517,7 @@ def main():
         (os.path.join(OUT, "screen_bruce.png"), "Bruce menu"),
         (os.path.join(OUT, "screen_bruce_wifi.png"), "Bruce WiFi tools"),
         (os.path.join(OUT, "screen_wifi_defense.png"), "Passive WiFi defense"),
+        (os.path.join(OUT, "screen_wifi_tcp.png"), "WiFi TCP tools"),
         (os.path.join(OUT, "screen_nyx_stats.png"), "Nyx stats"),
     ], os.path.join(OUT, "deepkit_preview.png"))
 

@@ -50,6 +50,109 @@ static void appWifiConnect() {
   }
 }
 
+static bool wifiLink() {
+  if (WiFi.status() == WL_CONNECTED) return true;
+  popup(T("WiFi", "WLAN"), T("Connect to an AP first.", "Zuerst mit AP verbinden."));
+  return false;
+}
+
+static void appTcpClient(const char* title, int defaultPort) {
+  if (!wifiLink()) return;
+  char host[64] = "192.168.4.1";
+  char port[8];
+  snprintf(port, sizeof port, "%d", defaultPort);
+  if (!textInput(T("Host / IP", "Host / IP"), host, 63)) return;
+  if (!textInput(T("Port", "Port"), port, 5)) return;
+  WiFiClient c;
+  if (!c.connect(host, (uint16_t)atoi(port))) {
+    popup(title, T("Connect failed.", "Verbindung fehlgeschlagen."));
+    return;
+  }
+  waitRelease();
+  while (true) {
+    char msg[96] = "";
+    if (!textInput(T("Message (cancel = close)", "Nachricht (Abbruch = zu)"), msg, 95)) break;
+    if (!strlen(msg)) break;
+    c.print(msg);
+    c.print("\r\n");
+    String rx;
+    uint32_t t0 = millis();
+    while (millis() - t0 < 1200) {
+      while (c.available() && rx.length() < 380) rx += (char)c.read();
+      keepAwake();
+      delay(10);
+    }
+    M5.Display.fillScreen(DK_BG);
+    M5.Display.setTextFont(1);
+    M5.Display.setTextSize(1);
+    M5.Display.setTextDatum(top_left);
+    M5.Display.setTextColor(DK_WHITE, DK_BG);
+    M5.Display.drawString(title, 4, 4);
+    M5.Display.drawString(host, 4, 18);
+    M5.Display.drawString(T("reply:", "Antwort:"), 4, 34);
+    int y = 48;
+    for (int i = 0; i < (int)rx.length() && y < 126; i += 42) {
+      M5.Display.drawString(rx.substring(i, i + 42), 4, y);
+      y += 11;
+    }
+    if (!rx.length()) M5.Display.drawString(T("(no data)", "(keine Daten)"), 4, 48);
+    M5.Display.drawString(T("M5: next  Back: close", "M5: weiter  Back: zu"), 4, 122);
+    waitRelease();
+  }
+  c.stop();
+}
+
+static void appListenTcp() {
+  if (!wifiLink()) return;
+  char port[8] = "8080";
+  if (!textInput(T("Listen port", "Listen-Port"), port, 5)) return;
+  WiFiServer server((uint16_t)atoi(port));
+  server.begin();
+  waitRelease();
+  while (true) {
+    WiFiClient c = server.accept();
+    if (c) {
+      while (c.connected()) {
+        if (c.available()) {
+          char b[80];
+          int n = c.read((uint8_t*)b, sizeof(b) - 1);
+          if (n > 0) {
+            b[n] = 0;
+            M5.Display.fillScreen(DK_BG);
+            M5.Display.setTextFont(1);
+            M5.Display.setTextSize(1);
+            M5.Display.setTextDatum(top_left);
+            M5.Display.setTextColor(DK_WHITE, DK_BG);
+            M5.Display.drawString(T("TCP data", "TCP-Daten"), 4, 4);
+            M5.Display.drawString(WiFi.localIP().toString() + ":" + port, 4, 18);
+            M5.Display.drawString(b, 4, 36);
+            M5.Display.drawString(T("Back: stop", "Back: stopp"), 4, 122);
+          }
+        }
+        Key k = readKey();
+        if (k == KeyBack || k == KeyOk) break;
+        keepAwake();
+        delay(15);
+      }
+      c.stop();
+    }
+    Key k = readKey();
+    if (k == KeyBack || k == KeyOk) break;
+    M5.Display.fillScreen(DK_BG);
+    M5.Display.setTextFont(1);
+    M5.Display.setTextSize(1);
+    M5.Display.setTextDatum(top_left);
+    M5.Display.setTextColor(DK_WHITE, DK_BG);
+    M5.Display.drawString(T("TCP listen", "TCP-Listen"), 4, 4);
+    M5.Display.drawString(WiFi.localIP().toString() + ":" + port, 4, 18);
+    M5.Display.drawString(T("waiting for client...", "warte auf Client..."), 4, 34);
+    M5.Display.drawString(T("Back: stop", "Back: stopp"), 4, 122);
+    keepAwake();
+    delay(80);
+  }
+  server.end();
+}
+
 static void appWifiAp() {
   String ssid = String(S.name) + "-DK";
   WiFi.mode(WIFI_AP);
@@ -587,10 +690,10 @@ static void appBruceWifi() {
       case 12: appJamNoise(); break;
       case 13: appWifiAudit(); break;
       case 14: bruceUnavailable("NetCut", T("Active ARP attack not included. Use NetCut Detect.", "Aktiver ARP-Angriff nicht enthalten. Nutze NetCut-Erkennung.")); break;
-      case 15: bruceUnavailable("Listen TCP", T("TCP service not ported.", "TCP-Dienst nicht portiert.")); break;
-      case 16: bruceUnavailable("Client TCP", T("TCP client not ported.", "TCP-Client nicht portiert.")); break;
+      case 15: appListenTcp(); break;
+      case 16: appTcpClient("TCP Client", 80); break;
       case 17: bruceUnavailable("SOCKS4 Proxy", T("Proxy not ported.", "Proxy nicht portiert.")); break;
-      case 18: bruceUnavailable("TelNET", T("Telnet not ported.", "Telnet nicht portiert.")); break;
+      case 18: appTcpClient("TelNET", 23); break;
       case 19: bruceUnavailable("SSH", T("SSH not ported.", "SSH nicht portiert.")); break;
       case 20: bruceUnavailable("Dual Band", T("ESP32-S3 is 2.4 GHz only.", "ESP32-S3 kann nur 2,4 GHz.")); break;
       case 21: bruceUnavailable("SDR", T("Needs RF hardware.", "Braucht RF-Hardware.")); break;
