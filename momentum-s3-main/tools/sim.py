@@ -473,7 +473,7 @@ def main():
         os.path.join(OUT, "screen_bruce.png"))
     list_screen("WiFi", ["Connect to WiFi", "Start WiFi AP", "Turn Off WiFi", "AP info"], 0).save(
         os.path.join(OUT, "screen_bruce_wifi.png"))
-    list_screen("WiFi Defense", ["Deauth Detect", "NetCut Detect", "Rogue AP", "Jam/Noise", "WiFi Audit"], 0).save(
+    list_screen("WiFi Defense", ["Deauth Detect", "NetCut Detect", "ARP Hosts", "Rogue AP", "Jam/Noise", "WiFi Audit"], 0).save(
         os.path.join(OUT, "screen_wifi_defense.png"))
     ir_discovery_screen().save(os.path.join(OUT, "screen_ir_discovery.png"))
     ir_sniffer_screen().save(os.path.join(OUT, "screen_ir_sniffer.png"))

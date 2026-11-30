@@ -251,6 +251,24 @@ static volatile uint32_t dkArpReplies = 0, dkArpAlerts = 0;
 static uint8_t dkArpIp[4] = {0}, dkArpMac[6] = {0};
 static bool dkArpHave = false;
 
+struct DkHost { uint8_t ip[4]; uint8_t mac[6]; };
+static DkHost dkHosts[16];
+static volatile int dkHostCount = 0;
+
+static void dkHostAdd(const uint8_t* ip, const uint8_t* mac) {
+  for (int i = 0; i < dkHostCount; i++) {
+    if (memcmp(dkHosts[i].ip, ip, 4) == 0) {
+      memcpy(dkHosts[i].mac, mac, 6);
+      return;
+    }
+  }
+  if (dkHostCount < 16) {
+    memcpy(dkHosts[dkHostCount].ip, ip, 4);
+    memcpy(dkHosts[dkHostCount].mac, mac, 6);
+    dkHostCount = dkHostCount + 1;
+  }
+}
+
 static void dkArpCb(void* buf, wifi_promiscuous_pkt_type_t type) {
   if (type != WIFI_PKT_DATA) return;
   const wifi_promiscuous_pkt_t* pkt = (const wifi_promiscuous_pkt_t*)buf;
@@ -264,6 +282,7 @@ static void dkArpCb(void* buf, wifi_promiscuous_pkt_type_t type) {
       uint16_t op = (uint16_t)((a[6] << 8) | a[7]);
       if (op == 2) {
         dkArpReplies = dkArpReplies + 1;
+        dkHostAdd(a + 14, a + 8);
         bool same = dkArpHave && memcmp(a + 14, dkArpIp, 4) == 0;
         if (same && memcmp(a + 8, dkArpMac, 6) != 0) {
           dkArpAlerts = dkArpAlerts + 1;
@@ -320,6 +339,65 @@ static void appArpWatch() {
   esp_wifi_set_promiscuous(false);
   esp_wifi_set_promiscuous_rx_cb(nullptr);
   WiFi.mode(WIFI_OFF);
+}
+
+static void appArpHosts() {
+  WiFi.mode(WIFI_STA);
+  WiFi.disconnect();
+  delay(80);
+  dkHostCount = 0;
+  esp_wifi_set_promiscuous(true);
+  esp_wifi_set_promiscuous_rx_cb(dkArpCb);
+  uint8_t ch = 1;
+  esp_wifi_set_channel(ch, WIFI_SECOND_CHAN_NONE);
+  uint32_t lastHop = millis(), t0 = millis();
+  waitRelease();
+  while (millis() - t0 < 10000) {
+    keepAwake();
+    Key k = readKey();
+    if (k == KeyBack || k == KeyOk) break;
+    if (millis() - lastHop > 1000) {
+      lastHop = millis();
+      ch = (ch % 13) + 1;
+      esp_wifi_set_channel(ch, WIFI_SECOND_CHAN_NONE);
+    }
+    M5.Display.fillScreen(DK_BG);
+    M5.Display.setTextFont(1); M5.Display.setTextSize(1);
+    M5.Display.setTextDatum(top_left); M5.Display.setTextColor(DK_WHITE, DK_BG);
+    M5.Display.drawString(T("ARP Hosts (passive)", "ARP-Hosts (passiv)"), 4, 4);
+    char b[64];
+    snprintf(b, sizeof b, "ch %u  hosts %d", (unsigned)ch, (int)dkHostCount);
+    M5.Display.drawString(b, 4, 24);
+    for (int i = 0; i < dkHostCount && i < 6; i++) {
+      snprintf(b, sizeof b, "%u.%u.%u.%u", dkHosts[i].ip[0], dkHosts[i].ip[1],
+               dkHosts[i].ip[2], dkHosts[i].ip[3]);
+      M5.Display.drawString(b, 4, 40 + i * 12);
+    }
+    M5.Display.drawString(T("listening 10 s, no injection", "10 s passiv, keine Injection"), 4, 116);
+    delay(200);
+  }
+  esp_wifi_set_promiscuous(false);
+  esp_wifi_set_promiscuous_rx_cb(nullptr);
+  WiFi.mode(WIFI_OFF);
+  if (!dkHostCount) {
+    popup(T("ARP Hosts", "ARP-Hosts"), T("No ARP replies seen.", "Keine ARP-Antworten."));
+    return;
+  }
+  std::vector<String> items;
+  for (int i = 0; i < dkHostCount; i++) {
+    char b[64];
+    snprintf(b, sizeof b, "%u.%u.%u.%u  %02X:%02X:%02X:%02X:%02X:%02X",
+             dkHosts[i].ip[0], dkHosts[i].ip[1], dkHosts[i].ip[2], dkHosts[i].ip[3],
+             dkHosts[i].mac[0], dkHosts[i].mac[1], dkHosts[i].mac[2],
+             dkHosts[i].mac[3], dkHosts[i].mac[4], dkHosts[i].mac[5]);
+    items.push_back(String(b));
+  }
+  items.push_back(T("Back", "Zurueck"));
+  int sel = 0;
+  while (true) {
+    sel = submenu(T("ARP Hosts", "ARP-Hosts"), items, sel);
+    if (sel < 0 || sel == (int)items.size() - 1) break;
+  }
 }
 
 static const char* dkEncName(int enc) {
@@ -482,8 +560,8 @@ static void appBruceWifi() {
     T("Wifi Atks", "WLAN-Angriffe"), T("Evil Portal", "Evil Portal"),
     T("Sniffer", "Sniffer"), T("Channel Analyzer", "Kanal-Analyse"),
     T("Deauth Detect", "Deauth-Erkennung"), T("NetCut Detect", "NetCut-Erkennung"),
-    T("Rogue AP Detect", "Rogue-AP-Erkennung"), T("Jam/Noise Monitor", "Jam/Noise-Monitor"),
-    T("WiFi Audit", "WLAN-Audit"),
+    T("ARP Hosts", "ARP-Hosts"), T("Rogue AP Detect", "Rogue-AP-Erkennung"),
+    T("Jam/Noise Monitor", "Jam/Noise-Monitor"), T("WiFi Audit", "WLAN-Audit"),
     "NetCut", "Listen TCP", "Client TCP", "SOCKS4 Proxy", "TelNET", "SSH",
     "Dual Band Analyzer", "SDR", "Scan Hosts", "Wireguard",
     "Responder", "Brucegotchi", "WiFite", "WiFi Pass Recovery", "Config",
@@ -504,25 +582,26 @@ static void appBruceWifi() {
       case 7: appChannelAnalyzer(); break;
       case 8: appDeauthDetect(); break;
       case 9: appArpWatch(); break;
-      case 10: appRogueApDetect(); break;
-      case 11: appJamNoise(); break;
-      case 12: appWifiAudit(); break;
-      case 13: bruceUnavailable("NetCut", T("Active ARP attack not included. Use NetCut Detect.", "Aktiver ARP-Angriff nicht enthalten. Nutze NetCut-Erkennung.")); break;
-      case 14: bruceUnavailable("Listen TCP", T("TCP service not ported.", "TCP-Dienst nicht portiert.")); break;
-      case 15: bruceUnavailable("Client TCP", T("TCP client not ported.", "TCP-Client nicht portiert.")); break;
-      case 16: bruceUnavailable("SOCKS4 Proxy", T("Proxy not ported.", "Proxy nicht portiert.")); break;
-      case 17: bruceUnavailable("TelNET", T("Telnet not ported.", "Telnet nicht portiert.")); break;
-      case 18: bruceUnavailable("SSH", T("SSH not ported.", "SSH nicht portiert.")); break;
-      case 19: bruceUnavailable("Dual Band", T("ESP32-S3 is 2.4 GHz only.", "ESP32-S3 kann nur 2,4 GHz.")); break;
-      case 20: bruceUnavailable("SDR", T("Needs RF hardware.", "Braucht RF-Hardware.")); break;
-      case 21: bruceUnavailable("Scan Hosts", T("Host scan not ported.", "Host-Scan nicht portiert.")); break;
-      case 22: bruceUnavailable("Wireguard", T("VPN not ported.", "VPN nicht portiert.")); break;
-      case 23: bruceUnavailable("Responder", T("Credential capture not included. Use Rogue AP Detect.", "Credential-Capture nicht enthalten. Nutze Rogue-AP-Erkennung.")); break;
-      case 24: bruceUnavailable("Brucegotchi", T("Pwnagotchi port not included.", "Pwnagotchi-Port nicht enthalten.")); break;
-      case 25: bruceUnavailable("WiFite", T("Active attack not included. Use WiFi Audit.", "Aktiver Angriff nicht enthalten. Nutze WLAN-Audit.")); break;
-      case 26: bruceUnavailable("Pass Recovery", T("Not ported.", "Nicht portiert.")); break;
-      case 27: appSettings(); break;
-      case 28: appWebFiles(); break;
+      case 10: appArpHosts(); break;
+      case 11: appRogueApDetect(); break;
+      case 12: appJamNoise(); break;
+      case 13: appWifiAudit(); break;
+      case 14: bruceUnavailable("NetCut", T("Active ARP attack not included. Use NetCut Detect.", "Aktiver ARP-Angriff nicht enthalten. Nutze NetCut-Erkennung.")); break;
+      case 15: bruceUnavailable("Listen TCP", T("TCP service not ported.", "TCP-Dienst nicht portiert.")); break;
+      case 16: bruceUnavailable("Client TCP", T("TCP client not ported.", "TCP-Client nicht portiert.")); break;
+      case 17: bruceUnavailable("SOCKS4 Proxy", T("Proxy not ported.", "Proxy nicht portiert.")); break;
+      case 18: bruceUnavailable("TelNET", T("Telnet not ported.", "Telnet nicht portiert.")); break;
+      case 19: bruceUnavailable("SSH", T("SSH not ported.", "SSH nicht portiert.")); break;
+      case 20: bruceUnavailable("Dual Band", T("ESP32-S3 is 2.4 GHz only.", "ESP32-S3 kann nur 2,4 GHz.")); break;
+      case 21: bruceUnavailable("SDR", T("Needs RF hardware.", "Braucht RF-Hardware.")); break;
+      case 22: bruceUnavailable("Scan Hosts", T("Host scan not ported.", "Host-Scan nicht portiert.")); break;
+      case 23: bruceUnavailable("Wireguard", T("VPN not ported.", "VPN nicht portiert.")); break;
+      case 24: bruceUnavailable("Responder", T("Credential capture not included. Use Rogue AP Detect.", "Credential-Capture nicht enthalten. Nutze Rogue-AP-Erkennung.")); break;
+      case 25: bruceUnavailable("Brucegotchi", T("Pwnagotchi port not included.", "Pwnagotchi-Port nicht enthalten.")); break;
+      case 26: bruceUnavailable("WiFite", T("Active attack not included. Use WiFi Audit.", "Aktiver Angriff nicht enthalten. Nutze WLAN-Audit.")); break;
+      case 27: bruceUnavailable("Pass Recovery", T("Not ported.", "Nicht portiert.")); break;
+      case 28: appSettings(); break;
+      case 29: appWebFiles(); break;
     }
   }
 }

@@ -156,10 +156,11 @@ Implemented on the M5StickS3 hardware:
   analyzer, Web Files.
 * **WiFi defense (passive, real)** — **Deauth Detect** counts deauth/disassoc
   frames and shows the source MAC; **NetCut Detect** watches ARP replies and
-  flags a gateway IP whose MAC changes; **Rogue AP Detect** flags duplicate
-  SSIDs and open twins; **Jam/Noise Monitor** shows per-channel congestion and
-  RSSI; **WiFi Audit** writes `/wifi/audit.txt` with encryption, channel, RSSI
-  and duplicate counts. These only listen; they never inject frames.
+  flags a gateway IP whose MAC changes; **ARP Hosts** listens for ARP replies
+  and lists IP/MAC pairs; **Rogue AP Detect** flags duplicate SSIDs and open
+  twins; **Jam/Noise Monitor** shows per-channel congestion and RSSI; **WiFi
+  Audit** writes `/wifi/audit.txt` with encryption, channel, RSSI and duplicate
+  counts. These only listen; they never inject frames.
 * **Bluetooth** — BLE scan/sniffer, BLE spam, Bad BLE / BLE keyboard (Bad KB).
 * **Infrared** — TV-B-Gone, custom universal/learn, IR read, found devices.
 * **Wire Tools** — UART terminal on Grove G9/G10, I2C scan, voltage multimeter.

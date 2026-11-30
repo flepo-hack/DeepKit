@@ -203,7 +203,7 @@ check("Wireless" in ino, "Wireless menu missing")
 bruce = read("app_bruce.h")
 for want in ["Connect to WiFi", "Start WiFi AP", "AP info", "Wifi Atks", "Evil Portal",
              "Sniffer", "Channel Analyzer", "Deauth Detect", "NetCut Detect",
-             "Rogue AP Detect", "Jam/Noise Monitor", "WiFi Audit",
+             "ARP Hosts", "Rogue AP Detect", "Jam/Noise Monitor", "WiFi Audit",
              "NetCut", "Listen TCP", "Client TCP",
              "SOCKS4 Proxy", "TelNET", "SSH", "Dual Band Analyzer",
              "SDR", "Scan Hosts", "Wireguard", "Responder", "Brucegotchi", "WiFite",
@@ -227,10 +227,11 @@ check("drawBoxBack" in read("desktop.h") and "drawBoxFront" in read("desktop.h")
       "box home not drawn")
 check("walkTarget" in read("desktop.h") and "walkTo" in read("desktop.h"),
       "walking behaviour missing")
-for fn in ["appDeauthDetect", "appArpWatch", "appRogueApDetect", "appJamNoise", "appWifiAudit"]:
+for fn in ["appDeauthDetect", "appArpWatch", "appArpHosts", "appRogueApDetect", "appJamNoise", "appWifiAudit"]:
     check(fn in bruce, "passive defense tool missing: %s" % fn)
 check("no deauth injection" in bruce and "Active attack not included" in bruce,
       "passive-only policy text missing")
+check("esp_wifi_80211_tx" not in bruce, "raw 802.11 injection present")
 check(not os.path.exists(os.path.join(FW, "gen_logo.cpp")), "legacy paw logo still present")
 check("BOOT_FRAMES" in ino, "boot animation not used")
 check("gen_boot.h" in ino, "gen_boot.h not included")
