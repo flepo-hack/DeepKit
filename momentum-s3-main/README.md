@@ -250,7 +250,7 @@ python3 tools/gen_cat_ref.py # regenerate gen_cat.cpp from the reference art
 python3 tools/gen_boot.py    # regenerate gen_boot.cpp + boot previews
 python3 tools/sim.py         # decode the real C assets and render screens
 bash tools/test_host.sh      # 2.27M host checks under ASan + UBSan
-python3 tools/test_logic.py  # 628 source, asset, boot, walk, flasher and zip checks
+python3 tools/test_logic.py  # 631 source, asset, boot, walk, flasher and zip checks
 python3 tools/package.py     # rebuild the release zip
 ```
 
