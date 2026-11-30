@@ -226,7 +226,7 @@ Snake, dice, clock (synced from Web Files), flashlight.
 
 ## Size / optimisation
 
-| | Original port | DeepKit 5.2 |
+| | Original port | DeepKit BIOS 5.2 |
 |---|---|---|
 | App binary | 3.21 MB (96 % of a 3 MB partition) | **2.53 MB (40 % of the 6 MB app partition)** |
 | Mascot data | 40 580 lines of dolphin frames | 56 cat frames + 1 BIOS splash, 4-bit RLE (~250 KB) |
