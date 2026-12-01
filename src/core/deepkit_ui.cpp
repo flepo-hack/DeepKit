@@ -3,12 +3,14 @@
 #include "core/display.h"
 #include <cstring>
 
-bool deepkitMainMenuIdle = false;
-
 static void drawAscii(const char *const *lines, int n, int y0, uint16_t color) {
     tft.setTextColor(color, bruceConfig.bgColor);
     tft.setTextFont(1);
     tft.setTextSize(1);
+    // M5GFX applies the current text datum to print()/write() as well, and
+    // drawCentreString() leaves it at TC_DATUM. Reset it so every ASCII line
+    // starts at the same top-left cursor.
+    tft.setTextDatum(TL_DATUM);
     size_t maxw = 0;
     for (int i = 0; i < n; i++) {
         size_t l = strlen(lines[i]);
