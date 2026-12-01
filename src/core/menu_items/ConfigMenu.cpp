@@ -24,6 +24,10 @@ void ConfigMenu::optionsMenu() {
         }
 
         std::vector<Option> localOptions = {
+            {"Clock",         []() { setClock(); }                          },
+            {"Brightness",    []() { setBrightnessMenu(); }                 },
+            {"Deep Sleep",    []() { goToDeepSleep(); }                     },
+            {"Flip Screen",   []() { gsetRotation(true); }                  },
             {"Display & UI",  [this]() { displayUIMenu(); }},
 #ifdef HAS_RGB_LED
             {"LED Config",    [this]() { ledMenu(); }      },

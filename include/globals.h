@@ -244,6 +244,7 @@ void inputUnlock();
 
 extern inline bool check(volatile bool &btn, bool resetButtonStatus = true) {
     if (!btn) return false;
+    previousMillis = millis(); // any real input resets dimmer / auto deep sleep
 #ifdef HAS_ENCODER
     // NextPress/PrevPress here are rotary-encoder-derived, not raw mechanical
     // button reads -- the encoder's own quadrature decode already rejects

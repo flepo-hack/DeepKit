@@ -547,6 +547,7 @@ int loopOptions(
     bool letterShortcuts, uint16_t pageJumpSize, bool border, bool compact
 ) {
     if (options.empty()) return -1;
+    if (menuType == MENU_TYPE_MAIN) previousMillis = millis();
 
     bool useTapToSelect = menuType == MENU_TYPE_REGULAR ||
                           (bruceConfig.mainMenuStyle == MAIN_MENU_GRID && menuType == MENU_TYPE_MAIN);
@@ -896,6 +897,16 @@ int loopOptions(
         // interpreter_start -> running the interpreter
         // interpreter -> loopOptions helper inside the Javascript
         if (interpreter_state > 0 && !interpreter) { break; }
+
+#if defined(DEEPSLEEP_WAKEUP_PIN) && DEEPSLEEP_WAKEUP_PIN >= 0
+        // DeepKit: after 30 s idle on the main menu go to real deep sleep
+        // (~10-20 uA). Any module that is running has its own loop and never
+        // reaches this point, so scans are not interrupted.
+        if (menuType == MENU_TYPE_MAIN && (millis() - previousMillis) >= 30000UL && !isCharging()) {
+            goToDeepSleep();
+            break;
+        }
+#endif
     }
 
     RotaryNetSteps = 0; // reset rotary steps to avoid unexpected jumps in the next menu

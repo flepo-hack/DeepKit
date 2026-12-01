@@ -20,12 +20,14 @@
 #include "menu_items/ScriptsMenu.h"
 #include "menu_items/WifiMenu.h"
 #include "menu_items/WireToolsMenu.h"
+#include "menu_items/CatMenu.h"
 class MainMenu {
 public:
     FileMenu fileMenu;
     BleMenu bleMenu;
     ClockMenu clockMenu;
     ConnectMenu connectMenu;
+    CatMenu catMenu;
     ConfigMenu configMenu;
     FMMenu fmMenu;
     GpsMenu gpsMenu;

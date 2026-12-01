@@ -1442,11 +1442,13 @@ String num_keyboard(const String &current_text, int max_size, const String &text
 void powerOff() { displayWarning("Not available", true); }
 void goToDeepSleep() {
 #if DEEPSLEEP_WAKEUP_PIN >= 0
-
-#if SOC_PM_SUPPORT_EXT0_WAKEUP
+#if defined(DEEPSLEEP_WAKEUP_PIN2) && SOC_PM_SUPPORT_EXT1_WAKEUP
+    uint64_t mask = (1ULL << DEEPSLEEP_WAKEUP_PIN) | (1ULL << DEEPSLEEP_WAKEUP_PIN2);
+    esp_sleep_enable_ext1_wakeup(mask, ESP_EXT1_WAKEUP_ANY_LOW);
+#elif SOC_PM_SUPPORT_EXT0_WAKEUP
     esp_sleep_enable_ext0_wakeup((gpio_num_t)DEEPSLEEP_WAKEUP_PIN, DEEPSLEEP_PIN_ACT);
 #elif SOC_PM_SUPPORT_EXT1_WAKEUP
-    esp_sleep_enable_ext1_wakeup((gpio_num_t)DEEPSLEEP_WAKEUP_PIN, ESP_EXT1_WAKEUP_ANY_LOW);
+    esp_sleep_enable_ext1_wakeup(1ULL << DEEPSLEEP_WAKEUP_PIN, ESP_EXT1_WAKEUP_ANY_LOW);
 #endif
     esp_deep_sleep_start();
 #else
