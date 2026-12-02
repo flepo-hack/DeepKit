@@ -74,6 +74,19 @@ The IR menu only had TV-B-Gone, Custom IR, IR Read and IR Jammer.
 **Fix:** **IR -> Epson Projector** with 29 real NECext codes (power, power
 off, HDMI, USB, LAN/screen mirror, menu, arrows, freeze, mute, zoom and more).
 
+### 12. Nyx burned CPU at 240 MHz and redrew every 70 ms
+The cat menu redrew the 64x64 sprite and the 18x18 ball every 70 ms even when
+nothing changed, at the default 240 MHz.
+**Fix:** Nyx now runs at 80 MHz, ticks at 90 ms, and skips the redraw when the
+state, position and frame index are unchanged. Idle/sleep/groom/yawn are the
+common states, so most ticks now do no display work.
+
+### 13. External-module menus were always visible
+The full build showed RF, NRF24, LoRa, FM, GPS, RFID and Ethernet even on a
+bare StickS3 with no modules, which looks like broken features.
+**Fix:** a `DEEPKIT_NO_MODULES` build (`m5stack-sticks3-lite`) removes those
+menus from the main menu. The underlying modules can still be reached by the serial/JS API. `installer.bat`/`flash.sh` ask full or lite (lite is the default).
+
 ## Known limitations (not fixed in this branch)
 
 - **Epson IR is model-dependent.** The menu uses address `83 55`, the common
@@ -82,9 +95,9 @@ off, HDMI, USB, LAN/screen mirror, menu, arrows, freeze, mute, zoom and more).
   the remote's LAN button; it only enters Screen Mirroring on models that
   have that source.
 - **No hardware test.** There is no physical M5StickS3 in the build
-  environment. The build, `esptool image-info`, symbols and asset tests are
-  real and pass. Flashing, button wake and deep-sleep current still need a
-  real device.
+  environment. Both the full and lite images build and pass
+  `esptool image-info`; flashing, button wake and deep-sleep current still
+  need a real device.
 - **Momentum parity gaps.** The old Momentum/DeepKit sketch had Nyx XP/levels/
   hunger/energy/passport, a 108-command palette, IR "search nearby" and small
   games (Snake, Dice, Flashlight, Stopwatch, Timer, Password generator).
@@ -93,17 +106,18 @@ off, HDMI, USB, LAN/screen mirror, menu, arrows, freeze, mute, zoom and more).
 - **External hardware modules.** RF/Sub-GHz, NRF24, LoRa, FM, GPS, RFID/NFC,
   Ethernet and some Wire Tools need modules that are not on the StickS3.
   The code is there; the hardware is not.
-- **Third-party warnings.** The last build printed 322 warnings and 0
-  errors. Most are `HAS_3_BUTTONS` (187), `-Wodr` on LovyanGFX (46),
-  `CONFIG_SPIRAM` redefined (28), deprecated volatile expressions and a few
-  unused variables. They come from Bruce and its libraries; they do not stop
-  the build.
+- **Third-party warnings.** A clean build prints a few hundred warnings and
+  0 errors; the last incremental full build printed 68 and the lite build 62.
+  Most are `-Wodr` on LovyanGFX, `HAS_3_BUTTONS`, `CONFIG_SPIRAM` redefined
+  and a few unused variables. They come from Bruce and its libraries; they do
+  not stop the build.
 - **WebUI default credentials.** `admin` / `deepkit` is still a default.
   Change it before exposing the stick on a shared network.
 - **`startWebUi` blocks the UI.** It runs until Esc; the option "Run in
   background" keeps the server alive. This is the upstream behaviour.
-- **Stretch and groom are single frames.** The cat alternates groom/sit, but
-  stretch and yawn hold one frame. More frames would be smoother.
+- **Some Nyx poses are still short.** Stretch and groom now have two frames
+  each and sleep has three, but yawn is a single frame. More frames would be
+  smoother.
 - **Boot is 5.2 s.** Any key skips it. The animation is intentionally
   dramatic; shorten it if you prefer a faster boot.
 - **Deep-sleep current is not measured.** The code uses PMIC power-off and an

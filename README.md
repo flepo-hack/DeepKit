@@ -22,9 +22,10 @@ python3 -m esptool --chip esp32s3 --port /dev/ttyACM0 --baud 921600 \
 
 ## What is inside
 
-- **Nyx** - 12 hand-built 64x64 pixel-art frames (sit, breathe, walk, play,
-  sleep, stretch, yawn, groom). The cat **moves on its own**: it walks with a
-  bouncing ball, bats it, grooms, stretches, yawns and sleeps.
+- **Nyx** - 18 hand-built 64x64 pixel-art frames (sit, breathe, blink, walk,
+  play, chase, sleep, stretch, yawn, groom). The cat **moves on its own**: it
+  walks with a bouncing ball, bats it, chases it, grooms, stretches, yawns and
+  sleeps. It runs at 80 MHz, 90 ms ticks and skips redraws when nothing moves.
 - **Boot** - the cat walks in, a glowing ball rolls in, the cat bats it, then
   it settles into a glowing, breathing logo with orbiting sparks. Any key
   skips. No text overlays.
@@ -46,6 +47,15 @@ python3 -m esptool --chip esp32s3 --port /dev/ttyACM0 --baud 921600 \
 Full list: [`FEATURES.md`](FEATURES.md).
 Bugs and limits: [`BUGS.md`](BUGS.md).
 
+## Full vs lite
+
+`installer.bat` and `flash.sh` ask which image to flash:
+
+- **Full** (`DeepKit-M5StickS3-8MB.bin`) - every menu.
+- **Lite** (`DeepKit-M5StickS3-8MB-lite.bin`) - RF, NRF24, LoRa, FM, GPS,
+  RFID and Ethernet menus are removed from the main menu. Everything else is identical.
+  Lite is the default because a bare StickS3 has no external modules.
+
 ## Build from source
 
 ```bash
@@ -59,8 +69,9 @@ The merged 8 MB image is `DeepKit-M5StickS3-8MB.bin`.
 ## Tests and previews
 
 ```bash
-python3 tools/test_deepkit_assets.py   # 12 frames + decoder round-trip
+python3 tools/test_deepkit_assets.py   # 18 frames + decoder round-trip
 python3 tools/deepkit_preview.py       # renders screenshots/deepkit_preview.png
+python3 tools/gen_menu_shots.py        # renders every menu + contact sheet
 python3 tools/gen_deepkit_cat.py       # regenerates the cat assets
 ```
 

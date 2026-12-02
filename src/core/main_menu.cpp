@@ -7,20 +7,22 @@ MainMenu::MainMenu() {
     _menuItems = {
         &wifiMenu,
         &bleMenu,
+#if !defined(DEEPKIT_NO_MODULES)
         &rfMenu,
         &nrf24Menu,
-#if !defined(LITE_VERSION)
-        &loraMenu,
 #endif
-#if !defined(LITE_VERSION)
+#if !defined(LITE_VERSION) && !defined(DEEPKIT_NO_MODULES)
+        &loraMenu,
         &fmMenu,
 #endif
         &irMenu,
-#if !defined(LITE_VERSION)
+#if !defined(LITE_VERSION) && !defined(DEEPKIT_NO_MODULES)
         &ethernetMenu,
 #endif
+#if !defined(DEEPKIT_NO_MODULES)
         &gpsMenu,
         &rfidMenu,
+#endif
         &fileMenu,
 #if !defined(LITE_VERSION) && !defined(DISABLE_INTERPRETER)
         &scriptsMenu,

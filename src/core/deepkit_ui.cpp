@@ -4,6 +4,7 @@
 
 #include <cmath>
 #include <esp_system.h>
+#include <esp32-hal-cpu.h>
 
 namespace {
 
@@ -117,12 +118,13 @@ void deepkitBootScreen() {
 void deepkitCatMenu() {
     palette();
     randomSeed(esp_random());
+    setCpuFrequencyMhz(80); // Nyx is a light UI: 80 MHz saves battery
 
     tft.fillScreen(bgC);
     floorLine();
     glyphs();
 
-    enum CatState { ST_IDLE, ST_WALK, ST_PLAY, ST_SLEEP, ST_GROOM, ST_STRETCH, ST_YAWN };
+    enum CatState { ST_IDLE, ST_WALK, ST_PLAY, ST_CHASE, ST_SLEEP, ST_GROOM, ST_STRETCH, ST_YAWN };
 
     int x = 88;
     int dir = 1;
@@ -130,6 +132,7 @@ void deepkitCatMenu() {
     unsigned long stateStart = millis();
     unsigned long stateUntil = stateStart + 1600;
     int prevX = x, prevBallX = -99, prevBallY = -99;
+    long lastKey = -1;
 
     while (true) {
         if (check(EscPress)) break;
@@ -150,16 +153,19 @@ void deepkitCatMenu() {
         if (now >= stateUntil) {
             int r = random(0, 100);
             stateStart = now;
-            if (r < 30) {
+            if (r < 26) {
                 state = ST_WALK;
                 stateUntil = now + random(1800, 3400);
-            } else if (r < 52) {
+            } else if (r < 46) {
                 state = ST_PLAY;
                 stateUntil = now + random(1400, 2400);
-            } else if (r < 68) {
+            } else if (r < 56) {
+                state = ST_CHASE;
+                stateUntil = now + random(1200, 2200);
+            } else if (r < 70) {
                 state = ST_IDLE;
                 stateUntil = now + random(1200, 2600);
-            } else if (r < 80) {
+            } else if (r < 82) {
                 state = ST_GROOM;
                 stateUntil = now + random(1200, 2200);
             } else if (r < 90) {
@@ -174,16 +180,20 @@ void deepkitCatMenu() {
             }
         }
 
-        // Dirty-rect redraw: only the cat and ball move, the floor and glyphs
-        // are outside their boxes, so there is no full-screen flicker.
-        tft.fillRect(prevX, 34, DEEPKIT_CAT_W, DEEPKIT_CAT_H, bgC);
-        if (prevBallX > -50) tft.fillRect(prevBallX - 9, prevBallY - 9, 18, 18, bgC);
-
         const unsigned char *bmp = CAT_SIT;
         int ballX = -99, ballY = -99;
+        int frameIdx = 0;
 
         switch (state) {
-            case ST_IDLE: bmp = ((now / 520) & 1) ? CAT_SIT : CAT_SIT2; break;
+            case ST_IDLE:
+                if ((now % 3200) < 120) {
+                    bmp = CAT_BLINK;
+                    frameIdx = 2;
+                } else {
+                    frameIdx = (now / 520) & 1;
+                    bmp = frameIdx ? CAT_SIT : CAT_SIT2;
+                }
+                break;
             case ST_WALK:
                 x += dir * 2;
                 if (x >= 160) {
@@ -193,7 +203,8 @@ void deepkitCatMenu() {
                     x = 16;
                     dir = 1;
                 }
-                bmp = ((now / 140) & 1) ? CAT_WALK1 : CAT_WALK2;
+                frameIdx = (now / 140) & 1;
+                bmp = frameIdx ? CAT_WALK1 : CAT_WALK2;
                 ballX = x + (dir > 0 ? 74 : -10);
                 ballY = 88 - (int)(10 * fabsf(sinf(now / 220.0f)));
                 break;
@@ -201,14 +212,44 @@ void deepkitCatMenu() {
                 unsigned long p = now - stateStart;
                 ballX = x + 30 - (int)(28 * sinf(p / 180.0f));
                 ballY = 84 - (int)(16 * fabsf(sinf(p / 140.0f)));
-                if (ballX < x + 20) bmp = CAT_PLAY1;
-                else if (ballX < x + 40) bmp = CAT_PLAY2;
-                else bmp = CAT_PLAY3;
+                if (ballX < x + 20) {
+                    bmp = CAT_PLAY1;
+                    frameIdx = 0;
+                } else if (ballX < x + 40) {
+                    bmp = CAT_PLAY2;
+                    frameIdx = 1;
+                } else {
+                    bmp = CAT_PLAY3;
+                    frameIdx = 2;
+                }
                 break;
             }
-            case ST_SLEEP: bmp = ((now / 650) & 1) ? CAT_SLEEP : CAT_SLEEP2; break;
-            case ST_GROOM: bmp = ((now / 420) & 1) ? CAT_GROOM : CAT_SIT; break;
-            case ST_STRETCH: bmp = CAT_STRETCH; break;
+            case ST_CHASE:
+                x += 3;
+                if (x >= 160) {
+                    x = 160;
+                    state = ST_WALK;
+                    dir = -1;
+                    stateStart = now;
+                    stateUntil = now + 1800;
+                }
+                frameIdx = (now / 110) & 1;
+                bmp = frameIdx ? CAT_CHASE1 : CAT_CHASE2;
+                ballX = x + 80;
+                ballY = 88 - (int)(12 * fabsf(sinf(now / 180.0f)));
+                break;
+            case ST_SLEEP:
+                frameIdx = (now / 650) % 3;
+                bmp = (frameIdx == 0) ? CAT_SLEEP : (frameIdx == 1 ? CAT_SLEEP2 : CAT_SLEEP3);
+                break;
+            case ST_GROOM:
+                frameIdx = (now / 420) & 1;
+                bmp = frameIdx ? CAT_GROOM : CAT_GROOM2;
+                break;
+            case ST_STRETCH:
+                frameIdx = (now / 600) & 1;
+                bmp = frameIdx ? CAT_STRETCH : CAT_STRETCH2;
+                break;
             case ST_YAWN: bmp = CAT_YAWN; break;
         }
 
@@ -219,13 +260,22 @@ void deepkitCatMenu() {
             if (ballY > 90) ballY = 90;
         }
 
-        cat(x, 34, bmp, priC);
-        if (ballX > -50) ball(ballX, ballY, 4);
-
-        prevX = x;
-        prevBallX = ballX;
-        prevBallY = ballY;
-        vTaskDelay(pdMS_TO_TICKS(70));
+        // Skip the redraw when nothing moved. This cuts display work a lot in
+        // idle/sleep/groom/yawn, where the stick spends most of its time.
+        long key = ((long)state << 26) ^ ((long)x << 14) ^ ((long)(ballX + 100) << 7) ^
+                   (long)(ballY + 100) ^ ((long)frameIdx << 2);
+        if (key != lastKey) {
+            tft.fillRect(prevX, 34, DEEPKIT_CAT_W, DEEPKIT_CAT_H, bgC);
+            if (prevBallX > -50) tft.fillRect(prevBallX - 9, prevBallY - 9, 18, 18, bgC);
+            cat(x, 34, bmp, priC);
+            if (ballX > -50) ball(ballX, ballY, 4);
+            prevX = x;
+            prevBallX = ballX;
+            prevBallY = ballY;
+            lastKey = key;
+        }
+        vTaskDelay(pdMS_TO_TICKS(90));
     }
     tft.fillScreen(bgC);
+    setCpuFrequencyMhz(CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ);
 }

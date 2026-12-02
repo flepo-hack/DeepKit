@@ -3,13 +3,29 @@ setlocal EnableExtensions EnableDelayedExpansion
 title DeepKit Installer - M5StickS3
 color 0B
 
-set "FW=DeepKit-M5StickS3-8MB.bin"
-set "URL=https://raw.githubusercontent.com/flepo-hack/DeepKit/deepkit-custom-firmware/DeepKit-M5StickS3-8MB.bin"
+set "BASE=https://raw.githubusercontent.com/flepo-hack/DeepKit/deepkit-custom-firmware"
 
 echo ============================================================
 echo   DeepKit installer for M5StickS3 (ESP32-S3, 8 MB flash)
 echo ============================================================
 echo.
+echo Select the firmware:
+echo   1 = Full  - every menu (RF, NRF24, LoRa, FM, GPS, RFID, Ethernet)
+echo   2 = Lite  - bare StickS3; external-module menus removed (default)
+echo.
+echo The installer cannot detect modules over USB. Choose Lite unless you
+echo really have RF / NRF24 / LoRa / FM / GPS / RFID / Ethernet hardware.
+echo.
+set "MODE="
+set /p "MODE=Choose [1/2] (default 2): "
+if not defined MODE set "MODE=2"
+if "%MODE%"=="1" (
+    set "FW=DeepKit-M5StickS3-8MB.bin"
+) else (
+    set "FW=DeepKit-M5StickS3-8MB-lite.bin"
+)
+set "URL=%BASE%/%FW%"
+echo Using %FW%
 
 rem ---- Python -------------------------------------------------
 set "PY="
@@ -57,7 +73,7 @@ if not exist "%FW%" (
     exit /b 1
 )
 for %%A in ("%FW%") do set "SIZE=%%~zA"
-if %SIZE% LSS 4000000 (
+if %SIZE% LSS 3000000 (
     echo The firmware file looks too small (%SIZE% bytes^).
     pause
     exit /b 1

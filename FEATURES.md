@@ -1,137 +1,165 @@
 # DeepKit feature inventory
 
 DeepKit is a Bruce-based firmware for the M5StickS3 (ESP32-S3, 8 MB flash,
-240x135). The list below is taken from the real menu sources
-(`src/core/menu_items` and `src/modules`), not from a wish list. Everything is
-built into the `m5stack-sticks3` target unless a hardware note says otherwise.
+240x135). This file explains **what every category does**, **whether it works
+on a bare StickS3**, and **what hardware it needs**. It is written from the
+real menu sources (`src/core/menu_items` and `src/modules`), not from a wish
+list.
 
-## Main menu (17 entries)
+## Two images: full and lite
 
-| Menu | What it does |
+| Image | Contents |
 | --- | --- |
-| WiFi | Connect/AP, Web UI, attacks, Evil Portal, TCP/Telnet/SSH, sniffer, channel analyzer, Wireguard, WiFite, pass recovery |
-| Bluetooth | BLE scan/sniffer/spam, Bad BLE, BLE keyboard, media commands, presenter, iBeacon, Ninebot |
-| RF | Sub-GHz scan/copy, RAW record, listen, brute force, jammer, spectrum, custom SubGhz, ProtoPirate |
-| NRF24 | MouseJack, NRF jammer, spectrum, info, pin config |
-| LoRa | Chat, frequency, username |
-| FM | FM spectrum, broadcast standard/reserved/stop, hijack TA |
-| IR | TV-B-Gone, Custom IR, **Epson Projector**, IR Read, IR Jammer, pin/repeat config |
-| Ethernet | DHCP starvation, MAC flooding, scan hosts (needs W5500) |
-| GPS | Tracker, Wardriving, scan WiFi/BLE/both, baud rate, pins (needs module) |
-| RFID | Read/scan tags, 125 kHz, EMV, NDEF read/write/emulate, erase, SRIX, PN532 BLE/UART, Chameleon |
-| Files | LittleFS/SD browser, mass storage, WebUI, send/receive file/commands |
-| Scripts | JavaScript interpreter (load a script) |
-| Clock | Clock, timer, back/exit |
-| Others | BadUSB, BadUSB+HID, USB keyboard/clicker/U2F, Megalodon, microphone, record, spectrum, QR codes, iButton |
-| Wire Tools | I2C bus, SPI bus, UART terminal, logic analyzer, JTAG scanner, multimeter |
-| Nyx | Pixel-art cat tamagotchi: autonomous walk/play/sleep/groom/stretch/yawn |
-| System | Clock, brightness, Web UI, deep sleep, flip screen, display/UI, LED, audio, system, power, about |
+| `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
+| `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - RF, NRF24, LoRa, FM, GPS, RFID and Ethernet menus are removed from the main menu. Everything else is identical. |
 
-## WiFi
+`installer.bat` and `flash.sh` ask which image to flash. **Lite is the
+default.** The installer cannot detect modules over USB, so choose lite
+unless you really have the external hardware.
 
-- Connect to WiFi, start WiFi AP, turn WiFi off, AP info.
-- **Web UI (AP)** and **Web UI (WiFi)** — DeepKit additions, see below.
-- WiFi attacks: Beacon SPAM, Capture Handshake, Clone Portal, Custom SSIDs,
-  Deauth, Deauth All Clients, Deauth Flood, Deauth Target List,
-  Deauth+Clone, Deauth+Clone+Verify, Enhanced Deauth, Funny SSID,
-  Karma Attack, Random SSID, Ricky Roll, Single SSID, Station Deauth,
-  Target Atks.
-- Evil Portal with settings: add/remove evil WiFi, allow `/creds` and
-  `/ssid`, display endpoints, password mode, rename endpoints, set gateway IP.
-- NetCut, Listen TCP, Client TCP, SOCKS4 proxy, TelNET, SSH, Sniffer,
-  Channel Analyzer, Dual Band Analyzer (C5 only), Jam Detect, SDR,
-  Scan Hosts, Wireguard, Responder, Brucegotchi, WiFite, WiFi Pass Recovery,
-  Change MAC.
+## What the bare StickS3 has
 
-## Bluetooth
+| Built in | Not built in |
+| --- | --- |
+| ESP32-S3, 8 MB flash, 240x135 IPS | Sub-GHz RF (CC1101) |
+| Two buttons (M5, Side) + power | NRF24L01 |
+| IMU, microphone, speaker | LoRa (SX127x) |
+| WiFi 2.4 GHz, BLE 5 | FM (Si4713 / RDA5807) |
+| IR TX (GPIO46) and IR RX (GPIO42) | GPS (UART module) |
+| USB-C (CDC/HID), battery/PMIC | RFID/NFC (PN532, MFRC522, ST25R3916, Chameleon) |
+| LittleFS (1.9 MB) | Ethernet (W5500) |
+| Grove I2C/UART/GPIO | SD card (optional) |
 
-- BLE Scan, BLE Sniffer, BLE Spam, BLE Suite, Bad BLE, BLE Keyboard,
-  Media Cmds, Presenter mode, iBeacon, Ninebot, Disconnect.
+## Status legend
 
-## RF / NRF24 / LoRa / FM
+- **Built in** - uses only hardware on the bare StickS3; expected to work.
+- **Needs module** - the menu exists, but the radio/tag reader is not on the
+  board. It will not do anything useful without that module.
+- **Active** - transmits, injects or jams. Use only on equipment you own or
+  have written permission to test.
+- **Not hardware-tested here** - there is no physical StickS3 in the build
+  environment. Build, image and asset checks pass; on-device behaviour still
+  needs a real device.
 
-- RF: Scan/copy, Record RAW, Listen, Bruteforce, Jammer, Spectrum,
-  RSSI Spectrum, Spectogram, SquareWave Spec, Custom SubGhz, ProtoPirate,
-  RF Module, RF Frequency, TX/RX pins.
-- NRF24: MouseJack, NRF Jammer, Spectrum, Information, Config pins.
-- LoRa: Chat, Change Frequency, Change username.
-- FM: FM Spectrum, Brdcast std/rsvd/stop, Hijack TA.
+## Main menu (full image)
 
-## IR
+| # | Menu | What it does | Bare StickS3 |
+| --- | --- | --- | --- |
+| 1 | WiFi | Connect/AP, Web UI, attacks, Evil Portal, TCP/Telnet/SSH, sniffer, analyzer, Wireguard, WiFite, pass recovery | Built in |
+| 2 | Bluetooth | BLE scan/sniffer/spam, Bad BLE, BLE keyboard, media keys, presenter, iBeacon, Ninebot | Built in |
+| 3 | RF | Sub-GHz scan/copy, RAW record, listen, brute force, jammer, spectrum, ProtoPirate | Needs module (CC1101) |
+| 4 | NRF24 | MouseJack, NRF jammer, spectrum, info, pins | Needs module (NRF24L01) |
+| 5 | LoRa | Chat, frequency, username | Needs module (SX127x) |
+| 6 | FM | FM spectrum, broadcast, hijack TA | Needs module (Si4713/RDA5807) |
+| 7 | IR | TV-B-Gone, Custom IR, Epson projector, IR Read, IR Jammer | Built in |
+| 8 | Ethernet | DHCP starvation, MAC flooding, scan hosts | Needs module (W5500) |
+| 9 | GPS | Tracker, Wardriving, scan WiFi/BLE/both, baud, pins | Needs module (UART GPS) |
+| 10 | RFID | Read/scan tags, 125 kHz, EMV, NDEF, SRIX, PN532, Chameleon | Needs module |
+| 11 | Files | LittleFS/SD browser, mass storage, WebUI, send/receive file/commands | Built in |
+| 12 | Scripts | JavaScript interpreter | Built in |
+| 13 | Clock | Clock, timer, back/exit | Built in (no battery RTC) |
+| 14 | Others | BadUSB/HID, USB keyboard/clicker/U2F, Megalodon, microphone, record, spectrum, QR, iButton | Mostly built in |
+| 15 | Wire Tools | I2C, SPI, UART, logic analyzer, JTAG scan, multimeter | Built in (probes) |
+| 16 | Nyx | Pixel-art cat: 18 frames, autonomous behaviour | Built in |
+| 17 | System | Clock, brightness, Web UI, deep sleep, display/UI, LED, audio, power, about | Built in |
 
-- **TV-B-Gone** — the complete Bruce regional power-code database.
-- **Custom IR** — parsed and raw IR codes, save/load.
-- **Epson Projector** — DeepKit addition, see below.
-- **IR Read** — receive and decode NEC/Samsung/RC5/RC6/Sony/Panasonic/Pioneer.
-- **IR Jammer** — frequency-adjustable jammer.
-- Config: IR TX pin, IR RX pin, IR TX repeats.
+The **lite** image removes menus 3, 4, 5, 6, 8, 9 and 10.
 
-## Files / Scripts / Clock / Others / Wire
+## Category details
 
-- Files: LittleFS, SD Card, Mass Storage, WebUI, Send/Recv File,
-  Send/Recv Cmds, Connect.
-- Scripts: load and run a JavaScript file.
-- Clock: clock, timer, back/exit.
-- Others: BadUSB, BadUSB & HID, USB Keyboard, USB Clicker, USB U2F,
-  Megalodon, Microphone, Record, Spectrum, QRCodes, iButton.
-- Wire Tools: I2C Bus, SPI Bus, UART Terminal, Logic Analyzer,
-  JTAG Scanner, Multimeter.
+### WiFi - built in
 
-## Nyx (the cat)
+**What it does:** connects to an AP or starts an AP, shows AP info, runs the
+browser Web UI, scans and attacks nearby networks, captures handshakes, runs
+Evil Portal, and offers TCP/Telnet/SSH/SOCKS4/Wireguard clients.
 
-- 12 hand-built 64x64 pixel-art frames: sit, sit-breathe, walk 1/2,
-  play 1/2/3, sleep 1/2, stretch, yawn, groom.
-- **Autonomous behaviour:** every 1-4 s the cat picks a new activity
-  (walk 30 %, play 22 %, idle 16 %, groom 12 %, stretch 10 %, yawn 6 %,
-  sleep 4 %). It walks with a bouncing ball and bats it on its own.
-- **M5 short** forces play; **Side short** toggles sleep; **hold Side** goes back.
-- Button glyphs (play triangle, moon, back arrow) instead of text hints.
-- Dirty-rect rendering: only the cat and ball are repainted, so there is no
-  full-screen flicker while it walks.
-- Boot: cat walks in, a glowing ball rolls in, the cat bats it, then the
-  cat settles into a breathing, glowing logo with orbiting sparks. Any key
-  skips. No text overlays.
+**Tools:** Connect to WiFi, Start WiFi AP, Turn Off WiFi, AP info, **Web UI
+(AP)**, **Web UI (WiFi)**, Wifi Atks (Beacon SPAM, Capture Handshake, Clone
+Portal, Custom SSIDs, Deauth, Deauth All Clients, Deauth Flood, Deauth Target
+List, Deauth+Clone, Deauth+Clone+Verify, Enhanced Deauth, Funny SSID, Karma
+Attack, Random SSID, Ricky Roll, Single SSID, Station Deauth, Target Atks),
+Evil Portal (add/remove evil WiFi, allow `/creds`/`/ssid`, display endpoints,
+password mode, rename endpoints, gateway IP), NetCut, Listen TCP, Client TCP,
+SOCKS4 Proxy, TelNET, SSH, Sniffer, Channel Analyzer, Dual Band Analyzer
+(C5 only), Jam Detect, SDR, Scan Hosts, Wireguard, Responder, Brucegotchi,
+WiFite, WiFi Pass Recovery, Change MAC.
 
-## System (Config)
+**Notes:** the deauth/beacon/portal tools are **active**. Use them only on
+your own network or with permission. The Web UI is the safe, useful part for
+normal use.
 
-- Quick row: Clock, Brightness, **Web UI**, Deep Sleep, Flip Screen.
-- Display & UI, LED Config, Audio Config, System Config, Power, About.
-- Advanced: Dev Mode, BadUSB pins, BLE name, buzzer/speaker/mic pins,
-  I2C pins, SD card pins, CC1101/LoRa/NRF24/ST25R3916/W5500 pins,
-  UART/serial mode, startup app, menu layout, orientation, touch calib,
-  hide/show apps, app store.
-- Power: battery info, restart, power off, sleep, auto-sleep.
-- Deep sleep: 30 s idle on the main menu enters real ESP deep sleep and
-  wakes on M5 or Side (GPIO11/12, ext1, active LOW). Charging keeps it away.
+### Bluetooth - built in
 
-## Web UI (browser control)
+**What it does:** scans BLE devices, sniffs advertisements, spams BLE
+advertisements, emulates a BLE keyboard (Bad BLE), sends media keys, acts as
+a presenter, advertises an iBeacon, talks to Ninebot scooters and disconnects
+devices.
 
-Start it from **System -> Web UI**, **WiFi -> Web UI (AP/WiFi)**, or the
-startup app **WebUI**.
+**Tools:** BLE Scan, BLE Sniffer, BLE Spam, BLE Suite, Bad BLE, BLE Keyboard,
+Media Cmds, Presenter mode, iBeacon, Ninebot, Disconnect.
 
-- AP mode: SSID `DeepKitNet`, password `deepkitnet`.
-  Open `http://172.0.0.1` or `http://deepkit.local`.
-- WiFi mode: connect the stick to your network, then open the IP shown on
-  the stick (`http://<ip>`).
-- Login: user `admin`, password `deepkit` (change it with the `/wifi`
-  endpoint or the serial settings command).
-- What you can do from the browser:
-  - live screen mirror (`/getscreen`),
-  - terminal/command execution (`/cm`),
-  - file manager: list, read, edit, upload, rename, delete
-    (`/listfiles`, `/file`, `/edit`, `/upload`, `/rename`),
-  - system info (`/systeminfo`), WiFi config (`/wifi`), reboot (`/reboot`).
-- The stick shows the network, URL, IP, user and password on screen.
+**Notes:** BLE spam and Bad BLE are **active**. BLE keyboard needs a host to
+pair with. iBeacon is a real advertiser (UUID/major/minor).
 
-This is the "control the stick from a localhost browser" feature: the stick
-runs a real AsyncWebServer and you drive it from a PC or phone on the same
-network.
+### RF (Sub-GHz) - needs a CC1101 module
 
-## Epson projector (IR)
+**What it does:** receives and copies 315/433/868/915 MHz remotes, records raw
+signals, listens, brute-forces, jams, shows a spectrum/waterfall, and runs
+ProtoPirate.
 
-Menu: **IR -> Epson Projector**. Protocol: NEC extended, address `83 55`,
-32 bits, Epson timing (`sendNECextCommand`). Codes come from the Epson
-EB-695Wi IRDB profile and the Epson PowerLite remote code table.
+**Tools:** Scan/copy, Record RAW, Listen, Bruteforce, Jammer, Spectrum, RSSI
+Spectrum, Spectogram, SquareWave Spec, Custom SubGhz, ProtoPirate, RF Module,
+RF Frequency, TX/RX pins.
+
+**Notes:** the StickS3 has no Sub-GHz radio. Without a CC1101 (SPI) module the
+menu cannot receive or transmit. The jammer is **active** and illegal in many
+countries.
+
+### NRF24 - needs an NRF24L01 module
+
+**What it does:** MouseJack (wireless keyboard/mouse injection), NRF jammer,
+2.4 GHz spectrum, module info and pin config.
+
+**Tools:** MouseJack, NRF Jammer, Spectrum, Information, Config pins.
+
+**Notes:** needs an NRF24L01 on SPI. MouseJack only works against vulnerable
+devices you own. The jammer is **active**.
+
+### LoRa - needs an SX127x module
+
+**What it does:** text chat between two LoRa sticks, frequency selection and
+username.
+
+**Tools:** Chat, Change Frequency, Change username.
+
+**Notes:** needs an SX1276/78 module. Chat needs a second LoRa device.
+
+### FM - needs an Si4713 / RDA5807 module
+
+**What it does:** FM spectrum, standard/reserved broadcast, stop broadcast,
+and TA (traffic announcement) hijack.
+
+**Tools:** FM Spectrum, Brdcast std, Brdcast rsvd, Brdcast stop, Hijack TA.
+
+**Notes:** the StickS3 has no FM radio. Broadcasting/hijacking is **active**
+and regulated; use only with a licence/permission.
+
+### IR - built in
+
+**What it does:** sends and receives infrared. TV-B-Gone blasts the Bruce
+regional power-code database; Custom IR sends parsed or raw codes; Epson
+Projector has 29 ready codes; IR Read decodes NEC/Samsung/RC5/RC6/Sony/
+Panasonic/Pioneer; IR Jammer is frequency-adjustable.
+
+**Tools:** TV-B-Gone, Custom IR, **Epson Projector**, IR Read, IR Jammer,
+IR TX pin, IR RX pin, IR TX repeats.
+
+**Notes:** the StickS3 has an IR LED on GPIO46 and a receiver on GPIO42. The
+jammer is **active**.
+
+### Epson projector IR - built in
+
+**Menu:** IR -> Epson Projector. NECext, address `83 55`, 29 codes.
 
 | Button | Code | Button | Code |
 | --- | --- | --- | --- |
@@ -151,22 +179,166 @@ EB-695Wi IRDB profile and the Epson PowerLite remote code table.
 | User | `9F 60` | Pointer | `9B 64` |
 | ID | `31 CE` | | |
 
-- **Shut down:** use **Power Off** (`91 6E`) or **Power (toggle)** (`90 6F`).
-- **Screen mirroring:** the **LAN / Screen Mirror** button (`74 8B`) is the
-  same button that cycles LAN and Screen Mirroring on Epson remotes. It
-  works on models where the remote has that button.
-- Model differences: some Epson projectors use address `81 03` instead of
-  `83 55`. If nothing reacts, send the same command with **Custom IR**
-  (NECext, address `81 03`) or use the IR Read function to learn the remote.
+**Shut down:** Power Off (`91 6E`) or Power toggle (`90 6F`).
+**Screen mirroring:** LAN / Screen Mirror (`74 8B`) is the remote's LAN button;
+it selects Screen Mirroring on models that have that source.
+**Model note:** some Epson units use address `81 03`; use Custom IR or IR Read.
+
+### Ethernet - needs a W5500 module
+
+**What it does:** DHCP starvation, MAC flooding and host scanning over a
+wired W5500 interface.
+
+**Tools:** DHCP Starvation, MAC Flooding, Scan Hosts.
+
+**Notes:** no Ethernet jack on the StickS3. The attacks are **active**.
+
+### GPS - needs a UART GPS module
+
+**What it does:** shows a GPS tracker, logs wardriving data, scans WiFi/BLE/
+both while moving, and sets the baud rate and pins.
+
+**Tools:** GPS Tracker, Wardriving, Scan WiFi Networks, Scan BLE Devices,
+Scan Both, Baudrate, GPS Pins, Config.
+
+**Notes:** needs a GPS module on UART. The StickS3 has no GPS.
+
+### RFID / NFC - needs a reader module
+
+**What it does:** reads and scans tags, reads 125 kHz, reads EMV cards, reads/
+writes/emulates NDEF, erases data, loads files, adds MIF keys, runs the SRIX
+tool, talks to PN532 over BLE/UART, Chameleon and Amiibolink.
+
+**Tools:** Read tag, Scan tags, Read 125kHz, Read EMV, Write NDEF, Emulate
+NDEF, Erase data, Load file, Add MIF Key, SRIX Tool, PN532 BLE, PN532 UART,
+Chameleon, Amiibolink, RFID Module, Config.
+
+**Notes:** the StickS3 has no NFC reader. Needs PN532, MFRC522, ST25R3916,
+Chameleon or a compatible module. EMV reading is sensitive; use only on your
+own cards.
+
+### Files - built in
+
+**What it does:** browses LittleFS and an optional SD card, exposes mass
+storage, starts the Web UI, and sends/receives files or commands over serial.
+
+**Tools:** LittleFS, SD Card, Mass Storage, WebUI, Send File, Recv File,
+Send Cmds, Recv Cmds, Connect.
+
+**Notes:** LittleFS is 1.9 MB; SD needs a card and pins.
+
+### Scripts - built in
+
+**What it does:** loads and runs JavaScript files from LittleFS/SD with the
+mquickjs interpreter.
+
+**Tools:** Load...
+
+**Notes:** useful for automation; scripts can call the firmware API.
+
+### Clock - built in
+
+**What it does:** clock, timer, back/exit.
+
+**Tools:** Clock, Timer, Back to Clock, Exit.
+
+**Notes:** the StickS3 has no battery-backed RTC; time is set manually or via
+WiFi/NTP.
+
+### Others - mostly built in
+
+**What it does:** BadUSB/HID payloads over USB, BadUSB & HID, USB keyboard,
+USB clicker, USB U2F, Megalodon, microphone, record, spectrum, QR codes and
+iButton.
+
+**Tools:** BadUSB, BadUSB & HID, USB Keyboard, USB Clicker, USB U2F,
+Megalodon, Microphone, Record, Spectrum, QRCodes, iButton.
+
+**Notes:** BadUSB/HID works over the USB-C port. Microphone/record use the
+built-in mic. iButton needs a probe on GPIO.
+
+### Wire Tools - built in with probes
+
+**What it does:** I2C bus scan, SPI bus, UART terminal, logic analyzer, JTAG
+scanner and multimeter.
+
+**Tools:** I2C Bus, SPI Bus, UART Terminal, Logic Analyzer, JTAG Scanner,
+Multimeter.
+
+**Notes:** works with the Grove/pin header; some tools need probes or a
+target board.
+
+### Nyx - built in
+
+**What it does:** a pixel-art cat that lives on the home screen and acts on
+its own.
+
+- **18 frames** at 64x64: sit, breathe, blink, walk 1/2, play 1/2/3, chase
+  1/2, sleep 1/2/3, stretch 1/2, yawn, groom 1/2.
+- **Autonomous:** every 1-4 s it picks walk 26 %, play 20 %, chase 10 %,
+  idle 14 %, groom 12 %, stretch 8 %, yawn 6 %, sleep 4 %. It walks with a
+  bouncing ball, bats it and chases it.
+- **M5** forces play, **Side** toggles sleep, **hold Side** exits.
+- **Battery:** runs at 80 MHz, 90 ms frame tick, and skips redraws when
+  nothing changed.
+- **Boot:** cat walks in -> glowing ball -> glowing breathing logo with
+  orbiting sparks; any key skips; no text.
+
+### System - built in
+
+**What it does:** clock, brightness, Web UI, deep sleep, flip screen, display/
+UI, LED config, audio config, system config, power, about.
+
+**Tools:** Clock, Brightness, Web UI, Deep Sleep, Flip Screen, Display & UI,
+LED Config, Audio Config, System Config, Power, About, Advanced, Main Menu.
+
+**Notes:** Deep Sleep enters real ESP deep sleep after 30 s idle and wakes on
+M5 or Side (GPIO11/12). Charging keeps it awake.
+
+### Web UI - built in
+
+**What it does:** a real AsyncWebServer that lets a browser control the stick.
+
+- **Start:** System -> Web UI, WiFi -> Web UI (AP/WiFi), or startup app WebUI.
+- **AP:** `DeepKitNet` / `deepkitnet`, open `http://172.0.0.1` or
+  `http://deepkit.local`.
+- **WiFi:** open the IP shown on the stick.
+- **Login:** `admin` / `deepkit` (change it).
+- **Endpoints:** `/getscreen` (live screen), `/cm` (terminal/commands),
+  `/listfiles`, `/file`, `/edit`, `/upload`, `/rename`, `/systeminfo`,
+  `/wifi`, `/reboot`.
+
+## Full vs lite
+
+| Menu | Full | Lite | Bare StickS3 |
+| --- | --- | --- | --- |
+| WiFi | yes | yes | yes |
+| Bluetooth | yes | yes | yes |
+| RF | yes | no | needs CC1101 |
+| NRF24 | yes | no | needs NRF24L01 |
+| LoRa | yes | no | needs SX127x |
+| FM | yes | no | needs Si4713/RDA5807 |
+| IR | yes | yes | yes |
+| Ethernet | yes | no | needs W5500 |
+| GPS | yes | no | needs UART GPS |
+| RFID | yes | no | needs reader |
+| Files | yes | yes | yes |
+| Scripts | yes | yes | yes |
+| Clock | yes | yes | yes |
+| Others | yes | yes | mostly |
+| Wire Tools | yes | yes | yes (probes) |
+| Nyx | yes | yes | yes |
+| System | yes | yes | yes |
+| Web UI | yes | yes | yes |
 
 ## Momentum / old DeepKit parity
 
 The old Momentum/DeepKit sketch (branch `pre-bruce-backup`) had some things
-the Bruce base does not have. Current status:
+the Bruce base does not have.
 
 | Old feature | In DeepKit now? |
 | --- | --- |
-| Nyx home screen, walk/play/sleep animations | **Yes** (new 12-frame pixel art, autonomous) |
+| Nyx home screen, walk/play/sleep animations | **Yes** (18 frames, autonomous) |
 | Nyx XP / levels / bond / hunger / energy / passport | **No** (animations only) |
 | Command palette (108 commands, search) | **No** |
 | IR "search nearby" smart/step scan | **No** (Bruce has TV-B-Gone, Custom IR, Epson) |
@@ -178,16 +350,13 @@ the Bruce base does not have. Current status:
 | Snake / Dice / Flashlight / Stopwatch / Timer / Password gen | **No** (Clock exists; games are not in the Bruce base) |
 | Auto sleep / power-off | **Yes** (Deep Sleep 30 s) |
 
-The table is honest: the Bruce base is a superset for radio/IR/file tools,
-but the Momentum tamagotchi stats, command palette and small games were not
-ported in this branch.
-
 ## Hardware notes
 
 - Built in and working on the M5StickS3: display, buttons, IMU, microphone,
   speaker, WiFi, BLE, IR TX/RX, USB, battery/PMIC.
 - Needs an external module: RF/Sub-GHz, NRF24, LoRa, FM, GPS, RFID/NFC,
-  Ethernet (W5500), some Wire Tools.
-- No hardware in the build environment, so on-device flash/wake/current still
-  needs a real test. The build, image checks, symbols and asset tests are
-  real and pass.
+  Ethernet, some Wire Tools.
+- No physical device in the build environment. Build, image and asset tests
+  pass; flash, wake and deep-sleep current still need a real StickS3.
+- Active tools (deauth, beacon spam, jammers, Evil Portal, BadUSB) are for
+  your own equipment or authorised testing only.

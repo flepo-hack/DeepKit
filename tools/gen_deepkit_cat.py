@@ -220,6 +220,66 @@ def frame_groom():
     return img
 
 
+def frame_blink():
+    img = blank()
+    d = ImageDraw.Draw(img)
+    base_cat(d, body_shift=0, leg_phase=0, tail_mode="down", eyes="closed")
+    return img
+
+
+def frame_chase(phase):
+    img = blank()
+    d = ImageDraw.Draw(img)
+    # stretched running body
+    ell(d, (4, 16), (24, 26))
+    # head
+    ell(d, (20, 8), (31, 22))
+    # ears
+    poly(d, [(22, 12), (23, 6), (26, 10)])
+    poly(d, [(29, 12), (30, 6), (27, 10)])
+    # legs
+    if phase == 0:
+        rect(d, (6, 24), (10, 31))
+        rect(d, (16, 24), (20, 31))
+    else:
+        rect(d, (8, 23), (12, 30))
+        rect(d, (18, 23), (22, 30))
+    # tail up
+    line(d, [(4, 18), (1, 12), (2, 7)], 2)
+    rect(d, (1, 5), (3, 7))
+    # face
+    hole(d, (24, 14), (25, 15))
+    hole(d, (28, 14), (29, 15))
+    hole(d, (25, 18), (26, 18))
+    hole(d, (24, 19), (24, 19))
+    hole(d, (25, 20), (26, 20))
+    hole(d, (27, 19), (27, 19))
+    return img
+
+
+def frame_groom2():
+    img = blank()
+    d = ImageDraw.Draw(img)
+    base_cat(d, body_shift=0, leg_phase=0, tail_mode="curl", eyes="closed")
+    line(d, [(10, 19), (13, 15), (12, 12)], 2)
+    rect(d, (11, 10), (13, 12))
+    return img
+
+
+def frame_stretch2():
+    img = frame_stretch()
+    d = ImageDraw.Draw(img)
+    hole(d, (22, 16), (24, 18))
+    return img
+
+
+def frame_sleep3():
+    img = frame_sleep(0)
+    d = ImageDraw.Draw(img)
+    line(d, [(24, 27), (14, 29), (8, 25)], 2)
+    return img
+
+
 FRAMES = {
     "CAT_SIT": frame_sit(),
     "CAT_SIT2": frame_sit2(),
@@ -233,6 +293,12 @@ FRAMES = {
     "CAT_STRETCH": frame_stretch(),
     "CAT_YAWN": frame_yawn(),
     "CAT_GROOM": frame_groom(),
+    "CAT_BLINK": frame_blink(),
+    "CAT_CHASE1": frame_chase(0),
+    "CAT_CHASE2": frame_chase(1),
+    "CAT_GROOM2": frame_groom2(),
+    "CAT_STRETCH2": frame_stretch2(),
+    "CAT_SLEEP3": frame_sleep3(),
 }
 
 
@@ -284,8 +350,8 @@ def emit_previews(outdir):
     os.makedirs(outdir, exist_ok=True)
     cell = OUT_W * 3
     pad = 8
-    cols = 4
-    rows = 3
+    cols = 5
+    rows = 4
     sheet = Image.new("RGB", (cols * (cell + pad) + pad, rows * (cell + pad + 14) + pad), (10, 18, 32))
     from PIL import ImageDraw as ID, ImageFont
     sd = ID.Draw(sheet)

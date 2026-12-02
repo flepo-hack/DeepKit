@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 # DeepKit flasher for Linux/macOS.
-# Usage: ./flash.sh [port]     (default: /dev/ttyACM0)
+# Usage: ./flash.sh [port] [full|lite]    (default: /dev/ttyACM0 lite)
 set -euo pipefail
 
-FW="DeepKit-M5StickS3-8MB.bin"
-URL="https://raw.githubusercontent.com/flepo-hack/DeepKit/deepkit-custom-firmware/DeepKit-M5StickS3-8MB.bin"
 PORT="${1:-/dev/ttyACM0}"
+MODE="${2:-lite}"
+case "$MODE" in
+    full) FW="DeepKit-M5StickS3-8MB.bin" ;;
+    lite|*) FW="DeepKit-M5StickS3-8MB-lite.bin" ;;
+esac
+URL="https://raw.githubusercontent.com/flepo-hack/DeepKit/deepkit-custom-firmware/$FW"
 
 if [ ! -f "$FW" ]; then
     echo "Downloading $FW ..."

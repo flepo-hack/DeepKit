@@ -7,16 +7,22 @@
 #include "menu_items/ClockMenu.h"
 #include "menu_items/ConfigMenu.h"
 #include "menu_items/ConnectMenu.h"
+#if !defined(DEEPKIT_NO_MODULES)
 #include "menu_items/EthernetMenu.h"
 #include "menu_items/FMMenu.h"
+#endif
 #include "menu_items/FileMenu.h"
-#include "menu_items/GpsMenu.h"
 #include "menu_items/IRMenu.h"
+#if !defined(DEEPKIT_NO_MODULES)
+#include "menu_items/GpsMenu.h"
 #include "menu_items/LoRaMenu.h"
 #include "menu_items/NRF24.h"
+#endif
 #include "menu_items/OthersMenu.h"
+#if !defined(DEEPKIT_NO_MODULES)
 #include "menu_items/RFIDMenu.h"
 #include "menu_items/RFMenu.h"
+#endif
 #include "menu_items/ScriptsMenu.h"
 #include "menu_items/WifiMenu.h"
 #include "menu_items/WireToolsMenu.h"
@@ -29,19 +35,23 @@ public:
     ConnectMenu connectMenu;
     CatMenu catMenu;
     ConfigMenu configMenu;
-    FMMenu fmMenu;
-    GpsMenu gpsMenu;
     IRMenu irMenu;
-    NRF24Menu nrf24Menu;
     OthersMenu othersMenu;
-    RFIDMenu rfidMenu;
-    RFMenu rfMenu;
     ScriptsMenu scriptsMenu;
     WifiMenu wifiMenu;
+#if !defined(DEEPKIT_NO_MODULES)
+    FMMenu fmMenu;
+    GpsMenu gpsMenu;
+    NRF24Menu nrf24Menu;
+    RFIDMenu rfidMenu;
+    RFMenu rfMenu;
+#endif
 #if !defined(LITE_VERSION)
+    WireToolsMenu wireToolsMenu;
+#if !defined(DEEPKIT_NO_MODULES)
     LoRaMenu loraMenu;
     EthernetMenu ethernetMenu;
-    WireToolsMenu wireToolsMenu;
+#endif
 #endif
 
     MainMenu();
