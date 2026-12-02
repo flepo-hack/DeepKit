@@ -3,11 +3,14 @@
 
 #include <globals.h>
 
-// Full DeepKit boot sequence: blinking wordmark -> hissing ASCII cat -> logo card.
+// Full DeepKit boot sequence: pixel-art cat walks in, plays with a glowing
+// ball, then settles into the glowing logo. No text overlays.
 // Any key skips it.
+
 void deepkitBootScreen();
 
-// Nyx, the ASCII cat tamagotchi (play with hairball / sleep).
+// Nyx, the pixel-art cat tamagotchi: walk, play with the ball, sleep.
+// M5 = play, Side = sleep, hold Side = back. Button glyphs, no text.
 void deepkitCatMenu();
 
 #endif // __DEEPKIT_UI_H__

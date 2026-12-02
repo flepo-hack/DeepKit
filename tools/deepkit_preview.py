@@ -36,7 +36,8 @@ def parse_art(path):
     return frames
 
 
-ART = parse_art(os.path.join(ROOT, "src/core/deepkit_art.h"))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import gen_deepkit_cat as catgen
 
 
 def font(size, bold=False):
@@ -63,14 +64,34 @@ def text_center(d, y, s, color, size=9, bold=False):
     d.text((W * SS / 2, y * SS), s, font=font(size, bold), fill=color, anchor="ma")
 
 
-def draw_art(d, lines, y, color, size=9):
-    f = font(size)
-    adv = d.textlength("M", font=f)
-    maxw = max(len(l) for l in lines)
-    x0 = (W * SS - maxw * adv) / 2
-    lh = size * 1.06 * SS
-    for i, l in enumerate(lines):
-        d.text((x0, y * SS + i * lh), l, font=f, fill=color)
+def paste_cat(img, frame, x, y, color=PRI):
+    mask = catgen.FRAMES[frame].resize((64, 64), Image.NEAREST).convert("1")
+    mask = mask.resize((64 * SS, 64 * SS), Image.NEAREST)
+    layer = Image.new("RGB", (64 * SS, 64 * SS), color)
+    img.paste(layer, (x * SS, y * SS), mask)
+
+
+def circle(d, x, y, r, color):
+    d.ellipse([(x - r) * SS, (y - r) * SS, (x + r) * SS, (y + r) * SS], fill=color)
+
+
+def ball(d, x, y, r):
+    circle(d, x, y, r + 4, (4, 26, 42))
+    circle(d, x, y, r + 2, DIM)
+    circle(d, x, y, r, SEC)
+    circle(d, x, y, r - 2, WHITE)
+
+
+def glyphs(d):
+    d.polygon([(18 * SS, 121 * SS), (18 * SS, 131 * SS), (28 * SS, 126 * SS)], fill=SEC)
+    circle(d, 120, 126, 6, SEC)
+    circle(d, 123, 124, 6, BG)
+    d.polygon([(218 * SS, 126 * SS), (226 * SS, 121 * SS), (226 * SS, 131 * SS)], fill=SEC)
+    d.line([(226 * SS, 126 * SS), (234 * SS, 126 * SS)], fill=SEC, width=SS)
+
+
+def floor(d):
+    d.line([(0, 104 * SS), (W * SS, 104 * SS)], fill=DIM, width=SS)
 
 
 def status_bar(d, title):
@@ -166,24 +187,34 @@ def draw_icon(d, name, cx, cy, r, color):
                    ((cx - r * 0.85) * s, (cy + r * 0.25) * s)], fill=color)
 
 
-def screen_boot_blink():
+def screen_boot_walk():
     img, d = new_screen()
-    text_center(d, H / 2 - 20, "DeepKit", PRI, 32, True)
+    floor(d)
+    paste_cat(img, "CAT_WALK1", 40, 34)
     return img
 
 
-def screen_boot_hiss():
+def screen_boot_play():
     img, d = new_screen()
-    draw_art(d, ART["CAT_HISS2"], 40, PRI, 10)
-    text_center(d, H - 22, "HSSS!", SEC, 11, True)
+    floor(d)
+    paste_cat(img, "CAT_PLAY3", 88, 34)
+    ball(d, 140, 70, 5)
     return img
 
 
 def screen_boot_logo():
     img, d = new_screen()
-    text_center(d, 6, "DeepKit", PRI, 20, True)
-    draw_art(d, ART["CAT_LOGO"], 42, PRI, 9)
-    text_center(d, H - 18, "M5Stack Stick S3 firmware", SEC, 8)
+    cx, cy = 120, 64
+    for r in range(50, 26, -3):
+        g = 24 + (50 - r) * 2
+        b = 36 + (50 - r) * 3
+        circle(d, cx, cy, r, (0, g, b))
+    for i in range(10):
+        a = i * 0.6283
+        px = cx + math.cos(a) * 56
+        py = cy + math.sin(a) * 46
+        circle(d, px, py, 2 if i % 3 == 0 else 1, SEC if i % 2 else PRI)
+    paste_cat(img, "CAT_SIT", cx - 32, cy - 32)
     return img
 
 
@@ -215,11 +246,29 @@ def screen_home_grid():
     return img
 
 
-def screen_nyx(frame, hint, top="Nyx"):
+def screen_nyx_idle():
     img, d = new_screen()
-    status_bar(d, top)
-    draw_art(d, ART[frame], 30, PRI, 10)
-    text_center(d, H - 16, hint, SEC, 8)
+    floor(d)
+    paste_cat(img, "CAT_WALK1", 60, 34)
+    ball(d, 134, 84, 4)
+    glyphs(d)
+    return img
+
+
+def screen_nyx_play():
+    img, d = new_screen()
+    floor(d)
+    paste_cat(img, "CAT_PLAY1", 88, 34)
+    ball(d, 96, 70, 4)
+    glyphs(d)
+    return img
+
+
+def screen_nyx_sleep():
+    img, d = new_screen()
+    floor(d)
+    paste_cat(img, "CAT_SLEEP", 88, 34)
+    glyphs(d)
     return img
 
 
@@ -255,13 +304,13 @@ def main():
     outdir = os.path.join(ROOT, "screenshots")
     os.makedirs(outdir, exist_ok=True)
     screens = [
-        ("deepkit_boot_blink", screen_boot_blink()),
-        ("deepkit_boot_hiss", screen_boot_hiss()),
+        ("deepkit_boot_walk", screen_boot_walk()),
+        ("deepkit_boot_play", screen_boot_play()),
         ("deepkit_boot_logo", screen_boot_logo()),
         ("deepkit_home_grid", screen_home_grid()),
-        ("deepkit_nyx_idle", screen_nyx("CAT_IDLE1", "M5 Play  Side Sleep  Hold Back")),
-        ("deepkit_nyx_play", screen_nyx("CAT_PLAY2", "playing with the hairball...")),
-        ("deepkit_nyx_sleep", screen_nyx("CAT_SLEEP2", "zzz...")),
+        ("deepkit_nyx_idle", screen_nyx_idle()),
+        ("deepkit_nyx_play", screen_nyx_play()),
+        ("deepkit_nyx_sleep", screen_nyx_sleep()),
         ("deepkit_system", screen_system()),
         ("deepkit_deep_sleep", screen_sleep_info()),
     ]
