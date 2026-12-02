@@ -247,6 +247,8 @@ void ConfigMenu::advancedMenu() {
 void ConfigMenu::powerMenu() {
     while (true) {
         std::vector<Option> localOptions = {
+            {"Auto Sleep", setSleepTimeoutMenu    },
+            {"Idle CPU",   setIdleCpuMenu         },
             {"Deep Sleep", goToDeepSleep          },
             {"Sleep",      setSleepMode           },
             {"Restart",    []() { ESP.restart(); }},

@@ -14,6 +14,8 @@ JsonDocument BruceConfig::toJson() const {
     setting["themeOnSd"] = theme.fs;
 
     setting["dimmerSet"] = dimmerSet;
+    setting["sleepTimeout"] = sleepTimeout;
+    setting["idleCpuMhz"] = idleCpuMhz;
     setting["bright"] = bright;
     setting["automaticTimeUpdateViaNTP"] = automaticTimeUpdateViaNTP;
     setting["tmz"] = tmz;
@@ -141,6 +143,14 @@ void BruceConfig::fromFile(bool checkFS) {
         log_e("Fail");
     }
 
+    // DeepKit 3: migrate the old navy/cyan default to the red/white default.
+    // Custom colours are preserved.
+    if (priColor == 0x269D && secColor == 0x3DFF && bgColor == 0x0884) {
+        priColor = DEFAULT_PRICOLOR;
+        secColor = DEFAULT_SECCOLOR;
+        bgColor = 0x1800;
+    }
+
     if (!setting["themeFile"].isNull()) {
         themePath = setting["themeFile"].as<String>();
     } else {
@@ -159,6 +169,24 @@ void BruceConfig::fromFile(bool checkFS) {
     } else {
         count++;
         log_e("Fail");
+    }
+    if (!setting["sleepTimeout"].isNull()) {
+        sleepTimeout = setting["sleepTimeout"].as<int>();
+    } else {
+        count++;
+        log_e("Fail");
+    }
+    if (!setting["idleCpuMhz"].isNull()) {
+        idleCpuMhz = setting["idleCpuMhz"].as<int>();
+    } else {
+        count++;
+        log_e("Fail");
+    }
+    if (sleepTimeout != 0 && sleepTimeout != 15 && sleepTimeout != 30 && sleepTimeout != 60 && sleepTimeout != 120) {
+        sleepTimeout = 30;
+    }
+    if (idleCpuMhz != 240 && idleCpuMhz != 160 && idleCpuMhz != 120 && idleCpuMhz != 80) {
+        idleCpuMhz = 120;
     }
     if (!setting["bright"].isNull()) {
         bright = setting["bright"].as<int>();

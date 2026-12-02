@@ -72,6 +72,10 @@ void setSleepMode();
 
 void setDimmerTimeMenu();
 
+void setSleepTimeoutMenu();
+
+void setIdleCpuMenu();
+
 void setClock();
 
 void runClockLoop(bool showMenuHint = false);

@@ -87,13 +87,42 @@ bare StickS3 with no modules, which looks like broken features.
 **Fix:** a `DEEPKIT_NO_MODULES` build (`m5stack-sticks3-lite`) removes those
 menus from the main menu. The underlying modules can still be reached by the serial/JS API. `installer.bat`/`flash.sh` ask full or lite (lite is the default).
 
+### 14. Menu was navy/cyan, not the requested red/white
+The default theme was `0x269D` cyan on `0x0884` navy, with dark text on the
+selection.
+**Fix:** `theme.h` defaults to a dark red background (`0x1800`), red primary
+(`0xE1C6`) and white secondary (`0xFFFF`). The grid, list, status bar and
+titles draw white text; the selected row is red with white text. The Nyx home
+stays dark purple to match the cat. The old navy/cyan default in `/bruce.conf`
+is migrated to the new default on load; custom colours are preserved.
+
+### 15. Nyx was a cyan silhouette
+The cat was a 1-bit mask filled with one colour, so it looked like a glowing
+cyan blob.
+**Fix:** the generator now emits 4-bit palette sprites (18 frames, 64x64):
+purple body, pink ears/eyes, white whiskers, magenta stripes and tail tip.
+The decoder draws runs of palette colours and skips index 0 (transparent).
+
+### 16. Idle sleep only worked on the main menu
+The 30 s deep sleep was guarded by `menuType == MENU_TYPE_MAIN`, and there was
+no half-CPU state.
+**Fix:** `loopOptions` applies the idle policy to every menu: after 5 s the
+CPU drops to `idleCpuMhz` (default 120 = half), after `sleepTimeout` (default
+30 s) it enters real deep sleep. Both are in System -> Power -> Auto Sleep /
+Idle CPU. Any key restores 240 MHz. The deep-sleep path turns the backlight
+off and sends the panel sleep command before `esp_deep_sleep_start()`.
+
+### 17. Epson power codes were incomplete and one label was wrong
+Only one address was offered and `70 8F` was labelled HDMI.
+**Fix:** the full IRDB profile (36 codes) is available for `83 55` and
+`81 03`; a `Shutdown (all codes)` blast sends Power Off + Power toggle on both
+addresses. `70 8F` is now Video and HDMI 1 is `73 8C`.
+
 ## Known limitations (not fixed in this branch)
 
-- **Epson IR is model-dependent.** The menu uses address `83 55`, the common
-  Epson projector address. Some models use `81 03`; use Custom IR (NECext,
-  `81 03`) or IR Read to learn the remote. The `LAN / Screen Mirror` code is
-  the remote's LAN button; it only enters Screen Mirroring on models that
-  have that source.
+- **Epson IR is model-dependent.** Both `83 55` and `81 03` are in the menu.
+  The `LAN / Screen Mirror` code is an extra; it only enters Screen Mirroring
+  on models that have that source. Use IR Read if a button does not respond.
 - **No hardware test.** There is no physical M5StickS3 in the build
   environment. Both the full and lite images build and pass
   `esptool image-info`; flashing, button wake and deep-sleep current still
@@ -107,7 +136,7 @@ menus from the main menu. The underlying modules can still be reached by the ser
   Ethernet and some Wire Tools need modules that are not on the StickS3.
   The code is there; the hardware is not.
 - **Third-party warnings.** A clean build prints a few hundred warnings and
-  0 errors; the last incremental full build printed 68 and the lite build 62.
+  0 errors; the last incremental full build printed 74 and the lite build 70.
   Most are `-Wodr` on LovyanGFX, `HAS_3_BUTTONS`, `CONFIG_SPIRAM` redefined
   and a few unused variables. They come from Bruce and its libraries; they do
   not stop the build.

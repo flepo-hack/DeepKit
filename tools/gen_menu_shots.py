@@ -73,11 +73,11 @@ def menu_screen(title, labels, page=0):
                 radius=3 * dp.SS,
                 fill=dp.PRI,
             )
-        dp.text(d, (9, y), label[:34], dp.BG if sel else dp.SEC, 6.3, sel)
+        dp.text(d, (9, y), label[:34], dp.SEC, 6.3, sel)
         y += 12
     total = (len(labels) + per - 1) // per
     if total > 1:
-        dp.text(d, (dp.W - 42, dp.H - 11), f"{page + 1}/{total}", dp.DIM, 5.0)
+        dp.text(d, (dp.W - 42, dp.H - 11), f"{page + 1}/{total}", dp.SEC, 5.0)
     return img
 
 

@@ -242,10 +242,12 @@ menu_system_p4 - System
   - BLE name
   - Network Creds
   - Factory Reset
-  - Sleep
-  - Restart
+  - Auto Sleep
+  - Idle CPU
 
 menu_system_p5 - System
+  - Sleep
+  - Restart
   - Power Off
   - Serial use USB
   - Serial use UART
@@ -253,10 +255,10 @@ menu_system_p5 - System
   - I2C Finder
   - CC1101 Pins
   - NRF24  Pins
-  - LoRa Pins
-  - ST25R3916 Pins
 
 menu_system_p6 - System
+  - LoRa Pins
+  - ST25R3916 Pins
   - W5500 Pins
   - SDCard Pins
   - I2C Pins
@@ -264,6 +266,8 @@ menu_system_p6 - System
   - GPS Pins
   - BadUSB Pins
   - Speaker Pins
+
+menu_system_p7 - System
   - Buzzer Pin
   - Mic Pins
 
@@ -298,40 +302,62 @@ menu_wifi_attacks_p3 - WiFi Attacks
 menu_epson_projector_p1 - Epson Projector
   - Power (toggle)
   - Power Off
+  - Freeze
+  - A/V Mute
   - Source Search
-  - HDMI
+  - Video
+  - Input A / Component
+  - D4 / SCART
+  - HDMI 1
+
+menu_epson_projector_p2 - Epson Projector
+  - HDMI 2
   - USB
-  - LAN / Screen Mirror
   - Computer
+  - S-Video
+  - Input B / PC
+  - Auto
+  - LAN / Screen Mirror
   - Menu
   - Esc
 
-menu_epson_projector_p2 - Epson Projector
+menu_epson_projector_p3 - Epson Projector
+  - Enter
   - Up
   - Down
   - Left
   - Right
-  - Enter
   - Aspect
   - Color Mode
-  - Freeze
-  - Mute
-
-menu_epson_projector_p3 - Epson Projector
-  - Volume Up
-  - Volume Down
-  - Zoom In
-  - Zoom Out
-  - Home
-  - Split Screen
-  - Page Up
-  - Page Down
-  - User
+  - Memory
+  - Zoom
 
 menu_epson_projector_p4 - Epson Projector
-  - Pointer
-  - ID
+  - Gamma
+  - S. Tone
+  - Contrast
+  - Color Temp
+  - Volume Up
+  - Volume Down
+  - Help
+  - Pattern
+  - User
+
+menu_epson_projector_p5 - Epson Projector
   - Back
+  - Shutdown (all codes)
+  - Power Off (83 55)
+  - Power toggle (83 55)
+  - Freeze (83 55)
+  - A/V Mute (83 55)
+  - Power Off (81 03)
+  - Power toggle (81 03)
+  - Freeze (81 03)
+
+menu_epson_projector_p6 - Epson Projector
+  - A/V Mute (81 03)
+  - Full remote (83 55)
+  - Full remote (81 03)
 
 menu_boot_walk - Boot: walk in
 

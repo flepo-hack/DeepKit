@@ -1450,6 +1450,8 @@ void goToDeepSleep() {
 #elif SOC_PM_SUPPORT_EXT1_WAKEUP
     esp_sleep_enable_ext1_wakeup(1ULL << DEEPSLEEP_WAKEUP_PIN, ESP_EXT1_WAKEUP_ANY_LOW);
 #endif
+    turnOffDisplay();
+    panelSleep(true);
     esp_deep_sleep_start();
 #else
     displayWarning("Not available", true);

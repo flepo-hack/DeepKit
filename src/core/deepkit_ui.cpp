@@ -15,10 +15,10 @@ uint16_t rgb565(uint8_t r, uint8_t g, uint8_t b) {
 }
 
 void palette() {
-    bgC = bruceConfig.bgColor;
-    priC = bruceConfig.priColor;
-    secC = bruceConfig.secColor;
-    dimC = rgb565(8, 48, 72);
+    bgC = rgb565(8, 2, 18);
+    priC = rgb565(224, 64, 251);
+    secC = rgb565(255, 209, 232);
+    dimC = rgb565(60, 9, 108);
     whiteC = rgb565(255, 255, 255);
 }
 
@@ -31,19 +31,37 @@ void ball(int x, int y, int r) {
     tft.fillCircle(x, y, r - 2, whiteC);
 }
 
-void cat(int x, int y, const unsigned char *bmp, uint16_t color) {
-    // Our own run-length decoder: M5GFX's draw_xbitmap walks bits LSB-first
-    // and does not reset the run state between rows, so a plain drawXBitmap
-    // can drop or mirror runs. The generator packs MSB-first; decode that here.
-    const int bytesPerRow = (DEEPKIT_CAT_W + 7) / 8;
+void cat(int x, int y, const unsigned char *bmp) {
+    // 4-bit palette sprite: high nibble first, 0 = transparent. Draw runs of
+    // the same palette index so a 64x64 frame costs ~64 line calls, not 4096.
     for (int row = 0; row < DEEPKIT_CAT_H; row++) {
-        const unsigned char *line = bmp + row * bytesPerRow;
-        int col = 0;
-        while (col < DEEPKIT_CAT_W) {
-            while (col < DEEPKIT_CAT_W && !(line[col >> 3] & (0x80 >> (col & 7)))) col++;
-            int start = col;
-            while (col < DEEPKIT_CAT_W && (line[col >> 3] & (0x80 >> (col & 7)))) col++;
-            if (col > start) tft.drawFastHLine(x + start, y + row, col - start, color);
+        const unsigned char *line = bmp + row * (DEEPKIT_CAT_W / 2);
+        int runStart = -1, runColor = 0;
+        for (int col = 0; col < DEEPKIT_CAT_W; col++) {
+            uint8_t b = line[col >> 1];
+            uint8_t idx = (col & 1) ? (b & 0x0F) : (b >> 4);
+            if (idx == 0) {
+                if (runStart >= 0) {
+                    tft.drawFastHLine(
+                        x + runStart, y + row, col - runStart, pgm_read_word(&CAT_PALETTE[runColor])
+                    );
+                    runStart = -1;
+                }
+            } else if (runStart < 0) {
+                runStart = col;
+                runColor = idx;
+            } else if (idx != runColor) {
+                tft.drawFastHLine(
+                    x + runStart, y + row, col - runStart, pgm_read_word(&CAT_PALETTE[runColor])
+                );
+                runStart = col;
+                runColor = idx;
+            }
+        }
+        if (runStart >= 0) {
+            tft.drawFastHLine(
+                x + runStart, y + row, DEEPKIT_CAT_W - runStart, pgm_read_word(&CAT_PALETTE[runColor])
+            );
         }
     }
 }
@@ -74,7 +92,7 @@ void deepkitBootScreen() {
             const unsigned char *bmp = ((t / 120) & 1) ? CAT_WALK1 : CAT_WALK2;
             tft.fillScreen(bgC);
             floorLine();
-            cat(x, 34, bmp, priC);
+            cat(x, 34, bmp);
         } else if (t < 2600) {
             // Ball rolls in, the cat bats it.
             unsigned long p = t - 1200;
@@ -87,7 +105,7 @@ void deepkitBootScreen() {
 
             tft.fillScreen(bgC);
             floorLine();
-            cat(88, 34, bmp, priC);
+            cat(88, 34, bmp);
             ball(bx, by, 5);
         } else {
             // Logo: glowing cat, breathing, with orbiting sparks.
@@ -97,9 +115,9 @@ void deepkitBootScreen() {
 
             tft.fillScreen(bgC);
             for (int r = 50; r > 26; r -= 3) {
-                uint8_t g = 24 + (50 - r) * 2;
-                uint8_t b = 36 + (50 - r) * 3;
-                tft.fillCircle(cx, cy, r, rgb565(0, g, b));
+                uint8_t rr = 20 + (50 - r) * 3;
+                uint8_t bb = 30 + (50 - r) * 2;
+                tft.fillCircle(cx, cy, r, rgb565(rr, 0, bb));
             }
             for (int i = 0; i < 10; i++) {
                 float a = p / 260.0f + i * 0.6283f;
@@ -108,7 +126,7 @@ void deepkitBootScreen() {
                 tft.fillCircle(px, py, (i % 3 == 0) ? 2 : 1, (i % 2) ? secC : priC);
             }
             const unsigned char *bmp = ((p / 520) & 1) ? CAT_SIT : CAT_SIT2;
-            cat(cx - DEEPKIT_CAT_W / 2, cy - DEEPKIT_CAT_H / 2 + pulse, bmp, priC);
+            cat(cx - DEEPKIT_CAT_W / 2, cy - DEEPKIT_CAT_H / 2 + pulse, bmp);
         }
         vTaskDelay(pdMS_TO_TICKS(60));
     }
@@ -133,21 +151,25 @@ void deepkitCatMenu() {
     unsigned long stateUntil = stateStart + 1600;
     int prevX = x, prevBallX = -99, prevBallY = -99;
     long lastKey = -1;
+    unsigned long lastInput = millis();
 
     while (true) {
         if (check(EscPress)) break;
 
         unsigned long now = millis();
         if (check(SelPress)) {
+            lastInput = now;
             state = ST_PLAY;
             stateStart = now;
             stateUntil = now + 1800;
         }
         if (check(PrevPress)) {
+            lastInput = now;
             state = (state == ST_SLEEP) ? ST_IDLE : ST_SLEEP;
             stateStart = now;
             stateUntil = now + 2600;
         }
+        if (millis() - lastInput > 5000 && getCpuFrequencyMhz() > 80) setCpuFrequencyMhz(80);
 
         // Autonomous behaviour: the cat picks its own next activity.
         if (now >= stateUntil) {
@@ -267,7 +289,7 @@ void deepkitCatMenu() {
         if (key != lastKey) {
             tft.fillRect(prevX, 34, DEEPKIT_CAT_W, DEEPKIT_CAT_H, bgC);
             if (prevBallX > -50) tft.fillRect(prevBallX - 9, prevBallY - 9, 18, 18, bgC);
-            cat(x, 34, bmp, priC);
+            cat(x, 34, bmp);
             if (ballX > -50) ball(ballX, ballY, 4);
             prevX = x;
             prevBallX = ballX;

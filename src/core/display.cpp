@@ -7,6 +7,7 @@
 #include "utils.h"
 #include <JPEGDecoder.h>
 #include <interface.h> //for charging ischarging to print charging indicator
+#include <esp32-hal-cpu.h>
 #include <memory>
 
 #define MAX_MENU_SIZE (int)(tftHeight / 25)
@@ -141,6 +142,7 @@ void turnOffDisplay() { setBrightness(0, false); }
 
 bool wakeUpScreen() {
     previousMillis = millis();
+    if (!isSleeping && getCpuFrequencyMhz() < 240) setCpuFrequencyMhz(240);
     if (isScreenOff) {
         isScreenOff = false;
         dimmer = false;
@@ -899,10 +901,15 @@ int loopOptions(
         if (interpreter_state > 0 && !interpreter) { break; }
 
 #if defined(DEEPSLEEP_WAKEUP_PIN) && DEEPSLEEP_WAKEUP_PIN >= 0
-        // DeepKit: after 30 s idle on the main menu go to real deep sleep
-        // (~10-20 uA). Any module that is running has its own loop and never
-        // reaches this point, so scans are not interrupted.
-        if (menuType == MENU_TYPE_MAIN && (millis() - previousMillis) >= 30000UL && !isCharging()) {
+        // DeepKit idle policy: 5 s without a key drops to half CPU; the
+        // configured timeout (default 30 s) enters real deep sleep.
+        if (bruceConfig.idleCpuMhz > 0 && !isSleeping && (millis() - previousMillis) >= 5000UL &&
+            getCpuFrequencyMhz() > (uint32_t)bruceConfig.idleCpuMhz) {
+            setCpuFrequencyMhz(bruceConfig.idleCpuMhz);
+        }
+        if (bruceConfig.sleepTimeout > 0 &&
+            (millis() - previousMillis) >= (unsigned long)bruceConfig.sleepTimeout * 1000UL && !isCharging() &&
+            !isSleeping) {
             goToDeepSleep();
             break;
         }
@@ -951,6 +958,7 @@ Opt_Coord drawOptions(
     static int last_init = -1;
 
     Opt_Coord coord;
+    const uint16_t textColor = bruceConfig.secColor;
 
     int rowHeightPx = FM * LH + 4;
     int32_t margin = 10; // matches Launcher's tftHeight-20 (10px top+bottom) for both border states
@@ -1040,7 +1048,7 @@ Opt_Coord drawOptions(
         tft.fillRect(boxX + 2, contentTopY, boxW - 4, totalRows * rowHeightPx, bgcolor);
     }
     last_init = init;
-    tft.setTextColor(fgcolor, bgcolor);
+    tft.setTextColor(textColor, bgcolor);
     tft.setTextSize(FM);
     tft.setCursor(boxX + BORDER_OFFSET_FROM_SCREEN_EDGE, contentTopY);
 
@@ -1063,7 +1071,7 @@ Opt_Coord drawOptions(
     if (showPageUp) {
         int16_t cursorY = tft.getCursorY();
         tft.fillRect(boxX + 2, cursorY, boxW - 4, FM * LH + 4, bgcolor);
-        tft.setTextColor(getColorVariation(fgcolor), bgcolor);
+        tft.setTextColor(textColor, bgcolor);
         tft.drawCentreString("-- Page Up --", boxX + boxW / 2, cursorY + 4, 1);
         s_pageUpVisible = true;
         s_pageUpX = boxX;
@@ -1071,7 +1079,7 @@ Opt_Coord drawOptions(
         s_pageUpW = boxW;
         s_pageUpH = FM * LH + 4;
         tft.setCursor(boxX + BORDER_OFFSET_FROM_SCREEN_EDGE, cursorY + FM * LH + 4);
-        tft.setTextColor(fgcolor, bgcolor);
+        tft.setTextColor(textColor, bgcolor);
     }
 #endif
 
@@ -1094,7 +1102,7 @@ Opt_Coord drawOptions(
 
             if (options[i].selected) tft.setTextColor(selcolor, bgcolor); // if selected, change Text color
             else if (options[i].hasColor) tft.setTextColor(options[i].color, bgcolor);
-            else tft.setTextColor(fgcolor, bgcolor);
+            else tft.setTextColor(textColor, bgcolor);
             if (!options[i].enabled) tft.setTextColor(TFT_DARKGREY, bgcolor);
 
             String text = "";
@@ -1103,7 +1111,7 @@ Opt_Coord drawOptions(
                 coord.x = boxX + BORDER_OFFSET_FROM_SCREEN_EDGE + FM * LW;
                 coord.y = tft.getCursorY() + 4;
                 coord.size = (boxW - 10) / (LW * FM) - 1;
-                coord.fgcolor = options[i].hasColor ? options[i].color : fgcolor;
+                coord.fgcolor = options[i].hasColor ? options[i].color : textColor;
                 coord.bgcolor = bgcolor;
             } else text += " ";
             text += String(options[i].label) + "                                                      ";
@@ -1112,12 +1120,12 @@ Opt_Coord drawOptions(
             // Draw text with appropriate colors for selection
             if (i == index) {
                 uint16_t highlightColor = options[i].hasColor ? options[i].color : bruceConfig.priColor;
-                tft.setTextColor(bgcolor, highlightColor);
+                tft.setTextColor(bruceConfig.secColor, highlightColor);
             }
             tft.println(text.substring(0, (boxW - 10) / (LW * FM) - 1));
 
             // Reset text color for next item
-            tft.setTextColor(fgcolor, bgcolor);
+            tft.setTextColor(textColor, bgcolor);
 
             cont++;
         }
@@ -1127,14 +1135,14 @@ Opt_Coord drawOptions(
     if (showPageDown) {
         int16_t cursorY = tft.getCursorY();
         tft.fillRect(boxX + 2, cursorY, boxW - 4, FM * LH + 4, bgcolor);
-        tft.setTextColor(getColorVariation(fgcolor), bgcolor);
+        tft.setTextColor(textColor, bgcolor);
         tft.drawCentreString("-- Page Down --", boxX + boxW / 2, cursorY + 4, 1);
         s_pageDownVisible = true;
         s_pageDownX = boxX;
         s_pageDownY = cursorY;
         s_pageDownW = boxW;
         s_pageDownH = FM * LH + 4;
-        tft.setTextColor(fgcolor, bgcolor);
+        tft.setTextColor(textColor, bgcolor);
     }
 #endif
     int rowsDrawnThisPage = menuSize + (showPageUp ? 1 : 0) + (showPageDown ? 1 : 0);
@@ -1163,7 +1171,7 @@ Opt_Coord drawOptions(
 void drawSubmenu(int index, std::vector<Option> &options, const char *title) {
     drawStatusBar();
     int menuSize = options.size();
-    tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
+    tft.setTextColor(bruceConfig.secColor, bruceConfig.bgColor);
     tft.setTextSize(FP);
     tft.drawPixel(0, 0, 0);
     tft.fillRect(
@@ -1303,7 +1311,7 @@ void drawStatusBar() {
     }
 
     if (clock_set) {
-        setTftDisplay(BORDER_PAD_X, BORDER_PAD_X, bruceConfig.priColor, FP, bruceConfig.bgColor);
+        setTftDisplay(BORDER_PAD_X, BORDER_PAD_X, bruceConfig.secColor, FP, bruceConfig.bgColor);
         tft.fillRect(BORDER_PAD_X, BORDER_PAD_X, LW * FP * 10, LH * FP, bruceConfig.bgColor);
 #if defined(HAS_RTC)
         updateTimeStr(_rtc.getTimeStruct());
@@ -1312,7 +1320,7 @@ void drawStatusBar() {
 #endif
         tft.print(timeStr);
     } else {
-        setTftDisplay(BORDER_PAD_X, BORDER_PAD_X, bruceConfig.priColor, FP, bruceConfig.bgColor);
+        setTftDisplay(BORDER_PAD_X, BORDER_PAD_X, bruceConfig.secColor, FP, bruceConfig.bgColor);
         tft.print("DEEPKIT");
     }
 
@@ -1389,7 +1397,7 @@ void drawMainBorder(bool clear) {
         tft.drawPixel(0, 0, 0);
         tft.fillScreen(bruceConfig.bgColor);
     }
-    setTftDisplay(BORDER_PAD_X, BORDER_PAD_X, bruceConfig.priColor, FP, bruceConfig.bgColor);
+    setTftDisplay(BORDER_PAD_X, BORDER_PAD_X, bruceConfig.secColor, FP, bruceConfig.bgColor);
     tft.setTextDatum(0);
 
     // if(wifiConnected) {tft.print(timeStr);} else {tft.print("BRUCE 1.0b");}
@@ -1409,7 +1417,7 @@ void drawMainBorderWithTitle(const String &title, bool clear) {
 void printTitle(const String &title) {
     String t = title;
     t.toUpperCase();
-    tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
+    tft.setTextColor(bruceConfig.secColor, bruceConfig.bgColor);
 
     // Scale down title font if it doesn't fit the screen width
     int titleSize = FM;
@@ -1426,7 +1434,7 @@ void printTitle(const String &title) {
 
 void printSubtitle(const String &subtitle, bool withLine) {
     int16_t cursorX = (tftWidth - (subtitle.length() * FP * LW)) / 2;
-    tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
+    tft.setTextColor(bruceConfig.secColor, bruceConfig.bgColor);
     tft.setTextSize(FP);
 
     tft.setCursor(cursorX, BORDER_PAD_Y + FM * LH);
@@ -1483,10 +1491,10 @@ void drawBatteryStatus(uint8_t bat) {
 
     tft.setTextSize(FP);
     if (charging) {
-        tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
+        tft.setTextColor(bruceConfig.secColor, bruceConfig.bgColor);
         tft.drawRightString("CHG", battX - textGap, textY, 1);
     } else {
-        tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
+        tft.setTextColor(bruceConfig.secColor, bruceConfig.bgColor);
         tft.drawRightString((bat == 100 ? "" : " ") + String(bat) + "%", battX - textGap, textY, 1);
     }
 

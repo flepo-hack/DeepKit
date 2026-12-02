@@ -22,27 +22,32 @@ python3 -m esptool --chip esp32s3 --port /dev/ttyACM0 --baud 921600 \
 
 ## What is inside
 
-- **Nyx** - 18 hand-built 64x64 pixel-art frames (sit, breathe, blink, walk,
-  play, chase, sleep, stretch, yawn, groom). The cat **moves on its own**: it
-  walks with a bouncing ball, bats it, chases it, grooms, stretches, yawns and
-  sleeps. It runs at 80 MHz, 90 ms ticks and skips redraws when nothing moves.
+- **Nyx** - 18 hand-built **4-bit colour** frames (purple body, pink ears/eyes,
+  white whiskers, magenta stripes and tail tip) at 64x64: sit, breathe, blink,
+  walk, play, chase, sleep, stretch, yawn, groom. The cat **moves on its own**:
+  it walks with a bouncing ball, bats it, chases it, grooms, stretches, yawns
+  and sleeps. It runs at 80 MHz, 90 ms ticks and skips redraws when nothing
+  moves.
 - **Boot** - the cat walks in, a glowing ball rolls in, the cat bats it, then
-  it settles into a glowing, breathing logo with orbiting sparks. Any key
-  skips. No text overlays.
+  it settles into a glowing purple, breathing logo with orbiting sparks. Any
+  key skips. No text overlays.
 - **Web UI** - start it from **System -> Web UI** or **WiFi -> Web UI**.
   AP: `DeepKitNet` / `deepkitnet`, open `http://172.0.0.1` or
   `http://deepkit.local`. Live screen mirror, terminal, file manager,
   upload, system info and reboot from a browser.
-- **Epson projector IR** - **IR -> Epson Projector** has 29 real NECext
-  codes: power, power off, HDMI, USB, LAN/screen mirror, menu, arrows,
-  freeze, mute, zoom and more.
+- **Epson projector IR** - **IR -> Epson Projector** has the full IRDB
+  profile (36 NECext codes) for both `83 55` and `81 03`, a
+  `Shutdown (all codes)` blast, and power/freeze/A/V mute shortcuts. HDMI 1
+  is `73 8C`; `70 8F` is Video (the old label was wrong).
 - **All Bruce modules** - WiFi, Bluetooth, RF, NRF24, LoRa, FM, IR, Ethernet,
   GPS, RFID, Files, Scripts, Clock, Others, Wire Tools and System.
-- **Deep sleep** - 30 s idle on the main menu enters real deep sleep and
-  wakes on M5 or Side. Charging keeps it awake.
-- **Navy/cyan UI** - icon grid with a filled rounded selection, DEEPKIT
+- **Power** - 30 s idle enters real deep sleep (display and radios off; wakes
+  on M5 or Side). After 5 s without a key the CPU drops to 120 MHz (half); any
+  key restores 240 MHz. Both are in **System -> Power -> Auto Sleep / Idle
+  CPU**. Charging keeps it awake.
+- **Red/white UI** - dark red menu, white text, red selected row, DEEPKIT
   status bar, System quick row (Clock, Brightness, Web UI, Deep Sleep,
-  Flip Screen).
+  Flip Screen). The Nyx home screen is dark purple to match the cat.
 
 Full list: [`FEATURES.md`](FEATURES.md).
 Bugs and limits: [`BUGS.md`](BUGS.md).
@@ -55,6 +60,8 @@ Bugs and limits: [`BUGS.md`](BUGS.md).
 - **Lite** (`DeepKit-M5StickS3-8MB-lite.bin`) - RF, NRF24, LoRa, FM, GPS,
   RFID and Ethernet menus are removed from the main menu. Everything else is identical.
   Lite is the default because a bare StickS3 has no external modules.
+
+Current: full **4.85 MB**, lite **4.54 MB** (309 KB smaller).
 
 ## Build from source
 
@@ -69,9 +76,9 @@ The merged 8 MB image is `DeepKit-M5StickS3-8MB.bin`.
 ## Tests and previews
 
 ```bash
-python3 tools/test_deepkit_assets.py   # 18 frames + decoder round-trip
+python3 tools/test_deepkit_assets.py   # 18 colour frames + 4-bit palette
 python3 tools/deepkit_preview.py       # renders screenshots/deepkit_preview.png
-python3 tools/gen_menu_shots.py        # renders every menu + contact sheet
+python3 tools/gen_menu_shots.py        # renders every menu (52 screens) + contact sheet
 python3 tools/gen_deepkit_cat.py       # regenerates the cat assets
 ```
 

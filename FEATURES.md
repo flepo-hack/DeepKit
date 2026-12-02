@@ -13,6 +13,9 @@ list.
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
 | `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - RF, NRF24, LoRa, FM, GPS, RFID and Ethernet menus are removed from the main menu. Everything else is identical. |
 
+Current images: full **4,848,800 B**, lite **4,539,536 B** (lite is 309,264 B
+smaller).
+
 `installer.bat` and `flash.sh` ask which image to flash. **Lite is the
 default.** The installer cannot detect modules over USB, so choose lite
 unless you really have the external hardware.
@@ -60,8 +63,8 @@ unless you really have the external hardware.
 | 13 | Clock | Clock, timer, back/exit | Built in (no battery RTC) |
 | 14 | Others | BadUSB/HID, USB keyboard/clicker/U2F, Megalodon, microphone, record, spectrum, QR, iButton | Mostly built in |
 | 15 | Wire Tools | I2C, SPI, UART, logic analyzer, JTAG scan, multimeter | Built in (probes) |
-| 16 | Nyx | Pixel-art cat: 18 frames, autonomous behaviour | Built in |
-| 17 | System | Clock, brightness, Web UI, deep sleep, display/UI, LED, audio, power, about | Built in |
+| 16 | Nyx | 18-frame colour cat: purple/pink, autonomous | Built in |
+| 17 | System | Clock, brightness, Web UI, auto sleep, idle CPU, deep sleep, display/UI, LED, audio, power, about | Built in |
 
 The **lite** image removes menus 3, 4, 5, 6, 8, 9 and 10.
 
@@ -159,30 +162,45 @@ jammer is **active**.
 
 ### Epson projector IR - built in
 
-**Menu:** IR -> Epson Projector. NECext, address `83 55`, 29 codes.
+**Menu:** IR -> Epson Projector. NECext, IRDB "Epson Projector" profile.
+Two addresses are offered because some Epson remotes use the alternate one:
+`83 55` (IRDB device 131/85) and `81 03`.
+
+**Shutdown:** `Shutdown (all codes)` sends Power Off + Power toggle on both
+addresses. The top level also has Power Off (`91 6E`), Power toggle
+(`90 6F`), Freeze (`92 6D`) and A/V Mute (`93 6C`) for both addresses.
+
+**Full remote:** `Full remote (83 55)` and `Full remote (81 03)` list the
+whole IRDB profile:
 
 | Button | Code | Button | Code |
 | --- | --- | --- | --- |
 | Power (toggle) | `90 6F` | Power Off | `91 6E` |
-| Source Search | `8C 73` | HDMI | `70 8F` |
-| USB | `76 89` | **LAN / Screen Mirror** | `74 8B` |
-| Computer | `94 6B` | Menu | `9A 65` |
-| Esc | `84 7B` | Enter | `85 7A` |
-| Up | `B0 4F` | Down | `B2 4D` |
-| Left | `B3 4C` | Right | `B1 4E` |
-| Aspect | `8A 75` | Color Mode | `8F 70` |
-| Freeze | `92 6D` | Mute | `93 6C` |
-| Volume Up | `98 67` | Volume Down | `99 66` |
-| Zoom In | `88 77` | Zoom Out | `89 76` |
-| Home | `95 6A` | Split Screen | `82 7D` |
-| Page Up | `86 79` | Page Down | `87 78` |
-| User | `9F 60` | Pointer | `9B 64` |
-| ID | `31 CE` | | |
+| Freeze | `92 6D` | A/V Mute | `93 6C` |
+| Source Search | `8C 73` | Video | `70 8F` |
+| Input A / Component | `71 8E` | D4 / SCART | `72 8D` |
+| HDMI 1 | `73 8C` | HDMI 2 | `77 88` |
+| USB | `76 89` | Computer | `94 6B` |
+| S-Video | `9C 63` | Input B / PC | `9D 62` |
+| Auto | `9E 61` | **LAN / Screen Mirror** | `74 8B` |
+| Menu | `9A 65` | Esc | `84 7B` |
+| Enter | `85 7A` | Up | `B0 4F` |
+| Down | `B2 4D` | Left | `B3 4C` |
+| Right | `B1 4E` | Aspect | `8A 75` |
+| Color Mode | `8F 70` | Memory | `8B 74` |
+| Zoom | `8E 71` | Gamma | `7E 81` |
+| S. Tone | `2A D5` | Contrast | `2C D3` |
+| Color Temp | `2D D2` | Volume Up | `98 67` |
+| Volume Down | `99 66` | Help | `95 6A` |
+| Pattern | `96 69` | User | `9F 60` |
 
-**Shut down:** Power Off (`91 6E`) or Power toggle (`90 6F`).
+**Shut down:** Power Off (`91 6E`) or Power toggle (`90 6F`); the
+`Shutdown (all codes)` entry blasts both addresses.
 **Screen mirroring:** LAN / Screen Mirror (`74 8B`) is the remote's LAN button;
-it selects Screen Mirroring on models that have that source.
-**Model note:** some Epson units use address `81 03`; use Custom IR or IR Read.
+it selects Screen Mirroring on models that have that source. It is not in the
+IRDB CSV, so it is a model-dependent extra.
+**Correction:** the old menu called `70 8F` "HDMI"; the IRDB says `70 8F` is
+Video and HDMI 1 is `73 8C`. Both are now labelled correctly.
 
 ### Ethernet - needs a W5500 module
 
@@ -273,16 +291,21 @@ target board.
 **What it does:** a pixel-art cat that lives on the home screen and acts on
 its own.
 
-- **18 frames** at 64x64: sit, breathe, blink, walk 1/2, play 1/2/3, chase
-  1/2, sleep 1/2/3, stretch 1/2, yawn, groom 1/2.
+- **18 frames**, 4-bit colour, 64x64: purple body, pink ears/eyes, white
+  whiskers, magenta stripes and a magenta tail tip; transparent background.
+  Poses: sit, breathe, blink, walk 1/2, play 1/2/3, chase 1/2, sleep 1/2/3,
+  stretch 1/2, yawn, groom 1/2.
 - **Autonomous:** every 1-4 s it picks walk 26 %, play 20 %, chase 10 %,
   idle 14 %, groom 12 %, stretch 8 %, yawn 6 %, sleep 4 %. It walks with a
   bouncing ball, bats it and chases it.
 - **M5** forces play, **Side** toggles sleep, **hold Side** exits.
-- **Battery:** runs at 80 MHz, 90 ms frame tick, and skips redraws when
-  nothing changed.
-- **Boot:** cat walks in -> glowing ball -> glowing breathing logo with
-  orbiting sparks; any key skips; no text.
+- **Battery:** Nyx runs at 80 MHz, 90 ms frame tick, and skips redraws when
+  nothing changed. The rest of the UI drops to 120 MHz after 5 s idle and
+  enters deep sleep after 30 s idle (both configurable in System -> Power).
+- **Boot:** cat walks in -> glowing ball -> glowing purple breathing logo
+  with orbiting sparks; any key skips; no text.
+- **Theme:** the menu is dark red with white text and a red selected row;
+  the Nyx home screen is dark purple to match the cat.
 
 ### System - built in
 
@@ -292,8 +315,12 @@ UI, LED config, audio config, system config, power, about.
 **Tools:** Clock, Brightness, Web UI, Deep Sleep, Flip Screen, Display & UI,
 LED Config, Audio Config, System Config, Power, About, Advanced, Main Menu.
 
-**Notes:** Deep Sleep enters real ESP deep sleep after 30 s idle and wakes on
-M5 or Side (GPIO11/12). Charging keeps it awake.
+**Notes:** Power -> **Auto Sleep** sets the idle timeout (Off/15/30/60/120 s,
+default 30 s). Power -> **Idle CPU** sets the idle clock (240/160/120/80 MHz,
+default 120 MHz = half). After 5 s without a key the CPU drops to the idle
+clock; any key restores 240 MHz. The configured timeout enters real ESP deep
+sleep, which turns off the display and radios and wakes on M5 or Side
+(GPIO11/12). Charging keeps it awake.
 
 ### Web UI - built in
 
@@ -338,17 +365,17 @@ the Bruce base does not have.
 
 | Old feature | In DeepKit now? |
 | --- | --- |
-| Nyx home screen, walk/play/sleep animations | **Yes** (18 frames, autonomous) |
+| Nyx home screen, walk/play/sleep animations | **Yes** (18 colour frames, autonomous) |
 | Nyx XP / levels / bond / hunger / energy / passport | **No** (animations only) |
 | Command palette (108 commands, search) | **No** |
 | IR "search nearby" smart/step scan | **No** (Bruce has TV-B-Gone, Custom IR, Epson) |
-| 16 themes | **Partly** (Bruce theme system, navy/cyan default) |
+| 16 themes | **Partly** (Bruce theme system, red/white default) |
 | Bad Portal | **Yes** (Evil Portal) |
 | WiFi/BLE spam and scanners | **Yes** |
 | Web Files | **Yes** (Web UI file manager) |
 | Bad KB / Ducky | **Yes** (BadUSB/BLE) |
 | Snake / Dice / Flashlight / Stopwatch / Timer / Password gen | **No** (Clock exists; games are not in the Bruce base) |
-| Auto sleep / power-off | **Yes** (Deep Sleep 30 s) |
+| Auto sleep / power-off | **Yes** (30 s deep sleep + half CPU) |
 
 ## Hardware notes
 

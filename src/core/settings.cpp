@@ -264,6 +264,36 @@ void setDimmerTimeMenu() {
     loopOptions(options, idx);
 }
 
+void setSleepTimeoutMenu() {
+    int idx = 0;
+    if (bruceConfig.sleepTimeout == 15) idx = 1;
+    else if (bruceConfig.sleepTimeout == 30) idx = 2;
+    else if (bruceConfig.sleepTimeout == 60) idx = 3;
+    else if (bruceConfig.sleepTimeout == 120) idx = 4;
+    options = {
+        {"Off",   [=]() { bruceConfig.sleepTimeout = 0; bruceConfig.saveFile(); },   bruceConfig.sleepTimeout == 0},
+        {"15s",   [=]() { bruceConfig.sleepTimeout = 15; bruceConfig.saveFile(); },  bruceConfig.sleepTimeout == 15},
+        {"30s",   [=]() { bruceConfig.sleepTimeout = 30; bruceConfig.saveFile(); },  bruceConfig.sleepTimeout == 30},
+        {"60s",   [=]() { bruceConfig.sleepTimeout = 60; bruceConfig.saveFile(); },  bruceConfig.sleepTimeout == 60},
+        {"120s",  [=]() { bruceConfig.sleepTimeout = 120; bruceConfig.saveFile(); }, bruceConfig.sleepTimeout == 120},
+    };
+    loopOptions(options, idx);
+}
+
+void setIdleCpuMenu() {
+    int idx = 2;
+    if (bruceConfig.idleCpuMhz == 240) idx = 0;
+    else if (bruceConfig.idleCpuMhz == 160) idx = 1;
+    else if (bruceConfig.idleCpuMhz == 80) idx = 3;
+    options = {
+        {"Full 240 MHz", [=]() { bruceConfig.idleCpuMhz = 240; bruceConfig.saveFile(); }, bruceConfig.idleCpuMhz == 240},
+        {"160 MHz",      [=]() { bruceConfig.idleCpuMhz = 160; bruceConfig.saveFile(); }, bruceConfig.idleCpuMhz == 160},
+        {"Half 120 MHz", [=]() { bruceConfig.idleCpuMhz = 120; bruceConfig.saveFile(); }, bruceConfig.idleCpuMhz == 120},
+        {"Low 80 MHz",   [=]() { bruceConfig.idleCpuMhz = 80; bruceConfig.saveFile(); },  bruceConfig.idleCpuMhz == 80},
+    };
+    loopOptions(options, idx);
+}
+
 /*********************************************************************
 **  Function: setUIColor
 **  Set and store main UI color

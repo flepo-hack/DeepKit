@@ -16,11 +16,15 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W, H = 240, 135
 SS = 4
-BG = (10, 18, 32)
-PRI = (34, 211, 238)
-SEC = (125, 211, 252)
-DIM = (30, 58, 95)
-WHITE = (230, 245, 255)
+BG = (24, 0, 0)
+PRI = (229, 57, 53)
+SEC = (255, 255, 255)
+DIM = (80, 20, 20)
+WHITE = (255, 255, 255)
+CAT_BG = (8, 2, 18)
+CAT_PRI = (224, 64, 251)
+CAT_SEC = (255, 209, 232)
+CAT_DIM = (60, 9, 108)
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
 FONT_B = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
 
@@ -49,6 +53,11 @@ def new_screen():
     return img, ImageDraw.Draw(img)
 
 
+def cat_screen():
+    img = Image.new("RGB", (W * SS, H * SS), CAT_BG)
+    return img, ImageDraw.Draw(img)
+
+
 def finish(img, name, outdir):
     img = img.resize((W, H), Image.LANCZOS)
     path = os.path.join(outdir, name + ".png")
@@ -64,39 +73,53 @@ def text_center(d, y, s, color, size=9, bold=False):
     d.text((W * SS / 2, y * SS), s, font=font(size, bold), fill=color, anchor="ma")
 
 
-def paste_cat(img, frame, x, y, color=PRI):
-    mask = catgen.FRAMES[frame].resize((64, 64), Image.NEAREST).convert("1")
+def paste_cat(img, frame, x, y, color=None):
+    src = catgen.FRAMES[frame].resize((64, 64), Image.NEAREST)
+    rgb = src.convert("RGB").resize((64 * SS, 64 * SS), Image.NEAREST)
+    px = src.load()
+    mask = Image.new("1", (64, 64), 0)
+    mp = mask.load()
+    for yy in range(64):
+        for xx in range(64):
+            if px[xx, yy] != 0:
+                mp[xx, yy] = 1
     mask = mask.resize((64 * SS, 64 * SS), Image.NEAREST)
-    layer = Image.new("RGB", (64 * SS, 64 * SS), color)
-    img.paste(layer, (x * SS, y * SS), mask)
+    img.paste(rgb, (x * SS, y * SS), mask)
 
 
 def circle(d, x, y, r, color):
     d.ellipse([(x - r) * SS, (y - r) * SS, (x + r) * SS, (y + r) * SS], fill=color)
 
 
-def ball(d, x, y, r):
-    circle(d, x, y, r + 4, (4, 26, 42))
-    circle(d, x, y, r + 2, DIM)
-    circle(d, x, y, r, SEC)
-    circle(d, x, y, r - 2, WHITE)
+def ball(d, x, y, r, sec=None, dim=None, white=None, glow=None):
+    sec = SEC if sec is None else sec
+    dim = DIM if dim is None else dim
+    white = WHITE if white is None else white
+    glow = (4, 26, 42) if glow is None else glow
+    circle(d, x, y, r + 4, glow)
+    circle(d, x, y, r + 2, dim)
+    circle(d, x, y, r, sec)
+    circle(d, x, y, r - 2, white)
 
 
-def glyphs(d):
-    d.polygon([(18 * SS, 121 * SS), (18 * SS, 131 * SS), (28 * SS, 126 * SS)], fill=SEC)
-    circle(d, 120, 126, 6, SEC)
-    circle(d, 123, 124, 6, BG)
-    d.polygon([(218 * SS, 126 * SS), (226 * SS, 121 * SS), (226 * SS, 131 * SS)], fill=SEC)
-    d.line([(226 * SS, 126 * SS), (234 * SS, 126 * SS)], fill=SEC, width=SS)
+def glyphs(d, color=None, bg=None):
+    color = SEC if color is None else color
+    bg = BG if bg is None else bg
+    d.polygon([(18 * SS, 121 * SS), (18 * SS, 131 * SS), (28 * SS, 126 * SS)], fill=color)
+    circle(d, 120, 126, 6, color)
+    circle(d, 123, 124, 6, bg)
+    d.polygon([(218 * SS, 126 * SS), (226 * SS, 121 * SS), (226 * SS, 131 * SS)], fill=color)
+    d.line([(226 * SS, 126 * SS), (234 * SS, 126 * SS)], fill=color, width=SS)
 
 
-def floor(d):
-    d.line([(0, 104 * SS), (W * SS, 104 * SS)], fill=DIM, width=SS)
+def floor(d, color=None):
+    color = DIM if color is None else color
+    d.line([(0, 104 * SS), (W * SS, 104 * SS)], fill=color, width=SS)
 
 
 def status_bar(d, title):
-    d.rectangle([0, 0, W * SS, 11 * SS], fill=(15, 26, 44))
-    text(d, (4, 1), title, PRI, 8, True)
+    d.rectangle([0, 0, W * SS, 11 * SS], fill=BG)
+    text(d, (4, 1), title, SEC, 8, True)
     # battery
     bx, by = W - 26, 3
     d.rectangle([bx * SS, by * SS, (bx + 16) * SS, (by + 5) * SS], outline=SEC, width=SS)
@@ -188,32 +211,32 @@ def draw_icon(d, name, cx, cy, r, color):
 
 
 def screen_boot_walk():
-    img, d = new_screen()
-    floor(d)
+    img, d = cat_screen()
+    floor(d, CAT_DIM)
     paste_cat(img, "CAT_WALK1", 40, 34)
     return img
 
 
 def screen_boot_play():
-    img, d = new_screen()
-    floor(d)
+    img, d = cat_screen()
+    floor(d, CAT_DIM)
     paste_cat(img, "CAT_PLAY3", 88, 34)
-    ball(d, 140, 70, 5)
+    ball(d, 140, 70, 5, sec=CAT_SEC, dim=CAT_DIM, white=WHITE, glow=(26, 11, 46))
     return img
 
 
 def screen_boot_logo():
-    img, d = new_screen()
+    img, d = cat_screen()
     cx, cy = 120, 64
     for r in range(50, 26, -3):
-        g = 24 + (50 - r) * 2
-        b = 36 + (50 - r) * 3
-        circle(d, cx, cy, r, (0, g, b))
+        rr = 20 + (50 - r) * 3
+        bb = 30 + (50 - r) * 2
+        circle(d, cx, cy, r, (rr, 0, bb))
     for i in range(10):
         a = i * 0.6283
         px = cx + math.cos(a) * 56
         py = cy + math.sin(a) * 46
-        circle(d, px, py, 2 if i % 3 == 0 else 1, SEC if i % 2 else PRI)
+        circle(d, px, py, 2 if i % 3 == 0 else 1, CAT_SEC if i % 2 else CAT_PRI)
     paste_cat(img, "CAT_SIT", cx - 32, cy - 32)
     return img
 
@@ -239,7 +262,7 @@ def screen_home_grid():
                                  (cell_x + cw - 2) * SS, (cell_y + ch - 2) * SS],
                                 radius=4 * SS, outline=PRI, width=max(1, int(1.5 * SS)))
         draw_icon(d, icon, cx, cy, 5.5, PRI if idx == sel else SEC)
-        text_center(d, cell_y + ch * 0.66, label, PRI if idx == sel else SEC, 6.5, idx == sel)
+        text_center(d, cell_y + ch * 0.72, label, SEC, 5.5, idx == sel)
     d.rectangle([(W - 3) * SS, 15 * SS, (W - 1) * SS, 55 * SS], fill=DIM)
     d.rectangle([(W - 3) * SS, 15 * SS, (W - 1) * SS, 32 * SS], fill=PRI)
     text_center(d, H - 9, "M5 next   Side prev   Hold back", SEC, 7)
@@ -247,28 +270,28 @@ def screen_home_grid():
 
 
 def screen_nyx_idle():
-    img, d = new_screen()
-    floor(d)
+    img, d = cat_screen()
+    floor(d, CAT_DIM)
     paste_cat(img, "CAT_WALK1", 60, 34)
-    ball(d, 134, 84, 4)
-    glyphs(d)
+    ball(d, 134, 84, 4, sec=CAT_SEC, dim=CAT_DIM, white=WHITE, glow=(26, 11, 46))
+    glyphs(d, CAT_SEC, CAT_BG)
     return img
 
 
 def screen_nyx_play():
-    img, d = new_screen()
-    floor(d)
+    img, d = cat_screen()
+    floor(d, CAT_DIM)
     paste_cat(img, "CAT_PLAY1", 88, 34)
-    ball(d, 96, 70, 4)
-    glyphs(d)
+    ball(d, 96, 70, 4, sec=CAT_SEC, dim=CAT_DIM, white=WHITE, glow=(26, 11, 46))
+    glyphs(d, CAT_SEC, CAT_BG)
     return img
 
 
 def screen_nyx_sleep():
-    img, d = new_screen()
-    floor(d)
+    img, d = cat_screen()
+    floor(d, CAT_DIM)
     paste_cat(img, "CAT_SLEEP", 88, 34)
-    glyphs(d)
+    glyphs(d, CAT_SEC, CAT_BG)
     return img
 
 
@@ -283,10 +306,10 @@ def screen_system():
     sel = 2
     for i, (icon, label) in enumerate(rows):
         if i == sel:
-            d.rectangle([6 * SS, (y - 1) * SS, (W - 6) * SS, (y + 11) * SS], fill=(22, 46, 70))
+            d.rectangle([6 * SS, (y - 1) * SS, (W - 6) * SS, (y + 11) * SS], fill=PRI)
         if icon:
-            draw_icon(d, icon, 16, y + 5, 5, PRI if i == sel else SEC)
-        text(d, (27 if icon else 12, y), label, PRI if i == sel else SEC, 8, i == sel)
+            draw_icon(d, icon, 16, y + 5, 5, SEC)
+        text(d, (27 if icon else 12, y), label, SEC, 8, i == sel)
         y += 13
     return img
 
@@ -294,9 +317,9 @@ def screen_system():
 def screen_sleep_info():
     img, d = new_screen()
     status_bar(d, "Deep Sleep")
-    draw_icon(d, "sleep", W / 2, 50, 18, PRI)
-    text_center(d, 78, "30 s idle -> deep sleep", PRI, 9, True)
-    text_center(d, 91, "0.02 mA in deep sleep", SEC, 8)
+    draw_icon(d, "sleep", W / 2, 50, 18, SEC)
+    text_center(d, 78, "30 s idle -> deep sleep", SEC, 9, True)
+    text_center(d, 91, "CPU off, radios off", SEC, 8)
     text_center(d, 104, "wake: M5 or Side button", SEC, 8)
     return img
 
@@ -304,16 +327,17 @@ def screen_sleep_info():
 def screen_epson():
     img, d = new_screen()
     status_bar(d, "IR")
-    text_center(d, 16, "Epson Projector", PRI, 7, True)
-    rows = ["Power", "Power Off", "HDMI", "USB", "LAN / Screen Mirror",
-            "Menu", "Freeze", "Mute"]
+    text_center(d, 16, "Epson Projector", SEC, 7, True)
+    rows = ["Shutdown (all codes)", "Power Off (83 55)", "Power toggle (83 55)",
+            "Freeze (83 55)", "A/V Mute (83 55)", "Power Off (81 03)",
+            "Full remote (83 55)", "Back"]
     y = 25
     for r in rows:
-        selected = (r == "LAN / Screen Mirror")
+        selected = (r == "Power Off (83 55)")
         if selected:
             d.rounded_rectangle([(5 * SS, (y - 2) * SS), ((W - 5) * SS, (y + 9) * SS)],
                                 radius=3 * SS, fill=PRI)
-        text_center(d, y + 3, r, BG if selected else SEC, 6, selected)
+        text_center(d, y + 3, r, SEC, 6, selected)
         y += 13
     return img
 
@@ -321,7 +345,7 @@ def screen_epson():
 def screen_webui():
     img, d = new_screen()
     status_bar(d, "Web UI")
-    text_center(d, 18, "DeepKit Web", PRI, 10, True)
+    text_center(d, 18, "DeepKit Web", SEC, 10, True)
     lines = [
         "AP: DeepKitNet / deepkitnet",
         "URL: http://172.0.0.1",
@@ -332,7 +356,7 @@ def screen_webui():
     ]
     y = 34
     for i, line in enumerate(lines):
-        text_center(d, y, line, SEC if i < 4 else DIM, 6.0, i == 0)
+        text_center(d, y, line, SEC if i < 4 else (200, 200, 200), 6.0, i == 0)
         y += 13
     return img
 
