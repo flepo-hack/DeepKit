@@ -221,16 +221,18 @@ def draw_icon(d, name, cx, cy, r, color):
 
 def screen_boot_walk():
     img, d = cat_screen()
+    floor(d, CAT_DIM)
     stars(d)
-    paste_cat(img, "CAT_WALK1", 72, 16)
+    paste_cat(img, "CAT_WALK1", 88, 36)
     return img
 
 
 def screen_boot_play():
     img, d = cat_screen()
+    floor(d, CAT_DIM)
     stars(d)
-    paste_cat(img, "CAT_PLAY3", 72, 16)
-    ball(d, 190, 96, 5, sec=CAT_SEC, dim=CAT_DIM, white=WHITE, glow=(26, 11, 46))
+    paste_cat(img, "CAT_PLAY3", 88, 36)
+    ball(d, 170, 92, 5, sec=CAT_SEC, dim=CAT_DIM, white=WHITE, glow=(26, 11, 46))
     return img
 
 
@@ -247,7 +249,7 @@ def screen_boot_logo():
         px = cx + math.cos(a) * 56
         py = cy + math.sin(a) * 46
         circle(d, px, py, 2 if i % 3 == 0 else 1, CAT_SEC if i % 2 else CAT_PRI)
-    paste_cat(img, "CAT_SIT", cx - 48, cy - 48)
+    paste_cat(img, "CAT_SIT", cx - 32, cy - 32)
     return img
 
 
@@ -281,26 +283,29 @@ def screen_home_grid():
 
 def screen_nyx_idle():
     img, d = cat_screen()
+    floor(d, CAT_DIM)
     stars(d)
-    paste_cat(img, "CAT_WALK1", 72, 16)
-    ball(d, 184, 92, 4, sec=CAT_SEC, dim=CAT_DIM, white=WHITE, glow=(26, 11, 46))
+    paste_cat(img, "CAT_WALK1", 88, 36)
+    ball(d, 164, 92, 4, sec=CAT_SEC, dim=CAT_DIM, white=WHITE, glow=(26, 11, 46))
     glyphs(d, CAT_SEC, CAT_BG)
     return img
 
 
 def screen_nyx_play():
     img, d = cat_screen()
+    floor(d, CAT_DIM)
     stars(d)
-    paste_cat(img, "CAT_PLAY1", 72, 16)
-    ball(d, 186, 90, 4, sec=CAT_SEC, dim=CAT_DIM, white=WHITE, glow=(26, 11, 46))
+    paste_cat(img, "CAT_PLAY1", 88, 36)
+    ball(d, 166, 90, 4, sec=CAT_SEC, dim=CAT_DIM, white=WHITE, glow=(26, 11, 46))
     glyphs(d, CAT_SEC, CAT_BG)
     return img
 
 
 def screen_nyx_sleep():
     img, d = cat_screen()
+    floor(d, CAT_DIM)
     stars(d)
-    paste_cat(img, "CAT_SLEEP", 72, 16)
+    paste_cat(img, "CAT_SLEEP", 88, 36)
     glyphs(d, CAT_SEC, CAT_BG)
     return img
 

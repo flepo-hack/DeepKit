@@ -95,13 +95,14 @@ and titles draw white text; the selected row is purple with white text. The
 old navy/cyan and red defaults in `/bruce.conf` migrate on load; custom
 colours are preserved.
 
-### 15. Nyx was a blob, not a portrait
-The cat was a 1-bit mask filled with one colour, then a small full-body
-sprite; it did not look like the reference close-up.
-**Fix:** the generator now emits 4-bit palette **96x96 close-up portraits**
-(18 frames): purple face, big pink ears/eyes, white whiskers, magenta stripes
-and a pink nose. The decoder draws runs of palette colours and skips index 0
-(transparent). The home screen adds a starfield and a purple glow.
+### 15. Nyx was a blob, not a full-body cat
+The cat was a 1-bit mask filled with one colour, then briefly a 96x96
+close-up portrait with no body.
+**Fix:** the generator now emits 4-bit palette **64x64 full-body 2D
+pixel-art frames** (18): head, body, legs, paws and tail; purple face, big
+pink ears/eyes, white whiskers, magenta stripes and a pink nose. The decoder
+draws runs of palette colours and skips index 0 (transparent). The home
+screen adds a starfield and a purple glow.
 
 ### 16. Idle sleep only worked on the main menu
 The 30 s deep sleep was guarded by `menuType == MENU_TYPE_MAIN`, and there was
@@ -136,7 +137,7 @@ addresses. `70 8F` is now Video and HDMI 1 is `73 8C`.
   Ethernet and some Wire Tools need modules that are not on the StickS3.
   The code is there; the hardware is not.
 - **Third-party warnings.** A clean build prints a few hundred warnings and
-  0 errors; the last full build printed 341 and the lite build 336.
+  0 errors; the last incremental full build printed 69 and the lite build 64.
   Most are `-Wodr` on LovyanGFX, `HAS_3_BUTTONS`, `CONFIG_SPIRAM` redefined
   and a few unused variables. They come from Bruce and its libraries; they do
   not stop the build.

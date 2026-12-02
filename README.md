@@ -22,15 +22,16 @@ python3 -m esptool --chip esp32s3 --port /dev/ttyACM0 --baud 921600 \
 
 ## What is inside
 
-- **Nyx** - 18 hand-built **4-bit colour** frames (a close-up portrait:
-  purple face, pink ears/eyes, white whiskers, magenta stripes, pink nose) at
-  **96x96**: sit, breathe, blink, walk, play, chase, sleep, stretch, yawn,
-  groom. The cat **moves on its own**: it leans, blinks, watches the ball,
-  grooms, stretches, yawns and sleeps. It runs at 80 MHz, 90 ms ticks and
-  skips redraws when nothing moves.
-- **Boot** - the portrait slides in, a glowing ball rolls in, Nyx watches it,
-  then it settles into a glowing purple, breathing portrait with orbiting
-  sparks. Any key skips. No text overlays.
+- **Nyx** - 18 hand-built **4-bit colour** frames at **64x64**: a full-body
+  2D pixel-art cat (head, body, legs, paws, tail) with a purple face, pink
+  ears/eyes, white whiskers, magenta stripes and a pink nose. Poses: sit,
+  breathe, blink, walk, play, chase, sleep curled, stretch, yawn, groom.
+  The cat **moves on its own**: it walks, bats the ball, chases it, grooms,
+  stretches, yawns and sleeps. It runs at 80 MHz, 90 ms ticks and skips
+  redraws when nothing moves.
+- **Boot** - the cat walks in, a glowing ball rolls in, Nyx bats it, then it
+  settles into a glowing purple, breathing cat with orbiting sparks. Any key
+  skips. No text overlays.
 - **Web UI** - start it from **System -> Web UI** or **WiFi -> Web UI**.
   AP: `DeepKitNet` / `deepkitnet`, open `http://172.0.0.1` or
   `http://deepkit.local`. Live screen mirror, terminal, file manager,
@@ -47,7 +48,8 @@ python3 -m esptool --chip esp32s3 --port /dev/ttyACM0 --baud 921600 \
   CPU**. Charging keeps it awake.
 - **Purple/white UI** - dark purple menu, white text, purple selected row,
   DEEPKIT status bar, System quick row (Clock, Brightness, Web UI, Deep Sleep,
-  Flip Screen). The Nyx home screen has a starfield and a large portrait.
+  Flip Screen). The Nyx home screen has a starfield and a full-body
+  pixel-art cat.
 
 Full list: [`FEATURES.md`](FEATURES.md).
 Bugs and limits: [`BUGS.md`](BUGS.md).
@@ -61,7 +63,7 @@ Bugs and limits: [`BUGS.md`](BUGS.md).
   RFID and Ethernet menus are removed from the main menu. Everything else is identical.
   Lite is the default because a bare StickS3 has no external modules.
 
-Current: full **4.90 MB**, lite **4.59 MB** (309 KB smaller).
+Current: full **4.85 MB**, lite **4.54 MB** (309 KB smaller).
 
 ## Build from source
 
