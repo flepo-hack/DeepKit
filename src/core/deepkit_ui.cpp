@@ -24,8 +24,17 @@ void palette() {
 
 void floorLine() { tft.drawFastHLine(0, 104, tftWidth, dimC); }
 
+void stars() {
+    for (int i = 0; i < 48; i++) {
+        int x = (i * 53 + 17) % tftWidth;
+        int y = (i * 31 + 9) % 112;
+        uint16_t c = (i % 7 == 0) ? secC : (i % 3 == 0 ? priC : dimC);
+        tft.drawPixel(x, y, c);
+    }
+}
+
 void ball(int x, int y, int r) {
-    tft.fillCircle(x, y, r + 4, rgb565(4, 26, 42));
+    tft.fillCircle(x, y, r + 4, rgb565(26, 11, 46));
     tft.fillCircle(x, y, r + 2, dimC);
     tft.fillCircle(x, y, r, secC);
     tft.fillCircle(x, y, r - 2, whiteC);
@@ -33,7 +42,7 @@ void ball(int x, int y, int r) {
 
 void cat(int x, int y, const unsigned char *bmp) {
     // 4-bit palette sprite: high nibble first, 0 = transparent. Draw runs of
-    // the same palette index so a 64x64 frame costs ~64 line calls, not 4096.
+    // the same palette index so a 96x96 frame costs ~96 line calls, not 9216.
     for (int row = 0; row < DEEPKIT_CAT_H; row++) {
         const unsigned char *line = bmp + row * (DEEPKIT_CAT_W / 2);
         int runStart = -1, runColor = 0;
@@ -87,33 +96,34 @@ void deepkitBootScreen() {
         if (check(AnyKeyPress)) break;
 
         if (t < 1200) {
-            // Walk in from the left.
-            int x = -70 + (int)((t * 158) / 1200);
+            // Portrait slides in from the left.
+            int x = -100 + (int)((t * 172) / 1200);
             const unsigned char *bmp = ((t / 120) & 1) ? CAT_WALK1 : CAT_WALK2;
             tft.fillScreen(bgC);
-            floorLine();
-            cat(x, 34, bmp);
+            stars();
+            cat(x, 16, bmp);
         } else if (t < 2600) {
-            // Ball rolls in, the cat bats it.
+            // Ball rolls in, Nyx watches it.
             unsigned long p = t - 1200;
-            int bx = 120 + (int)(28 * sinf(p / 190.0f));
-            int by = 84 - (int)(16 * fabsf(sinf(p / 150.0f)));
+            int bx = 190 + (int)(10 * sinf(p / 190.0f));
+            int by = 96 - (int)(10 * fabsf(sinf(p / 150.0f)));
             const unsigned char *bmp;
-            if (bx < 110) bmp = CAT_PLAY1;
-            else if (bx < 135) bmp = CAT_PLAY2;
+            if (bx < 188) bmp = CAT_PLAY1;
+            else if (bx < 196) bmp = CAT_PLAY2;
             else bmp = CAT_PLAY3;
 
             tft.fillScreen(bgC);
-            floorLine();
-            cat(88, 34, bmp);
+            stars();
+            cat(72, 16, bmp);
             ball(bx, by, 5);
         } else {
-            // Logo: glowing cat, breathing, with orbiting sparks.
+            // Logo: glowing portrait, breathing, with orbiting sparks.
             unsigned long p = t - 2600;
             const int cx = 120, cy = 64;
             int pulse = (int)(2 * sinf(p / 220.0f));
 
             tft.fillScreen(bgC);
+            stars();
             for (int r = 50; r > 26; r -= 3) {
                 uint8_t rr = 20 + (50 - r) * 3;
                 uint8_t bb = 30 + (50 - r) * 2;
@@ -139,12 +149,12 @@ void deepkitCatMenu() {
     setCpuFrequencyMhz(80); // Nyx is a light UI: 80 MHz saves battery
 
     tft.fillScreen(bgC);
-    floorLine();
+    stars();
     glyphs();
 
     enum CatState { ST_IDLE, ST_WALK, ST_PLAY, ST_CHASE, ST_SLEEP, ST_GROOM, ST_STRETCH, ST_YAWN };
 
-    int x = 88;
+    int x = 72;
     int dir = 1;
     CatState state = ST_IDLE;
     unsigned long stateStart = millis();
@@ -218,26 +228,26 @@ void deepkitCatMenu() {
                 break;
             case ST_WALK:
                 x += dir * 2;
-                if (x >= 160) {
-                    x = 160;
+                if (x >= 84) {
+                    x = 84;
                     dir = -1;
-                } else if (x <= 16) {
-                    x = 16;
+                } else if (x <= 60) {
+                    x = 60;
                     dir = 1;
                 }
                 frameIdx = (now / 140) & 1;
                 bmp = frameIdx ? CAT_WALK1 : CAT_WALK2;
-                ballX = x + (dir > 0 ? 74 : -10);
+                ballX = x + 112;
                 ballY = 88 - (int)(10 * fabsf(sinf(now / 220.0f)));
                 break;
             case ST_PLAY: {
                 unsigned long p = now - stateStart;
-                ballX = x + 30 - (int)(28 * sinf(p / 180.0f));
-                ballY = 84 - (int)(16 * fabsf(sinf(p / 140.0f)));
-                if (ballX < x + 20) {
+                ballX = x + 116 - (int)(12 * sinf(p / 180.0f));
+                ballY = 96 - (int)(10 * fabsf(sinf(p / 140.0f)));
+                if (ballX < x + 112) {
                     bmp = CAT_PLAY1;
                     frameIdx = 0;
-                } else if (ballX < x + 40) {
+                } else if (ballX < x + 120) {
                     bmp = CAT_PLAY2;
                     frameIdx = 1;
                 } else {
@@ -247,9 +257,9 @@ void deepkitCatMenu() {
                 break;
             }
             case ST_CHASE:
-                x += 3;
-                if (x >= 160) {
-                    x = 160;
+                x += 2;
+                if (x >= 90) {
+                    x = 90;
                     state = ST_WALK;
                     dir = -1;
                     stateStart = now;
@@ -257,7 +267,7 @@ void deepkitCatMenu() {
                 }
                 frameIdx = (now / 110) & 1;
                 bmp = frameIdx ? CAT_CHASE1 : CAT_CHASE2;
-                ballX = x + 80;
+                ballX = x + 112;
                 ballY = 88 - (int)(12 * fabsf(sinf(now / 180.0f)));
                 break;
             case ST_SLEEP:
@@ -287,9 +297,10 @@ void deepkitCatMenu() {
         long key = ((long)state << 26) ^ ((long)x << 14) ^ ((long)(ballX + 100) << 7) ^
                    (long)(ballY + 100) ^ ((long)frameIdx << 2);
         if (key != lastKey) {
-            tft.fillRect(prevX, 34, DEEPKIT_CAT_W, DEEPKIT_CAT_H, bgC);
+            tft.fillRect(prevX - 2, 12, DEEPKIT_CAT_W + 4, DEEPKIT_CAT_H + 4, bgC);
+            stars();
             if (prevBallX > -50) tft.fillRect(prevBallX - 9, prevBallY - 9, 18, 18, bgC);
-            cat(x, 34, bmp);
+            cat(x, 16, bmp);
             if (ballX > -50) ball(ballX, ballY, 4);
             prevX = x;
             prevBallX = ballX;

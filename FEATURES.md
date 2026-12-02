@@ -13,7 +13,7 @@ list.
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
 | `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - RF, NRF24, LoRa, FM, GPS, RFID and Ethernet menus are removed from the main menu. Everything else is identical. |
 
-Current images: full **4,848,800 B**, lite **4,539,536 B** (lite is 309,264 B
+Current images: full **4,895,008 B**, lite **4,585,744 B** (lite is 309,264 B
 smaller).
 
 `installer.bat` and `flash.sh` ask which image to flash. **Lite is the
@@ -291,21 +291,21 @@ target board.
 **What it does:** a pixel-art cat that lives on the home screen and acts on
 its own.
 
-- **18 frames**, 4-bit colour, 64x64: purple body, pink ears/eyes, white
-  whiskers, magenta stripes and a magenta tail tip; transparent background.
-  Poses: sit, breathe, blink, walk 1/2, play 1/2/3, chase 1/2, sleep 1/2/3,
-  stretch 1/2, yawn, groom 1/2.
+- **18 frames**, 4-bit colour, **96x96 close-up portrait**: purple face,
+  pink ears/eyes, white whiskers, magenta stripes and a pink nose;
+  transparent background. Poses: sit, breathe, blink, walk 1/2, play 1/2/3,
+  chase 1/2, sleep 1/2/3, stretch 1/2, yawn, groom 1/2.
 - **Autonomous:** every 1-4 s it picks walk 26 %, play 20 %, chase 10 %,
-  idle 14 %, groom 12 %, stretch 8 %, yawn 6 %, sleep 4 %. It walks with a
-  bouncing ball, bats it and chases it.
+  idle 14 %, groom 12 %, stretch 8 %, yawn 6 %, sleep 4 %. It leans,
+  blinks, watches the ball, grooms, stretches, yawns and sleeps.
 - **M5** forces play, **Side** toggles sleep, **hold Side** exits.
 - **Battery:** Nyx runs at 80 MHz, 90 ms frame tick, and skips redraws when
   nothing changed. The rest of the UI drops to 120 MHz after 5 s idle and
   enters deep sleep after 30 s idle (both configurable in System -> Power).
-- **Boot:** cat walks in -> glowing ball -> glowing purple breathing logo
+- **Boot:** portrait slides in -> glowing ball -> glowing purple breathing portrait
   with orbiting sparks; any key skips; no text.
-- **Theme:** the menu is dark red with white text and a red selected row;
-  the Nyx home screen is dark purple to match the cat.
+- **Theme:** the menu is dark purple with white text and a purple selected
+  row; the Nyx home screen has a starfield and a large portrait.
 
 ### System - built in
 
@@ -369,7 +369,7 @@ the Bruce base does not have.
 | Nyx XP / levels / bond / hunger / energy / passport | **No** (animations only) |
 | Command palette (108 commands, search) | **No** |
 | IR "search nearby" smart/step scan | **No** (Bruce has TV-B-Gone, Custom IR, Epson) |
-| 16 themes | **Partly** (Bruce theme system, red/white default) |
+| 16 themes | **Partly** (Bruce theme system, purple/white default) |
 | Bad Portal | **Yes** (Evil Portal) |
 | WiFi/BLE spam and scanners | **Yes** |
 | Web Files | **Yes** (Web UI file manager) |

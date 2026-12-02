@@ -16,13 +16,13 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W, H = 240, 135
 SS = 4
-BG = (24, 0, 0)
-PRI = (229, 57, 53)
+BG = (8, 2, 18)
+PRI = (184, 0, 255)
 SEC = (255, 255, 255)
-DIM = (80, 20, 20)
+DIM = (60, 9, 108)
 WHITE = (255, 255, 255)
 CAT_BG = (8, 2, 18)
-CAT_PRI = (224, 64, 251)
+CAT_PRI = (188, 70, 240)
 CAT_SEC = (255, 209, 232)
 CAT_DIM = (60, 9, 108)
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
@@ -74,17 +74,26 @@ def text_center(d, y, s, color, size=9, bold=False):
 
 
 def paste_cat(img, frame, x, y, color=None):
-    src = catgen.FRAMES[frame].resize((64, 64), Image.NEAREST)
-    rgb = src.convert("RGB").resize((64 * SS, 64 * SS), Image.NEAREST)
+    w, h = catgen.OUT_W, catgen.OUT_H
+    src = catgen.FRAMES[frame].resize((w, h), Image.NEAREST)
+    rgb = src.convert("RGB").resize((w * SS, h * SS), Image.NEAREST)
     px = src.load()
-    mask = Image.new("1", (64, 64), 0)
+    mask = Image.new("1", (w, h), 0)
     mp = mask.load()
-    for yy in range(64):
-        for xx in range(64):
+    for yy in range(h):
+        for xx in range(w):
             if px[xx, yy] != 0:
                 mp[xx, yy] = 1
-    mask = mask.resize((64 * SS, 64 * SS), Image.NEAREST)
+    mask = mask.resize((w * SS, h * SS), Image.NEAREST)
     img.paste(rgb, (x * SS, y * SS), mask)
+
+
+def stars(d):
+    for i in range(48):
+        x = (i * 53 + 17) % W
+        y = (i * 31 + 9) % 112
+        c = CAT_SEC if i % 7 == 0 else (CAT_PRI if i % 3 == 0 else CAT_DIM)
+        d.rectangle([x * SS, y * SS, (x + 1) * SS - 1, (y + 1) * SS - 1], fill=c)
 
 
 def circle(d, x, y, r, color):
@@ -212,21 +221,22 @@ def draw_icon(d, name, cx, cy, r, color):
 
 def screen_boot_walk():
     img, d = cat_screen()
-    floor(d, CAT_DIM)
-    paste_cat(img, "CAT_WALK1", 40, 34)
+    stars(d)
+    paste_cat(img, "CAT_WALK1", 72, 16)
     return img
 
 
 def screen_boot_play():
     img, d = cat_screen()
-    floor(d, CAT_DIM)
-    paste_cat(img, "CAT_PLAY3", 88, 34)
-    ball(d, 140, 70, 5, sec=CAT_SEC, dim=CAT_DIM, white=WHITE, glow=(26, 11, 46))
+    stars(d)
+    paste_cat(img, "CAT_PLAY3", 72, 16)
+    ball(d, 190, 96, 5, sec=CAT_SEC, dim=CAT_DIM, white=WHITE, glow=(26, 11, 46))
     return img
 
 
 def screen_boot_logo():
     img, d = cat_screen()
+    stars(d)
     cx, cy = 120, 64
     for r in range(50, 26, -3):
         rr = 20 + (50 - r) * 3
@@ -237,7 +247,7 @@ def screen_boot_logo():
         px = cx + math.cos(a) * 56
         py = cy + math.sin(a) * 46
         circle(d, px, py, 2 if i % 3 == 0 else 1, CAT_SEC if i % 2 else CAT_PRI)
-    paste_cat(img, "CAT_SIT", cx - 32, cy - 32)
+    paste_cat(img, "CAT_SIT", cx - 48, cy - 48)
     return img
 
 
@@ -271,26 +281,26 @@ def screen_home_grid():
 
 def screen_nyx_idle():
     img, d = cat_screen()
-    floor(d, CAT_DIM)
-    paste_cat(img, "CAT_WALK1", 60, 34)
-    ball(d, 134, 84, 4, sec=CAT_SEC, dim=CAT_DIM, white=WHITE, glow=(26, 11, 46))
+    stars(d)
+    paste_cat(img, "CAT_WALK1", 72, 16)
+    ball(d, 184, 92, 4, sec=CAT_SEC, dim=CAT_DIM, white=WHITE, glow=(26, 11, 46))
     glyphs(d, CAT_SEC, CAT_BG)
     return img
 
 
 def screen_nyx_play():
     img, d = cat_screen()
-    floor(d, CAT_DIM)
-    paste_cat(img, "CAT_PLAY1", 88, 34)
-    ball(d, 96, 70, 4, sec=CAT_SEC, dim=CAT_DIM, white=WHITE, glow=(26, 11, 46))
+    stars(d)
+    paste_cat(img, "CAT_PLAY1", 72, 16)
+    ball(d, 186, 90, 4, sec=CAT_SEC, dim=CAT_DIM, white=WHITE, glow=(26, 11, 46))
     glyphs(d, CAT_SEC, CAT_BG)
     return img
 
 
 def screen_nyx_sleep():
     img, d = cat_screen()
-    floor(d, CAT_DIM)
-    paste_cat(img, "CAT_SLEEP", 88, 34)
+    stars(d)
+    paste_cat(img, "CAT_SLEEP", 72, 16)
     glyphs(d, CAT_SEC, CAT_BG)
     return img
 

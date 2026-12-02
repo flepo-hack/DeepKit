@@ -3,7 +3,7 @@
 #include "sd_functions.h"
 #include <ArduinoJson.h>
 
-#define DEFAULT_PRICOLOR 0xE1C6
+#define DEFAULT_PRICOLOR 0xB81F
 #define DEFAULT_SECCOLOR 0xFFFF
 
 struct themeFiles {
@@ -67,7 +67,7 @@ public:
     // Theme colors in RGB565 format
     uint16_t priColor = DEFAULT_PRICOLOR;
     uint16_t secColor = DEFAULT_SECCOLOR;
-    uint16_t bgColor = 0x1800;
+    uint16_t bgColor = 0x0802;
 
     // UI Color
     void _setUiColor(uint16_t primary, uint16_t *secondary = nullptr, uint16_t *background = nullptr);

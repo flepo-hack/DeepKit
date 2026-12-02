@@ -25,7 +25,7 @@ def parse_palette(text):
     return [int(x, 16) for x in re.findall(r"0x([0-9A-Fa-f]{4})", m.group(1))]
 
 
-def decode4(bits, w=64, h=64):
+def decode4(bits, w=96, h=96):
     img = Image.new("P", (w, h), 0)
     img.putpalette([c for rgb in catgen.PALETTE for c in rgb])
     px = img.load()
@@ -46,9 +46,9 @@ def main():
     for name, src in catgen.FRAMES.items():
         assert name in arrays, "missing " + name
         bits = arrays[name]
-        assert len(bits) == (64 * 64) // 2, (name, len(bits))
-        ref = src.resize((64, 64), Image.NEAREST)
-        dec = decode4(bits)
+        assert len(bits) == (catgen.OUT_W * catgen.OUT_H) // 2, (name, len(bits))
+        ref = src.resize((catgen.OUT_W, catgen.OUT_H), Image.NEAREST)
+        dec = decode4(bits, catgen.OUT_W, catgen.OUT_H)
         assert list(dec.getdata()) == list(ref.getdata()), "decode mismatch " + name
         assert dec.getbbox() is not None, "empty " + name
 
@@ -63,7 +63,7 @@ def main():
 
     # The sitting cat must have the face colours: pink eyes, white whiskers,
     # magenta stripes and a pink nose. A blob would only be PUR/LITE.
-    sit = list(catgen.FRAMES["CAT_SIT"].resize((64, 64), Image.NEAREST).getdata())
+    sit = list(catgen.FRAMES["CAT_SIT"].resize((catgen.OUT_W, catgen.OUT_H), Image.NEAREST).getdata())
     assert sit.count(catgen.PINK) > 10, "no pink eyes/nose"
     assert sit.count(catgen.LPINK) > 5, "no pale-pink eye highlight"
     assert sit.count(catgen.WHITE) > 20, "no white whiskers/highlights"

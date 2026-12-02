@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""Generate the DeepKit colour cat frames (4-bit PROGMEM) + previews.
+"""Generate the DeepKit Nyx portrait frames (4-bit PROGMEM) + previews.
 
-Design canvas is 32x32; every frame is upscaled 2x with NEAREST so the
-on-device result is a chunky 64x64 pixel-art sprite.  Each pixel is a 4-bit
-palette index (0 = transparent).  The palette is purple/pink, matching the
-reference art.
+Design canvas is 48x48; every frame is upscaled 2x with NEAREST so the
+on-device result is a chunky 96x96 pixel-art portrait.  Each pixel is a 4-bit
+palette index (0 = transparent).  Nyx is a close-up face: big ears, large
+pink eyes with highlights, white whiskers, a pink nose and magenta stripes,
+matching the reference art.
 """
 import os
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-W = H = 32
+W = H = 48
 SCALE = 2
 OUT_W = OUT_H = W * SCALE
 
@@ -19,20 +20,20 @@ T, OUT, DARK, PUR, LITE, LAV, MAG, PINK, LPINK, WHITE, BLACK, GLOW, DEEP, VIOLET
 PALETTE = [
     (8, 2, 18),       # 0 transparent / background
     (11, 0, 20),      # 1 outline
-    (42, 10, 61),     # 2 dark purple
-    (75, 26, 107),    # 3 purple
-    (123, 44, 191),   # 4 light purple
-    (157, 78, 221),   # 5 lavender
-    (224, 64, 251),   # 6 magenta
-    (255, 79, 163),   # 7 pink
-    (255, 128, 171),  # 8 light pink
-    (255, 255, 255),  # 9 white
-    (0, 0, 0),        # 10 black
-    (255, 209, 232),  # 11 pale pink
+    (38, 10, 58),     # 2 dark purple shadow
+    (92, 24, 150),    # 3 purple fur
+    (140, 40, 210),   # 4 light purple fur
+    (188, 70, 240),   # 5 lavender highlight
+    (200, 0, 130),    # 6 magenta stripe
+    (255, 60, 180),   # 7 pink ear / iris / nose
+    (255, 150, 220),  # 8 light pink
+    (255, 255, 255),  # 9 white whisker / eye
+    (0, 0, 0),        # 10 black pupil
+    (255, 210, 235),  # 11 pale pink eye
     (60, 9, 108),     # 12 deep purple
     (90, 24, 154),    # 13 violet
     (26, 11, 46),     # 14 near black
-    (107, 74, 138),   # 15 grey
+    (160, 120, 200),  # 15 grey-lavender
 ]
 
 
@@ -65,258 +66,185 @@ def rect(d, p0, p1, fill=PUR, outline=OUT):
         d.rectangle(box, fill=fill, outline=outline, width=1)
 
 
-def line(d, pts, width=2, fill=PUR):
+def line(d, pts, width=1, fill=PUR):
     d.line(pts, fill=fill, width=width, joint="curve")
 
 
-def clear(d, p0, p1):
-    d.rectangle((p0[0], p0[1], p1[0], p1[1]), fill=T)
+def portrait(eye="open", pupil=(0, 0), mouth="closed", tongue=False, bob=0, lean=0):
+    img = blank()
+    d = ImageDraw.Draw(img)
 
+    def P(pts):
+        return [(x + lean, y + bob) for x, y in pts]
 
-def eye(d, cx, cy, mode="open"):
-    if mode == "open":
-        ell(d, (cx - 2, cy - 1), (cx + 2, cy + 1), fill=PINK, outline=OUT)
-        d.ellipse((cx - 1, cy - 1, cx + 1, cy), fill=LPINK)
-        line(d, [(cx, cy - 1), (cx, cy + 1)], 1, BLACK)
-        d.point((cx - 1, cy - 1), fill=WHITE)
-    elif mode == "closed":
-        line(d, [(cx - 2, cy), (cx + 2, cy)], 1, PINK)
-        d.point((cx - 2, cy - 1), fill=MAG)
-    elif mode == "happy":
-        line(d, [(cx - 2, cy + 1), (cx, cy - 1), (cx + 2, cy + 1)], 1, PINK)
-    else:  # sleep
-        line(d, [(cx - 2, cy), (cx + 2, cy)], 1, LPINK)
+    def M(pts):
+        return [(W - 1 - x + lean, y + bob) for x, y in pts]
 
+    # Chest/neck first, behind the head.
+    poly(d, P([(9, 44), (16, 42), (32, 42), (39, 44), (42, 48), (6, 48)]), LITE)
+    line(d, P([(16, 45), (20, 47)]), 1, MAG)
+    line(d, P([(32, 45), (28, 47)]), 1, MAG)
 
-def tail(d, bs, mode):
-    if mode == "down":
-        line(d, [(18 + bs, 25), (24 + bs, 28), (28 + bs, 30)], 2, PUR)
-        rect(d, (27 + bs, 29), (29 + bs, 31), fill=MAG, outline=OUT)
-    elif mode == "up":
-        line(d, [(18 + bs, 24), (25 + bs, 20), (28 + bs, 22)], 2, PUR)
-        rect(d, (27 + bs, 21), (29 + bs, 23), fill=MAG, outline=OUT)
-    elif mode == "curl":
-        line(d, [(18 + bs, 26), (25 + bs, 30), (29 + bs, 27)], 2, PUR)
-        rect(d, (28 + bs, 26), (30 + bs, 28), fill=MAG, outline=OUT)
+    # Ears, behind the head.
+    for mirror in (False, True):
+        pts = [(10, 17), (4, 1), (21, 8), (23, 20)]
+        inner = [(12, 16), (8, 6), (18, 10), (20, 17)]
+        s1 = [(13, 14), (11, 9), (15, 11)]
+        s2 = [(16, 15), (15, 11), (18, 13)]
+        if mirror:
+            poly(d, M(pts), PUR)
+            poly(d, M(inner), PINK)
+            line(d, M(s1), 1, MAG)
+            line(d, M(s2), 1, MAG)
+        else:
+            poly(d, P(pts), PUR)
+            poly(d, P(inner), PINK)
+            line(d, P(s1), 1, MAG)
+            line(d, P(s2), 1, MAG)
 
+    # Head silhouette with jagged cheek tufts.
+    ell(d, (6, 9), (42, 46), fill=PUR)
+    cheek = [(7, 24), (1, 27), (6, 31), (1, 36), (8, 38), (7, 44), (15, 45),
+             (12, 38), (14, 32), (10, 28)]
+    poly(d, P(cheek), LITE)
+    poly(d, M(cheek), LITE)
+    # Re-outline the head over the tufts.
+    d.ellipse((6 + lean, 9 + bob, 42 + lean, 46 + bob), outline=OUT, width=1)
 
-def base_cat(d, body_shift=0, leg_phase=0, tail_mode="down", eyes="open"):
-    bs = body_shift
-    tail(d, bs, tail_mode)
+    # Forehead highlight.
+    ell(d, (13, 11), (35, 31), fill=LITE, outline=None)
 
-    # body + haunches
-    ell(d, (4 + bs, 12), (18 + bs, 29), fill=PUR, outline=OUT)
-    ell(d, (2 + bs, 24), (20 + bs, 31), fill=PUR, outline=OUT)
-    ell(d, (9 + bs, 19), (15 + bs, 27), fill=LITE, outline=None)
+    # Magenta forehead M and cheek stripes.
+    line(d, P([(17, 12), (20, 18), (24, 13), (28, 18), (31, 12)]), 1, MAG)
+    line(d, P([(15, 17), (18, 22), (22, 18), (26, 22), (29, 17)]), 1, MAG)
+    line(d, P([(24, 12), (24, 18)]), 1, MAG)
+    for pts in ([(7, 31), (12, 33), (10, 37)], [(8, 37), (13, 39), (12, 42)]):
+        line(d, P(pts), 1, MAG)
+        line(d, M(pts), 1, MAG)
 
-    # head
-    ell(d, (3 + bs, 2), (17 + bs, 16), fill=PUR, outline=OUT)
-    poly(d, [(4 + bs, 5), (5 + bs, 0), (9 + bs, 4)], fill=PUR, outline=OUT)
-    poly(d, [(15 + bs, 5), (16 + bs, 0), (12 + bs, 4)], fill=PUR, outline=OUT)
-    poly(d, [(5 + bs, 5), (6 + bs, 2), (8 + bs, 5)], fill=PINK, outline=None)
-    poly(d, [(14 + bs, 5), (15 + bs, 2), (12 + bs, 5)], fill=PINK, outline=None)
+    # Eyes.
+    if eye in ("open", "wide"):
+        h = 4 if eye == "open" else 5
+        left = [(10, 25), (16, 21), (23, 24), (22, 30), (16, 31), (10, 29)]
+        right = [(37, 25), (31, 21), (24, 24), (25, 30), (31, 31), (37, 29)]
+        poly(d, P(left), LPINK)
+        poly(d, M(left), LPINK)
+        # Irises (mirror the pupil offset for the right eye).
+        for cx, sx in ((17, 1), (30, -1)):
+            ix = cx + sx * pupil[0] + lean
+            iy = 26 + pupil[1] + bob
+            r = 4 if eye == "open" else 5
+            ell(d, (ix - r, iy - r), (ix + r, iy + r), fill=PINK)
+            rect(d, (ix - 1, iy - 2), (ix, iy + 2), fill=BLACK, outline=None)
+            rect(d, (ix - 2, iy - r + 1), (ix - 1, iy - r + 2), fill=WHITE, outline=None)
+        # Dark brows above the eyes, thin so the eyes stay open.
+        line(d, P([(9, 22), (16, 19), (22, 21)]), 1, OUT)
+        line(d, M([(9, 22), (16, 19), (22, 21)]), 1, OUT)
+        line(d, P([(11, 21), (16, 19), (21, 20)]), 1, MAG)
+        line(d, M([(11, 21), (16, 19), (21, 20)]), 1, MAG)
+    elif eye == "squint":
+        left = [(10, 25), (16, 23), (23, 25), (22, 29), (16, 30), (10, 28)]
+        poly(d, P(left), LPINK)
+        poly(d, M(left), LPINK)
+        for cx, sx in ((17, 1), (30, -1)):
+            ix = cx + sx * pupil[0] + lean
+            iy = 27 + pupil[1] + bob
+            ell(d, (ix - 3, iy - 2), (ix + 3, iy + 2), fill=PINK)
+            rect(d, (ix - 1, iy - 2), (ix, iy + 2), fill=BLACK, outline=None)
+            rect(d, (ix - 2, iy - 2), (ix - 1, iy - 1), fill=WHITE, outline=None)
+        line(d, P([(9, 22), (16, 20), (22, 22)]), 1, OUT)
+        line(d, M([(9, 22), (16, 20), (22, 22)]), 1, OUT)
+    else:  # closed
+        line(d, P([(10, 26), (16, 29), (23, 26)]), 2, OUT)
+        line(d, M([(10, 26), (16, 29), (23, 26)]), 2, OUT)
+        line(d, P([(11, 25), (16, 28), (22, 25)]), 1, MAG)
+        line(d, M([(11, 25), (16, 28), (22, 25)]), 1, MAG)
 
-    # legs
-    if leg_phase == 0:
-        rect(d, (5 + bs, 24), (8 + bs, 31), fill=PUR, outline=OUT)
-        rect(d, (13 + bs, 24), (16 + bs, 31), fill=PUR, outline=OUT)
+    # Nose and mouth.
+    poly(d, P([(24, 34), (21, 37), (27, 37)]), PINK)
+    line(d, P([(24, 34), (24, 37)]), 1, OUT)
+    rect(d, (23, 35), (24, 35), fill=LPINK, outline=None)
+    if mouth == "open":
+        ell(d, (19, 39), (29, 45), fill=BLACK)
+        if tongue:
+            ell(d, (21, 42), (27, 45), fill=PINK, outline=None)
+        else:
+            ell(d, (21, 42), (27, 44), fill=DEEP, outline=None)
     else:
-        rect(d, (4 + bs, 24), (7 + bs, 31), fill=PUR, outline=OUT)
-        rect(d, (14 + bs, 24), (17 + bs, 31), fill=PUR, outline=OUT)
-    clear(d, (9 + bs, 26), (12 + bs, 31))
-    rect(d, (5 + bs, 29), (8 + bs, 31), fill=LITE, outline=OUT)
-    rect(d, (13 + bs, 29), (16 + bs, 31), fill=LITE, outline=OUT)
+        line(d, P([(24, 37), (24, 40)]), 1, OUT)
+        line(d, P([(24, 40), (19, 42)]), 1, OUT)
+        line(d, P([(24, 40), (29, 42)]), 1, OUT)
 
-    # forehead + cheek stripes
-    line(d, [(8 + bs, 4), (9 + bs, 9)], 1, DARK)
-    line(d, [(12 + bs, 3), (12 + bs, 8)], 1, MAG)
-    line(d, [(15 + bs, 4), (14 + bs, 9)], 1, DARK)
-    line(d, [(4 + bs, 10), (6 + bs, 12)], 1, MAG)
-    line(d, [(16 + bs, 10), (14 + bs, 12)], 1, MAG)
+    # White whiskers.
+    for pts in ([(12, 35), (1, 32)], [(12, 38), (0, 37)], [(13, 41), (3, 44)]):
+        line(d, P(pts), 1, WHITE)
+        line(d, M(pts), 1, WHITE)
 
-    # face
-    eye(d, 7 + bs, 9, eyes)
-    eye(d, 13 + bs, 9, eyes)
-    poly(d, [(10 + bs, 12), (12 + bs, 12), (11 + bs, 13)], fill=PINK, outline=OUT)
-    line(d, [(11 + bs, 14), (11 + bs, 15)], 1, OUT)
-    line(d, [(9 + bs, 15), (11 + bs, 15)], 1, OUT)
-    line(d, [(11 + bs, 15), (13 + bs, 15)], 1, OUT)
-
-    # whiskers
-    line(d, [(7 + bs, 13), (1 + bs, 11)], 1, WHITE)
-    line(d, [(7 + bs, 14), (0 + bs, 14)], 1, WHITE)
-    line(d, [(7 + bs, 15), (1 + bs, 17)], 1, WHITE)
-    line(d, [(15 + bs, 13), (21 + bs, 11)], 1, WHITE)
-    line(d, [(15 + bs, 14), (22 + bs, 14)], 1, WHITE)
-    line(d, [(15 + bs, 15), (21 + bs, 17)], 1, WHITE)
+    return img
 
 
 def frame_sit():
-    img = blank(); d = ImageDraw.Draw(img)
-    base_cat(d, 0, 0, "down", "open")
-    return img
+    return portrait()
 
 
 def frame_sit2():
-    img = blank(); d = ImageDraw.Draw(img)
-    base_cat(d, 0, 1, "curl", "open")
-    return img
-
-
-def frame_walk1():
-    img = blank(); d = ImageDraw.Draw(img)
-    base_cat(d, 1, 0, "up", "open")
-    return img
-
-
-def frame_walk2():
-    img = blank(); d = ImageDraw.Draw(img)
-    base_cat(d, 0, 1, "down", "open")
-    return img
-
-
-def frame_play1():
-    img = blank(); d = ImageDraw.Draw(img)
-    base_cat(d, 1, 0, "up", "happy")
-    line(d, [(10, 19), (5, 13), (3, 10)], 2, PUR)
-    rect(d, (1, 8), (3, 10), fill=LITE, outline=OUT)
-    return img
-
-
-def frame_play2():
-    img = blank(); d = ImageDraw.Draw(img)
-    base_cat(d, 0, 0, "up", "happy")
-    line(d, [(10, 19), (7, 16), (5, 16)], 2, PUR)
-    rect(d, (3, 15), (5, 17), fill=LITE, outline=OUT)
-    return img
-
-
-def frame_play3():
-    img = blank(); d = ImageDraw.Draw(img)
-    base_cat(d, -1, 1, "curl", "happy")
-    line(d, [(10, 19), (16, 14), (19, 12)], 2, PUR)
-    rect(d, (18, 10), (20, 12), fill=LITE, outline=OUT)
-    return img
-
-
-def frame_sleep(tall=0):
-    img = blank(); d = ImageDraw.Draw(img); t = tall
-    ell(d, (2, 16 - t), (30, 31), fill=PUR, outline=OUT)
-    ell(d, (5, 11 - t), (19, 23), fill=PUR, outline=OUT)
-    poly(d, [(6, 14 - t), (6, 9 - t), (10, 12 - t)], fill=PUR, outline=OUT)
-    poly(d, [(18, 14 - t), (18, 9 - t), (14, 12 - t)], fill=PUR, outline=OUT)
-    poly(d, [(7, 13 - t), (7, 10 - t), (9, 12 - t)], fill=PINK, outline=None)
-    poly(d, [(17, 13 - t), (17, 10 - t), (15, 12 - t)], fill=PINK, outline=None)
-    eye(d, 9, 16 - t, "sleep")
-    eye(d, 14, 16 - t, "sleep")
-    poly(d, [(11, 19 - t), (12, 19 - t), (11, 20 - t)], fill=PINK, outline=OUT)
-    line(d, [(10, 20 - t), (10, 21 - t)], 1, OUT)
-    line(d, [(11, 21 - t), (13, 21 - t)], 1, OUT)
-    line(d, [(24, 27), (16, 31), (8, 30)], 2, PUR)
-    line(d, [(7, 17 - t), (9, 19 - t)], 1, MAG)
-    line(d, [(15, 17 - t), (13, 19 - t)], 1, MAG)
-    return img
-
-
-def frame_stretch():
-    img = blank(); d = ImageDraw.Draw(img)
-    ell(d, (2, 18), (16, 28), fill=PUR, outline=OUT)
-    ell(d, (12, 12), (26, 26), fill=PUR, outline=OUT)
-    ell(d, (16, 6), (30, 20), fill=PUR, outline=OUT)
-    poly(d, [(17, 10), (18, 4), (22, 8)], fill=PUR, outline=OUT)
-    poly(d, [(27, 10), (28, 4), (24, 8)], fill=PUR, outline=OUT)
-    poly(d, [(18, 9), (19, 6), (21, 8)], fill=PINK, outline=None)
-    poly(d, [(26, 9), (27, 6), (25, 8)], fill=PINK, outline=None)
-    rect(d, (24, 20), (31, 24), fill=PUR, outline=OUT)
-    rect(d, (24, 25), (31, 29), fill=PUR, outline=OUT)
-    rect(d, (29, 20), (31, 24), fill=LITE, outline=OUT)
-    rect(d, (29, 25), (31, 29), fill=LITE, outline=OUT)
-    line(d, [(4, 20), (1, 14), (2, 9)], 2, PUR)
-    rect(d, (1, 7), (3, 9), fill=MAG, outline=OUT)
-    eye(d, 20, 12, "open")
-    eye(d, 25, 12, "open")
-    poly(d, [(22, 16), (24, 16), (23, 17)], fill=PINK, outline=OUT)
-    line(d, [(22, 18), (23, 19)], 1, OUT)
-    line(d, [(24, 18), (23, 19)], 1, OUT)
-    line(d, [(20, 8), (20, 11)], 1, MAG)
-    line(d, [(25, 8), (25, 11)], 1, DARK)
-    line(d, [(19, 15), (13, 13)], 1, WHITE)
-    line(d, [(19, 16), (13, 16)], 1, WHITE)
-    line(d, [(27, 15), (31, 13)], 1, WHITE)
-    return img
-
-
-def frame_yawn():
-    img = blank(); d = ImageDraw.Draw(img)
-    base_cat(d, 0, 0, "down", "closed")
-    ell(d, (9, 12), (11, 14), fill=BLACK, outline=OUT)
-    poly(d, [(9, 14), (11, 14), (10, 15)], fill=PINK, outline=OUT)
-    return img
-
-
-def frame_groom():
-    img = blank(); d = ImageDraw.Draw(img)
-    base_cat(d, 0, 0, "curl", "closed")
-    line(d, [(10, 19), (7, 15), (8, 12)], 2, PUR)
-    rect(d, (7, 10), (9, 12), fill=LITE, outline=OUT)
-    poly(d, [(9, 14), (10, 14), (9, 15)], fill=PINK, outline=OUT)
-    return img
+    return portrait(bob=1, pupil=(0, 1))
 
 
 def frame_blink():
-    img = blank(); d = ImageDraw.Draw(img)
-    base_cat(d, 0, 0, "down", "closed")
-    return img
+    return portrait(eye="closed")
+
+
+def frame_walk1():
+    return portrait(lean=-1, pupil=(-1, 0), eye="squint")
+
+
+def frame_walk2():
+    return portrait(lean=1, pupil=(1, 0), eye="squint")
+
+
+def frame_play1():
+    return portrait(eye="wide", pupil=(2, 1), mouth="open")
+
+
+def frame_play2():
+    return portrait(eye="wide", pupil=(-2, 1), mouth="open")
+
+
+def frame_play3():
+    return portrait(eye="wide", pupil=(0, 2), mouth="open")
+
+
+def frame_sleep(tall=0):
+    return portrait(eye="closed", bob=2 + tall, mouth="closed")
+
+
+def frame_stretch():
+    return portrait(eye="squint", mouth="open", bob=-1)
+
+
+def frame_yawn():
+    return portrait(eye="closed", mouth="open", bob=0)
+
+
+def frame_groom():
+    return portrait(eye="squint", mouth="open", tongue=True)
 
 
 def frame_chase(phase):
-    img = blank(); d = ImageDraw.Draw(img)
-    ell(d, (4, 16), (24, 26), fill=PUR, outline=OUT)
-    ell(d, (20, 8), (31, 22), fill=PUR, outline=OUT)
-    poly(d, [(22, 12), (23, 6), (26, 10)], fill=PUR, outline=OUT)
-    poly(d, [(29, 12), (30, 6), (27, 10)], fill=PUR, outline=OUT)
-    poly(d, [(23, 11), (24, 8), (25, 10)], fill=PINK, outline=None)
-    poly(d, [(28, 11), (29, 8), (28, 10)], fill=PINK, outline=None)
-    if phase == 0:
-        rect(d, (6, 24), (10, 31), fill=PUR, outline=OUT)
-        rect(d, (16, 24), (20, 31), fill=PUR, outline=OUT)
-    else:
-        rect(d, (8, 23), (12, 30), fill=PUR, outline=OUT)
-        rect(d, (18, 23), (22, 30), fill=PUR, outline=OUT)
-    line(d, [(4, 18), (1, 12), (2, 7)], 2, PUR)
-    rect(d, (1, 5), (3, 7), fill=MAG, outline=OUT)
-    eye(d, 24, 14, "open")
-    eye(d, 28, 14, "open")
-    poly(d, [(25, 18), (27, 18), (26, 19)], fill=PINK, outline=OUT)
-    line(d, [(25, 20), (26, 21)], 1, OUT)
-    line(d, [(27, 20), (26, 21)], 1, OUT)
-    line(d, [(22, 10), (22, 13)], 1, MAG)
-    line(d, [(28, 10), (28, 13)], 1, DARK)
-    line(d, [(23, 17), (18, 15)], 1, WHITE)
-    line(d, [(30, 17), (31, 16)], 1, WHITE)
-    return img
+    return portrait(lean=2 if phase == 0 else -2, pupil=(2, 0) if phase == 0 else (-2, 0), eye="squint")
 
 
 def frame_groom2():
-    img = blank(); d = ImageDraw.Draw(img)
-    base_cat(d, 0, 0, "curl", "closed")
-    line(d, [(10, 19), (13, 15), (12, 12)], 2, PUR)
-    rect(d, (11, 10), (13, 12), fill=LITE, outline=OUT)
-    return img
+    return portrait(eye="squint", mouth="open", tongue=True, bob=1)
 
 
 def frame_stretch2():
-    img = frame_stretch()
-    d = ImageDraw.Draw(img)
-    rect(d, (30, 20), (31, 23), fill=LITE, outline=OUT)
-    return img
+    return portrait(eye="squint", mouth="open", bob=-1, pupil=(0, -1))
 
 
 def frame_sleep3():
-    img = frame_sleep(0)
-    d = ImageDraw.Draw(img)
-    line(d, [(24, 27), (14, 29), (8, 25)], 2, PUR)
-    return img
+    return portrait(eye="closed", bob=3, mouth="closed")
 
 
 FRAMES = {

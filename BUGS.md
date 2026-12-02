@@ -87,21 +87,21 @@ bare StickS3 with no modules, which looks like broken features.
 **Fix:** a `DEEPKIT_NO_MODULES` build (`m5stack-sticks3-lite`) removes those
 menus from the main menu. The underlying modules can still be reached by the serial/JS API. `installer.bat`/`flash.sh` ask full or lite (lite is the default).
 
-### 14. Menu was navy/cyan, not the requested red/white
-The default theme was `0x269D` cyan on `0x0884` navy, with dark text on the
-selection.
-**Fix:** `theme.h` defaults to a dark red background (`0x1800`), red primary
-(`0xE1C6`) and white secondary (`0xFFFF`). The grid, list, status bar and
-titles draw white text; the selected row is red with white text. The Nyx home
-stays dark purple to match the cat. The old navy/cyan default in `/bruce.conf`
-is migrated to the new default on load; custom colours are preserved.
+### 14. Menu theme: now purple/white
+The default theme was `0x269D` cyan on `0x0884` navy, then briefly red.
+**Fix:** `theme.h` defaults to a dark purple background (`0x0802`), purple
+primary (`0xB81F`) and white secondary (`0xFFFF`). The grid, list, status bar
+and titles draw white text; the selected row is purple with white text. The
+old navy/cyan and red defaults in `/bruce.conf` migrate on load; custom
+colours are preserved.
 
-### 15. Nyx was a cyan silhouette
-The cat was a 1-bit mask filled with one colour, so it looked like a glowing
-cyan blob.
-**Fix:** the generator now emits 4-bit palette sprites (18 frames, 64x64):
-purple body, pink ears/eyes, white whiskers, magenta stripes and tail tip.
-The decoder draws runs of palette colours and skips index 0 (transparent).
+### 15. Nyx was a blob, not a portrait
+The cat was a 1-bit mask filled with one colour, then a small full-body
+sprite; it did not look like the reference close-up.
+**Fix:** the generator now emits 4-bit palette **96x96 close-up portraits**
+(18 frames): purple face, big pink ears/eyes, white whiskers, magenta stripes
+and a pink nose. The decoder draws runs of palette colours and skips index 0
+(transparent). The home screen adds a starfield and a purple glow.
 
 ### 16. Idle sleep only worked on the main menu
 The 30 s deep sleep was guarded by `menuType == MENU_TYPE_MAIN`, and there was
@@ -136,7 +136,7 @@ addresses. `70 8F` is now Video and HDMI 1 is `73 8C`.
   Ethernet and some Wire Tools need modules that are not on the StickS3.
   The code is there; the hardware is not.
 - **Third-party warnings.** A clean build prints a few hundred warnings and
-  0 errors; the last incremental full build printed 74 and the lite build 70.
+  0 errors; the last full build printed 341 and the lite build 336.
   Most are `-Wodr` on LovyanGFX, `HAS_3_BUTTONS`, `CONFIG_SPIRAM` redefined
   and a few unused variables. They come from Bruce and its libraries; they do
   not stop the build.
