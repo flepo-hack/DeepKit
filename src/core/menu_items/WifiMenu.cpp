@@ -64,6 +64,8 @@ void WifiMenu::optionsMenu() {
     if (WiFi.getMode() & WIFI_MODE_STA && WiFi.isConnected()) {
         options.push_back({"AP info", displayAPInfo});
     }
+    options.push_back({"Web UI (AP)", [=]() { startWebUi(true); }});
+    options.push_back({"Web UI (WiFi)", [=]() { startWebUi(false); }});
     options.push_back({"Wifi Atks", wifi_atk_menu});
     options.push_back({"Evil Portal", [=]() {
                            // WebUI cleanup now handled automatically inside EvilPortal constructor

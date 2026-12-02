@@ -6,6 +6,7 @@
 #include "core/settings.h"
 #include "core/utils.h"
 #include "core/wifi/wifi_common.h"
+#include "core/wifi/webInterface.h"
 #ifdef HAS_RGB_LED
 #include "core/led_control.h"
 #endif
@@ -26,6 +27,7 @@ void ConfigMenu::optionsMenu() {
         std::vector<Option> localOptions = {
             {"Clock",         []() { setClock(); }                          },
             {"Brightness",    []() { setBrightnessMenu(); }                 },
+            {"Web UI",        []() { startWebUi(true); }                    },
             {"Deep Sleep",    []() { goToDeepSleep(); }                     },
             {"Flip Screen",   []() { gsetRotation(true); }                  },
             {"Display & UI",  [this]() { displayUIMenu(); }},

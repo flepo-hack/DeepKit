@@ -4,6 +4,7 @@
 #include "core/utils.h"
 #include "modules/ir/TV-B-Gone.h"
 #include "modules/ir/custom_ir.h"
+#include "modules/ir/epson_ir.h"
 #include "modules/ir/ir_jammer.h"
 #include "modules/ir/ir_read.h"
 #if defined(ARDUINO_M5STICK_S3)
@@ -17,6 +18,7 @@ void IRMenu::optionsMenu() {
     options = {
         {"TV-B-Gone", StartTvBGone              },
         {"Custom IR", otherIRcodes              },
+        {"Epson Projector", epsonMenu           },
         {"IR Read",   [=]() { IrRead(); }       },
 #if !defined(LITE_VERSION)
         {"IR Jammer", startIrJammer             }, // Simple frequency-adjustable jammer

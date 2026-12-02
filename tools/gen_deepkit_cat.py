@@ -175,6 +175,51 @@ def frame_sleep(tall=0):
     return img
 
 
+def frame_stretch():
+    img = blank()
+    d = ImageDraw.Draw(img)
+    # rear body
+    ell(d, (2, 18), (16, 28))
+    # front body
+    ell(d, (12, 12), (26, 26))
+    # head
+    ell(d, (16, 6), (30, 20))
+    # ears
+    poly(d, [(17, 10), (18, 4), (22, 8)])
+    poly(d, [(27, 10), (28, 4), (24, 8)])
+    # front legs forward
+    rect(d, (24, 20), (31, 24))
+    rect(d, (24, 25), (31, 29))
+    # tail up
+    line(d, [(4, 20), (1, 14), (2, 9)], 2)
+    rect(d, (1, 7), (3, 9))
+    # face
+    hole(d, (20, 12), (21, 13))
+    hole(d, (25, 12), (26, 13))
+    hole(d, (22, 16), (23, 16))
+    hole(d, (21, 17), (21, 17))
+    hole(d, (22, 18), (23, 18))
+    hole(d, (24, 17), (24, 17))
+    return img
+
+
+def frame_yawn():
+    img = blank()
+    d = ImageDraw.Draw(img)
+    base_cat(d, body_shift=0, leg_phase=0, tail_mode="down", eyes="closed")
+    hole(d, (9, 12), (11, 14))
+    return img
+
+
+def frame_groom():
+    img = blank()
+    d = ImageDraw.Draw(img)
+    base_cat(d, body_shift=0, leg_phase=0, tail_mode="curl", eyes="closed")
+    line(d, [(10, 19), (7, 15), (8, 12)], 2)
+    rect(d, (7, 10), (9, 12))
+    return img
+
+
 FRAMES = {
     "CAT_SIT": frame_sit(),
     "CAT_SIT2": frame_sit2(),
@@ -185,6 +230,9 @@ FRAMES = {
     "CAT_PLAY3": frame_play3(),
     "CAT_SLEEP": frame_sleep(0),
     "CAT_SLEEP2": frame_sleep(1),
+    "CAT_STRETCH": frame_stretch(),
+    "CAT_YAWN": frame_yawn(),
+    "CAT_GROOM": frame_groom(),
 }
 
 
@@ -236,7 +284,7 @@ def emit_previews(outdir):
     os.makedirs(outdir, exist_ok=True)
     cell = OUT_W * 3
     pad = 8
-    cols = 3
+    cols = 4
     rows = 3
     sheet = Image.new("RGB", (cols * (cell + pad) + pad, rows * (cell + pad + 14) + pad), (10, 18, 32))
     from PIL import ImageDraw as ID, ImageFont

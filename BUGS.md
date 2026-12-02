@@ -1,0 +1,114 @@
+# DeepKit bug and issue audit
+
+Date: 2026-12-02
+Target: `m5stack-sticks3` (ESP32-S3, 8 MB flash)
+
+This is the list of things found while building and reviewing the firmware.
+It separates what was fixed from what is a known limitation.
+
+## Fixed in this branch
+
+### 1. M5GFX `draw_xbitmap` is LSB-first and keeps run state across rows
+`LGFXBase::draw_xbitmap` reads `bitmap[i >> 3] & 0x01` and shifts right, so
+the first pixel of each byte is the LSB. It also does not reset the run
+state between rows. A plain `drawXBitmap` on a multi-row sprite can mirror
+8-pixel groups and drop the first run of the next row.
+**Fix:** `deepkit_ui.cpp` has its own MSB-first run-length decoder that
+calls `drawFastHLine` only for 1-bits. `tools/test_deepkit_assets.py`
+round-trips every generated frame through that decoder.
+
+### 2. Deep sleep ext1 wake mask
+The StickS3 uses GPIO11/12 for the two buttons, active LOW. The wake mask
+must cover both pins, not a single pin, or one button cannot wake the stick.
+**Fix:** the mask is `(1ULL << 11) | (1ULL << 12)`, level LOW.
+
+### 3. Idle timer not reset on a key press
+The 30 s auto-sleep counter kept running while the user was navigating,
+so the device could sleep in the middle of a menu.
+**Fix:** `readKey()` resets `previousMillis` on every accepted key.
+
+### 4. Cat state enum collided with sprite names
+The first version of the autonomous state machine used `CAT_SLEEP`,
+`CAT_GROOM`, `CAT_STRETCH`, `CAT_YAWN` as enum values. Those are also the
+names of the generated sprite arrays, so the compiler saw the enum where a
+`const unsigned char *` was expected.
+**Fix:** enum values are now `ST_IDLE`, `ST_WALK`, `ST_PLAY`, `ST_SLEEP`,
+`ST_GROOM`, `ST_STRETCH`, `ST_YAWN`; sprite names are unchanged.
+
+### 5. Nyx menu full-screen redraw flicker
+The first menu redrew the whole 240x135 screen every 70 ms, which shows a
+short blank frame while the cat walks.
+**Fix:** dirty-rect rendering. Only the old/new 64x64 cat box and the old/new
+18x18 ball box are repainted. The floor line and the button glyphs are
+outside those boxes and stay put.
+
+### 6. Hardcoded BruceNet / bruce.local
+The AP screen and the mDNS host still said Bruce after the rebrand.
+**Fix:** AP defaults are `DeepKitNet` / `deepkitnet`, WebUI defaults are
+`admin` / `deepkit`, the mDNS host is `deepkit`, and the AP screen reads the
+values from `bruceConfig.wifiAp`.
+
+### 7. Weak default WebUI password
+The default WebUI password was `bruce`, which is public knowledge.
+**Fix:** default is now `deepkit`. It is still a default, so change it before
+using the WebUI on an untrusted network (`/wifi?usr=...&pwd=...` or the
+serial settings command).
+
+### 8. Dead `badUSBBLEKeyDelay < 0` check
+`badUSBBLEKeyDelay` is `uint16_t`, so the `< 0` branch was always false and
+the compiler warned about it.
+**Fix:** the dead branch is removed.
+
+### 9. Sniffer AP branding
+The sniffer started a hidden AP called `BruceSniffer` with password
+`brucenet`.
+**Fix:** `DeepKitSniffer` / `deepkitnet`.
+
+### 10. No obvious Web UI shortcut
+The WebUI existed, but it was buried in the WiFi menu.
+**Fix:** **System -> Web UI** starts the AP WebUI in one press, and the WiFi
+menu now has **Web UI (AP)** and **Web UI (WiFi)** at the top.
+
+### 11. No Epson projector profile
+The IR menu only had TV-B-Gone, Custom IR, IR Read and IR Jammer.
+**Fix:** **IR -> Epson Projector** with 29 real NECext codes (power, power
+off, HDMI, USB, LAN/screen mirror, menu, arrows, freeze, mute, zoom and more).
+
+## Known limitations (not fixed in this branch)
+
+- **Epson IR is model-dependent.** The menu uses address `83 55`, the common
+  Epson projector address. Some models use `81 03`; use Custom IR (NECext,
+  `81 03`) or IR Read to learn the remote. The `LAN / Screen Mirror` code is
+  the remote's LAN button; it only enters Screen Mirroring on models that
+  have that source.
+- **No hardware test.** There is no physical M5StickS3 in the build
+  environment. The build, `esptool image-info`, symbols and asset tests are
+  real and pass. Flashing, button wake and deep-sleep current still need a
+  real device.
+- **Momentum parity gaps.** The old Momentum/DeepKit sketch had Nyx XP/levels/
+  hunger/energy/passport, a 108-command palette, IR "search nearby" and small
+  games (Snake, Dice, Flashlight, Stopwatch, Timer, Password generator).
+  Those are not in the Bruce base and are not ported here. `FEATURES.md` has
+  the full comparison.
+- **External hardware modules.** RF/Sub-GHz, NRF24, LoRa, FM, GPS, RFID/NFC,
+  Ethernet and some Wire Tools need modules that are not on the StickS3.
+  The code is there; the hardware is not.
+- **Third-party warnings.** The last build printed 322 warnings and 0
+  errors. Most are `HAS_3_BUTTONS` (187), `-Wodr` on LovyanGFX (46),
+  `CONFIG_SPIRAM` redefined (28), deprecated volatile expressions and a few
+  unused variables. They come from Bruce and its libraries; they do not stop
+  the build.
+- **WebUI default credentials.** `admin` / `deepkit` is still a default.
+  Change it before exposing the stick on a shared network.
+- **`startWebUi` blocks the UI.** It runs until Esc; the option "Run in
+  background" keeps the server alive. This is the upstream behaviour.
+- **Stretch and groom are single frames.** The cat alternates groom/sit, but
+  stretch and yawn hold one frame. More frames would be smoother.
+- **Boot is 5.2 s.** Any key skips it. The animation is intentionally
+  dramatic; shorten it if you prefer a faster boot.
+- **Deep-sleep current is not measured.** The code uses PMIC power-off and an
+  ESP deep-sleep fallback, but the actual microamp figure needs a meter.
+- **`HAS_3_BUTTONS` #warning.** The build defines three-button logic for a
+  one-button keyboard path; the warning is intentional in this tree.
+- **`INTELLONG` macro clash.** PNGdec and AnimatedGIF define it differently.
+  The build picks one; both libraries still link.

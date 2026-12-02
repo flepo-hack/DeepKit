@@ -3,6 +3,7 @@
 #include "core/display.h"
 
 #include <cmath>
+#include <esp_system.h>
 
 namespace {
 
@@ -53,27 +54,6 @@ void glyphs() {
     tft.fillCircle(123, 124, 6, bgC);
     tft.fillTriangle(218, 126, 226, 121, 226, 131, secC);
     tft.drawFastHLine(226, 126, 8, secC);
-}
-
-void playAnim(int x) {
-    unsigned long t0 = millis();
-    while (millis() - t0 < 1800) {
-        if (check(EscPress)) return;
-        unsigned long p = millis() - t0;
-        int bx = x + 58 - (int)(40 * fabsf(sinf(p / 180.0f)));
-        int by = 84 - (int)(16 * fabsf(sinf(p / 140.0f)));
-        const unsigned char *bmp;
-        if (bx < x + 30) bmp = CAT_PLAY1;
-        else if (bx < x + 50) bmp = CAT_PLAY2;
-        else bmp = CAT_PLAY3;
-
-        tft.fillScreen(bgC);
-        floorLine();
-        cat(x, 34, bmp, priC);
-        ball(bx, by, 4);
-        glyphs();
-        vTaskDelay(pdMS_TO_TICKS(70));
-    }
 }
 
 } // namespace
@@ -136,39 +116,115 @@ void deepkitBootScreen() {
 
 void deepkitCatMenu() {
     palette();
+    randomSeed(esp_random());
+
+    tft.fillScreen(bgC);
+    floorLine();
+    glyphs();
+
+    enum CatState { ST_IDLE, ST_WALK, ST_PLAY, ST_SLEEP, ST_GROOM, ST_STRETCH, ST_YAWN };
+
     int x = 88;
     int dir = 1;
-    bool sleeping = false;
+    CatState state = ST_IDLE;
+    unsigned long stateStart = millis();
+    unsigned long stateUntil = stateStart + 1600;
+    int prevX = x, prevBallX = -99, prevBallY = -99;
 
     while (true) {
         if (check(EscPress)) break;
-        if (check(SelPress)) {
-            playAnim(x);
-            continue;
-        }
-        if (check(PrevPress)) sleeping = !sleeping;
 
-        tft.fillScreen(bgC);
-        floorLine();
-        if (sleeping) {
-            const unsigned char *bmp = ((millis() / 650) & 1) ? CAT_SLEEP : CAT_SLEEP2;
-            cat(x, 34, bmp, priC);
-        } else {
-            x += dir * 3;
-            if (x >= 160) {
-                x = 160;
-                dir = -1;
-            } else if (x <= 16) {
-                x = 16;
-                dir = 1;
-            }
-            const unsigned char *bmp = ((millis() / 140) & 1) ? CAT_WALK1 : CAT_WALK2;
-            cat(x, 34, bmp, priC);
-            int bx = x + (dir > 0 ? 74 : -10);
-            int by = 88 - (int)(10 * fabsf(sinf(millis() / 220.0f)));
-            ball(bx, by, 4);
+        unsigned long now = millis();
+        if (check(SelPress)) {
+            state = ST_PLAY;
+            stateStart = now;
+            stateUntil = now + 1800;
         }
-        glyphs();
+        if (check(PrevPress)) {
+            state = (state == ST_SLEEP) ? ST_IDLE : ST_SLEEP;
+            stateStart = now;
+            stateUntil = now + 2600;
+        }
+
+        // Autonomous behaviour: the cat picks its own next activity.
+        if (now >= stateUntil) {
+            int r = random(0, 100);
+            stateStart = now;
+            if (r < 30) {
+                state = ST_WALK;
+                stateUntil = now + random(1800, 3400);
+            } else if (r < 52) {
+                state = ST_PLAY;
+                stateUntil = now + random(1400, 2400);
+            } else if (r < 68) {
+                state = ST_IDLE;
+                stateUntil = now + random(1200, 2600);
+            } else if (r < 80) {
+                state = ST_GROOM;
+                stateUntil = now + random(1200, 2200);
+            } else if (r < 90) {
+                state = ST_STRETCH;
+                stateUntil = now + random(1000, 1800);
+            } else if (r < 96) {
+                state = ST_YAWN;
+                stateUntil = now + random(900, 1600);
+            } else {
+                state = ST_SLEEP;
+                stateUntil = now + random(2400, 4200);
+            }
+        }
+
+        // Dirty-rect redraw: only the cat and ball move, the floor and glyphs
+        // are outside their boxes, so there is no full-screen flicker.
+        tft.fillRect(prevX, 34, DEEPKIT_CAT_W, DEEPKIT_CAT_H, bgC);
+        if (prevBallX > -50) tft.fillRect(prevBallX - 9, prevBallY - 9, 18, 18, bgC);
+
+        const unsigned char *bmp = CAT_SIT;
+        int ballX = -99, ballY = -99;
+
+        switch (state) {
+            case ST_IDLE: bmp = ((now / 520) & 1) ? CAT_SIT : CAT_SIT2; break;
+            case ST_WALK:
+                x += dir * 2;
+                if (x >= 160) {
+                    x = 160;
+                    dir = -1;
+                } else if (x <= 16) {
+                    x = 16;
+                    dir = 1;
+                }
+                bmp = ((now / 140) & 1) ? CAT_WALK1 : CAT_WALK2;
+                ballX = x + (dir > 0 ? 74 : -10);
+                ballY = 88 - (int)(10 * fabsf(sinf(now / 220.0f)));
+                break;
+            case ST_PLAY: {
+                unsigned long p = now - stateStart;
+                ballX = x + 30 - (int)(28 * sinf(p / 180.0f));
+                ballY = 84 - (int)(16 * fabsf(sinf(p / 140.0f)));
+                if (ballX < x + 20) bmp = CAT_PLAY1;
+                else if (ballX < x + 40) bmp = CAT_PLAY2;
+                else bmp = CAT_PLAY3;
+                break;
+            }
+            case ST_SLEEP: bmp = ((now / 650) & 1) ? CAT_SLEEP : CAT_SLEEP2; break;
+            case ST_GROOM: bmp = ((now / 420) & 1) ? CAT_GROOM : CAT_SIT; break;
+            case ST_STRETCH: bmp = CAT_STRETCH; break;
+            case ST_YAWN: bmp = CAT_YAWN; break;
+        }
+
+        if (ballX > -50) {
+            if (ballX < 8) ballX = 8;
+            if (ballX > 232) ballX = 232;
+            if (ballY < 70) ballY = 70;
+            if (ballY > 90) ballY = 90;
+        }
+
+        cat(x, 34, bmp, priC);
+        if (ballX > -50) ball(ballX, ballY, 4);
+
+        prevX = x;
+        prevBallX = ballX;
+        prevBallY = ballY;
         vTaskDelay(pdMS_TO_TICKS(70));
     }
     tft.fillScreen(bgC);

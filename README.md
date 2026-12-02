@@ -1,16 +1,73 @@
 # DeepKit
 
-Unofficial **M5StickS3 (8 MB, ESP32-S3)** firmware in the Flipper/Momentum
-style, with a black-cat mascot (Nyx), a 16-frame boot animation (cat in a box ->
-jump -> stretch -> DeepKit paw logo), 107 commands with search, smart IR
-discovery/sniffer, Bad KB, wireless tools, Bad Portal, four eco levels and a
-one-click Windows flasher.
+Unofficial firmware for the **M5StickS3** (ESP32-S3, 8 MB flash, 240x135),
+built from the real Bruce firmware source (AGPL-3.0) with a pixel-art cat
+mascot, a browser Web UI and an Epson projector remote.
 
-* Source and full documentation: [`momentum-s3-main/README.md`](momentum-s3-main/README.md)
-* Release package: [`DeepKit-M5StickS3-8MB.zip`](DeepKit-M5StickS3-8MB.zip) —
-  extract it, then run `momentum-s3-main/download.bat` on Windows.
-* Build from source: `cd momentum-s3-main && bash tools/verify.sh`
-* Screenshots: `momentum-s3-main/screenshots/`
+## Quick start (Windows)
 
-Licensed GPL-3.0. Based on Momentum-Firmware (Flipper Zero) and inspired by
-Bruce. Use the wireless testing tools only on equipment you own.
+1. Plug the stick into the PC with a USB-C **data** cable.
+2. Double-click **`installer.bat`**.
+3. Enter the COM port when asked (for example `COM3`).
+
+The installer installs `esptool`, downloads `DeepKit-M5StickS3-8MB.bin` and
+flashes it at `0x0`. No Arduino IDE, no manual board selection.
+
+## Manual flash (any OS)
+
+```bash
+python3 -m esptool --chip esp32s3 --port /dev/ttyACM0 --baud 921600 \
+  write-flash 0x0 DeepKit-M5StickS3-8MB.bin
+```
+
+## What is inside
+
+- **Nyx** - 12 hand-built 64x64 pixel-art frames (sit, breathe, walk, play,
+  sleep, stretch, yawn, groom). The cat **moves on its own**: it walks with a
+  bouncing ball, bats it, grooms, stretches, yawns and sleeps.
+- **Boot** - the cat walks in, a glowing ball rolls in, the cat bats it, then
+  it settles into a glowing, breathing logo with orbiting sparks. Any key
+  skips. No text overlays.
+- **Web UI** - start it from **System -> Web UI** or **WiFi -> Web UI**.
+  AP: `DeepKitNet` / `deepkitnet`, open `http://172.0.0.1` or
+  `http://deepkit.local`. Live screen mirror, terminal, file manager,
+  upload, system info and reboot from a browser.
+- **Epson projector IR** - **IR -> Epson Projector** has 29 real NECext
+  codes: power, power off, HDMI, USB, LAN/screen mirror, menu, arrows,
+  freeze, mute, zoom and more.
+- **All Bruce modules** - WiFi, Bluetooth, RF, NRF24, LoRa, FM, IR, Ethernet,
+  GPS, RFID, Files, Scripts, Clock, Others, Wire Tools and System.
+- **Deep sleep** - 30 s idle on the main menu enters real deep sleep and
+  wakes on M5 or Side. Charging keeps it awake.
+- **Navy/cyan UI** - icon grid with a filled rounded selection, DEEPKIT
+  status bar, System quick row (Clock, Brightness, Web UI, Deep Sleep,
+  Flip Screen).
+
+Full list: [`FEATURES.md`](FEATURES.md).
+Bugs and limits: [`BUGS.md`](BUGS.md).
+
+## Build from source
+
+```bash
+source /workspace/.venv-pio/bin/activate   # or install PlatformIO
+pio run -e m5stack-sticks3
+pio run -e m5stack-sticks3 -t upload
+```
+
+The merged 8 MB image is `DeepKit-M5StickS3-8MB.bin`.
+
+## Tests and previews
+
+```bash
+python3 tools/test_deepkit_assets.py   # 12 frames + decoder round-trip
+python3 tools/deepkit_preview.py       # renders screenshots/deepkit_preview.png
+python3 tools/gen_deepkit_cat.py       # regenerates the cat assets
+```
+
+## License
+
+AGPL-3.0. Based on Bruce (`BruceDevices/firmware`, formerly `pr3y/Bruce`).
+See [`LICENSE`](LICENSE).
+
+Use the wireless testing tools only on equipment you own or have permission
+to test.

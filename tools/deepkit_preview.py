@@ -275,9 +275,10 @@ def screen_nyx_sleep():
 def screen_system():
     img, d = new_screen()
     status_bar(d, "System")
-    rows = [("clock", "Clock"), ("bright", "Brightness"), ("sleep", "Deep Sleep"),
-            ("flip", "Flip Screen"), (None, "Display & UI"), (None, "System Config"),
-            (None, "Power"), (None, "About"), (None, "Main Menu")]
+    rows = [("clock", "Clock"), ("bright", "Brightness"), ("wifi", "Web UI"),
+            ("sleep", "Deep Sleep"), ("flip", "Flip Screen"), (None, "Display & UI"),
+            (None, "System Config"), (None, "Power"), (None, "About"),
+            (None, "Main Menu")]
     y = 17
     sel = 2
     for i, (icon, label) in enumerate(rows):
@@ -300,6 +301,42 @@ def screen_sleep_info():
     return img
 
 
+def screen_epson():
+    img, d = new_screen()
+    status_bar(d, "IR")
+    text_center(d, 16, "Epson Projector", PRI, 7, True)
+    rows = ["Power", "Power Off", "HDMI", "USB", "LAN / Screen Mirror",
+            "Menu", "Freeze", "Mute"]
+    y = 25
+    for r in rows:
+        selected = (r == "LAN / Screen Mirror")
+        if selected:
+            d.rounded_rectangle([(5 * SS, (y - 2) * SS), ((W - 5) * SS, (y + 9) * SS)],
+                                radius=3 * SS, fill=PRI)
+        text_center(d, y + 3, r, BG if selected else SEC, 6, selected)
+        y += 13
+    return img
+
+
+def screen_webui():
+    img, d = new_screen()
+    status_bar(d, "Web UI")
+    text_center(d, 18, "DeepKit Web", PRI, 10, True)
+    lines = [
+        "AP: DeepKitNet / deepkitnet",
+        "URL: http://172.0.0.1",
+        "     http://deepkit.local",
+        "User: admin   Pass: deepkit",
+        "Screen mirror, files, terminal",
+        "Press Esc to stop",
+    ]
+    y = 34
+    for i, line in enumerate(lines):
+        text_center(d, y, line, SEC if i < 4 else DIM, 6.0, i == 0)
+        y += 13
+    return img
+
+
 def main():
     outdir = os.path.join(ROOT, "screenshots")
     os.makedirs(outdir, exist_ok=True)
@@ -311,6 +348,8 @@ def main():
         ("deepkit_nyx_idle", screen_nyx_idle()),
         ("deepkit_nyx_play", screen_nyx_play()),
         ("deepkit_nyx_sleep", screen_nyx_sleep()),
+        ("deepkit_epson", screen_epson()),
+        ("deepkit_webui", screen_webui()),
         ("deepkit_system", screen_system()),
         ("deepkit_deep_sleep", screen_sleep_info()),
     ]
@@ -322,7 +361,7 @@ def main():
     pad = 14
     cap = 16
     cols = 3
-    rows = 3
+    rows = (len(screens) + cols - 1) // cols
     sheet = Image.new("RGB", (cols * (W + pad) + pad, rows * (H + pad + cap) + pad), (6, 9, 16))
     sd = ImageDraw.Draw(sheet)
     capfont = ImageFont.truetype(FONT, 11)
