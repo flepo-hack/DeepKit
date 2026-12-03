@@ -13,7 +13,7 @@ list.
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
 | `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - RF, NRF24, LoRa, FM, GPS, RFID and Ethernet menus are removed from the main menu. Everything else is identical. |
 
-Current images: full **4,819,888 B**, lite **4,512,832 B** (lite is 307,056 B
+Current images: full **4,863,744 B**, lite **4,556,720 B** (lite is 307,024 B
 smaller).
 
 `installer.bat` and `flash.sh` ask which image to flash. **Lite is the
@@ -290,8 +290,9 @@ target board.
 
 **What it does:** a boot logo, a clock/snow home screen and the category menu.
 
-- **Boot logo:** a 96x96 front pixel cat head with **DeepKit** above and
-  **BOOTING...** below, on a purple starfield. Any key skips it.
+- **Boot logo:** the supplied 1792x2400 image, scaled to 135x181 and shown
+  on the 135x240 portrait boot screen. The cat, DeepKit and BOOTING... are
+  the original pixels, not redrawn. Any key skips it.
 - **Home:** black screen with a big clock and falling snowflakes; any key
   opens the category menu.
 - **Categories:** page 1 is Bluetooth, IR/remote, Files and Scripts; the
@@ -301,9 +302,8 @@ target board.
   5 s idle and enters deep sleep after 30 s idle.
 - **Theme:** dark purple menu, white text, purple selected row.
 - **Icon buttons:** every submenu row is a rounded button with a category
-  glyph (WiFi, Bluetooth, IR/remote, files, scripts, clock, sleep, power,
-  gear, arrows, ...); the selected button is purple with white text. The
-  screenshots show the same style.
+  glyph in a purple badge, a 2px border and a chevron; the selected button
+  is purple with white text. The screenshots show the same style.
 
 ### System - built in
 

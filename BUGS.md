@@ -97,10 +97,10 @@ colours are preserved.
 
 ### 15. Nyx was a blob, not a boot logo
 The cat was a front blob with no readable face.
-**Fix:** the boot logo now uses the 96x96 front pixel cat head (purple/pink
-fur, pink eyes/ears, white whiskers, magenta stripes) with **DeepKit** above
-and **BOOTING...** below on a purple starfield. It is the only cat image;
-the Nyx menu and the other cat frames are gone.
+**Fix:** the boot logo now uses the supplied 1792x2400 boot image (front cat
+head, DeepKit, BOOTING...) scaled to 135x181 on the portrait 135x240 boot
+screen. The cat is the original art, not redrawn; it is the only cat image.
+`tools/test_boot_logo.py` checks the RGB565 array against the supplied image.
 
 ### 16. Idle sleep only worked on the main menu
 The 30 s deep sleep was guarded by `menuType == MENU_TYPE_MAIN`, and there was
@@ -154,7 +154,7 @@ Clock, Display & UI, Power, About), with sideways pages like Bruce.
   Ethernet and some Wire Tools need modules that are not on the StickS3.
   The code is there; the hardware is not.
 - **Third-party warnings.** A clean build prints a few hundred warnings and
-  0 errors; the last incremental full build printed 73 and the lite build 67.
+  0 errors; the last incremental full build printed 72 and the lite build 66.
   Most are `-Wodr` on LovyanGFX, `HAS_3_BUTTONS`, `CONFIG_SPIRAM` redefined
   and a few unused variables. They come from Bruce and its libraries; they do
   not stop the build.

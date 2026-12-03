@@ -22,8 +22,9 @@ python3 -m esptool --chip esp32s3 --port /dev/ttyACM0 --baud 921600 \
 
 ## What is inside
 
-- **Boot logo** - front pixel cat head (96x96) with **DeepKit** title and
-  **BOOTING...** on a purple starfield; any key skips.
+- **Boot logo** - the supplied boot image (**DeepKit** + front cat head +
+  **BOOTING...** on a purple starfield) shown portrait (135x240) at boot.
+  The cat is the original art, not redrawn. Any key skips it.
 - **Home** - black screen with a big clock and falling snowflakes; any key
   opens the categories.
 - **Categories** - Bluetooth, IR/remote, Files, Scripts and Settings
@@ -61,7 +62,7 @@ Bugs and limits: [`BUGS.md`](BUGS.md).
   RFID and Ethernet menus are removed from the main menu. Everything else is identical.
   Lite is the default because a bare StickS3 has no external modules.
 
-Current: full **4.82 MB**, lite **4.51 MB** (307 KB smaller).
+Current: full **4.86 MB**, lite **4.56 MB** (307 KB smaller).
 
 ## Build from source
 

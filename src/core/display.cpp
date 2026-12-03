@@ -1217,22 +1217,18 @@ Opt_Coord drawOptions(
             }
             uint16_t borderColor = (i == index) ? bruceConfig.secColor : getColorVariation(bruceConfig.priColor);
             tft.drawRoundRect(boxX + 2, cursorY + 2, boxW - 4, FM * LH + 2, 3, borderColor);
+            tft.drawRoundRect(boxX + 3, cursorY + 3, boxW - 6, FM * LH, 3, borderColor);
 
-            uint16_t glyphColor = (i == index) ? bruceConfig.secColor
-                                  : (options[i].hasColor ? options[i].color : bruceConfig.priColor);
+            uint16_t badgeBg = (i == index) ? highlightColor : getColorVariation(bruceConfig.priColor);
+            tft.fillRoundRect(boxX + 3, cursorY + 3, 10, 10, 2, badgeBg);
+            uint16_t glyphColor = bruceConfig.secColor;
             if (!options[i].enabled) glyphColor = TFT_DARKGREY;
-            drawMenuGlyph(
-                boxX + 4,
-                cursorY + 2 + (FM * LH + 2 - 10) / 2,
-                options[i].label,
-                glyphColor,
-                i == index ? highlightColor : bgcolor
-            );
+            drawMenuGlyph(boxX + 3, cursorY + 3, options[i].label, glyphColor, badgeBg);
 
             if (i == index) {
-                coord.x = boxX + BORDER_OFFSET_FROM_SCREEN_EDGE + 14;
+                coord.x = boxX + BORDER_OFFSET_FROM_SCREEN_EDGE + 16;
                 coord.y = cursorY + 4;
-                coord.size = (boxW - 24) / (LW * FM) - 1;
+                coord.size = (boxW - 28) / (LW * FM) - 1;
                 coord.fgcolor = options[i].hasColor ? options[i].color : textColor;
                 coord.bgcolor = bgcolor;
             }
@@ -1243,10 +1239,15 @@ Opt_Coord drawOptions(
             else tft.setTextColor(textColor, bgcolor);
             if (!options[i].enabled) tft.setTextColor(TFT_DARKGREY, bgcolor);
 
-            int maxChars = (boxW - 24) / (LW * FM) - 1;
+            int maxChars = (boxW - 28) / (LW * FM) - 1;
             if (maxChars < 1) maxChars = 1;
-            tft.setCursor(boxX + BORDER_OFFSET_FROM_SCREEN_EDGE + 14, cursorY + 4);
+            tft.setCursor(boxX + BORDER_OFFSET_FROM_SCREEN_EDGE + 16, cursorY + 4);
             tft.println(String(options[i].label).substring(0, maxChars));
+
+            int ax = boxX + boxW - 12;
+            int ay = cursorY + 2 + (FM * LH + 2) / 2;
+            tft.drawLine(ax, ay - 3, ax + 3, ay, borderColor);
+            tft.drawLine(ax + 3, ay, ax, ay + 3, borderColor);
             tft.setTextColor(textColor, bgcolor);
 
             cont++;

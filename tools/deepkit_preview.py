@@ -41,7 +41,6 @@ def parse_art(path):
 
 
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-import gen_deepkit_cat as catgen
 
 
 def font(size, bold=False):
@@ -357,12 +356,7 @@ def screen_boot_play():
 
 
 def screen_boot_logo():
-    img, d = cat_screen()
-    stars(d)
-    text_center(d, 8, "DeepKit", PRI, 14, True)
-    paste_cat(img, "CAT_SIT", 72, 24)
-    text_center(d, 122, "BOOTING...", SEC, 6)
-    return img
+    return Image.open(os.path.join(ROOT, "screenshots", "deepkit_boot_logo.png")).convert("RGB")
 
 
 def screen_home():
@@ -508,7 +502,6 @@ def main():
     outdir = os.path.join(ROOT, "screenshots")
     os.makedirs(outdir, exist_ok=True)
     screens = [
-        ("deepkit_boot_logo", screen_boot_logo()),
         ("deepkit_home", screen_home()),
         ("deepkit_home_grid", screen_home_grid()),
         ("deepkit_epson", screen_epson()),
