@@ -1,4 +1,5 @@
 #include "ConfigMenu.h"
+#include "core/deepkit_ui.h"
 #include "../mykeyboard.h"
 #include "core/display.h"
 #include "core/i2c_finder.h"
@@ -28,7 +29,7 @@ void ConfigMenu::optionsMenu() {
             {"Clock",         []() { setClock(); }                          },
             {"Brightness",    []() { setBrightnessMenu(); }                 },
             {"Web UI",        []() { startWebUi(true); }                    },
-            {"Deep Sleep",    []() { goToDeepSleep(); }                     },
+            {"Deep Sleep",    []() { deepSleepInfo(); }                     },
             {"Flip Screen",   []() { gsetRotation(true); }                  },
             {"Display & UI",  [this]() { displayUIMenu(); }},
 #ifdef HAS_RGB_LED
@@ -249,7 +250,7 @@ void ConfigMenu::powerMenu() {
         std::vector<Option> localOptions = {
             {"Auto Sleep", setSleepTimeoutMenu    },
             {"Idle CPU",   setIdleCpuMenu         },
-            {"Deep Sleep", goToDeepSleep          },
+            {"Deep Sleep", deepSleepInfo           },
             {"Sleep",      setSleepMode           },
             {"Restart",    []() { ESP.restart(); }},
             {"Power Off",

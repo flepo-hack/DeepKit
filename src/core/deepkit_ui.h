@@ -13,4 +13,7 @@ void deepkitBootScreen();
 // M5 = play, Side = sleep, hold Side = back. Button glyphs, no text.
 void deepkitCatMenu();
 
+// Info screen shown before a manual deep sleep, then sleeps.
+void deepSleepInfo();
+
 #endif // __DEEPKIT_UI_H__

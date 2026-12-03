@@ -74,7 +74,7 @@ def text_center(d, y, s, color, size=9, bold=False):
 
 
 def paste_cat(img, frame, x, y, color=None):
-    w, h = catgen.OUT_W, catgen.OUT_H
+    w, h = catgen.W, catgen.H
     src = catgen.FRAMES[frame].resize((w, h), Image.NEAREST)
     rgb = src.convert("RGB").resize((w * SS, h * SS), Image.NEAREST)
     px = src.load()
@@ -339,35 +339,28 @@ def draw_icon(d, name, cx, cy, r, color):
 
 def screen_boot_walk():
     img, d = cat_screen()
+    text_center(d, 8, "DeepKit", SEC, 14, True)
     floor(d, CAT_DIM)
     stars(d)
-    paste_cat(img, "CAT_WALK1", 88, 36)
+    paste_cat(img, "CAT_WALK1", 88, 40)
     return img
 
 
 def screen_boot_play():
     img, d = cat_screen()
+    text_center(d, 8, "DeepKit", SEC, 14, True)
     floor(d, CAT_DIM)
     stars(d)
-    paste_cat(img, "CAT_PLAY3", 88, 36)
+    paste_cat(img, "CAT_PLAY", 88, 40)
     ball(d, 170, 92, 5, sec=CAT_SEC, dim=CAT_DIM, white=WHITE, glow=(26, 11, 46))
     return img
 
 
 def screen_boot_logo():
     img, d = cat_screen()
+    text_center(d, 8, "DeepKit", SEC, 14, True)
     stars(d)
-    cx, cy = 120, 64
-    for r in range(50, 26, -3):
-        rr = 20 + (50 - r) * 3
-        bb = 30 + (50 - r) * 2
-        circle(d, cx, cy, r, (rr, 0, bb))
-    for i in range(10):
-        a = i * 0.6283
-        px = cx + math.cos(a) * 56
-        py = cy + math.sin(a) * 46
-        circle(d, px, py, 2 if i % 3 == 0 else 1, CAT_SEC if i % 2 else CAT_PRI)
-    paste_cat(img, "CAT_SIT", cx - 32, cy - 32)
+    paste_cat(img, "CAT_SIT", 88, 40)
     return img
 
 
@@ -413,7 +406,7 @@ def screen_nyx_play():
     img, d = cat_screen()
     floor(d, CAT_DIM)
     stars(d)
-    paste_cat(img, "CAT_PLAY1", 88, 36)
+    paste_cat(img, "CAT_PLAY", 88, 36)
     ball(d, 166, 90, 4, sec=CAT_SEC, dim=CAT_DIM, white=WHITE, glow=(26, 11, 46))
     glyphs(d, CAT_SEC, CAT_BG)
     return img

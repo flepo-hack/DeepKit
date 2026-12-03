@@ -13,7 +13,7 @@ list.
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
 | `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - RF, NRF24, LoRa, FM, GPS, RFID and Ethernet menus are removed from the main menu. Everything else is identical. |
 
-Current images: full **4,853,456 B**, lite **4,546,080 B** (lite is 309,264 B
+Current images: full **4,824,160 B**, lite **4,516,816 B** (lite is 307,344 B
 smaller).
 
 `installer.bat` and `flash.sh` ask which image to flash. **Lite is the
@@ -291,22 +291,18 @@ target board.
 **What it does:** a pixel-art cat that lives on the home screen and acts on
 its own.
 
-- **18 frames**, 4-bit colour, **64x64 full-body 2D pixel-art cat**: head,
-  body, legs, paws and tail; purple face, pink ears/eyes, white whiskers,
-  magenta stripes and a pink nose; transparent background. Poses: sit,
-  breathe, blink, walk 1/2, play 1/2/3, chase 1/2, sleep 1/2/3, stretch 1/2,
-  yawn, groom 1/2.
-- **Autonomous:** every 1-4 s it picks walk 26 %, play 20 %, chase 10 %,
-  idle 14 %, groom 12 %, stretch 8 %, yawn 6 %, sleep 4 %. It walks, bats
-  the ball, chases it, grooms, stretches, yawns and sleeps curled.
-- **M5** forces play, **Side** toggles sleep, **hold Side** exits.
-- **Battery:** Nyx runs at 80 MHz, 90 ms frame tick, and skips redraws when
-  nothing changed. The rest of the UI drops to 120 MHz after 5 s idle and
-  enters deep sleep after 30 s idle (both configurable in System -> Power).
-- **Boot:** cat walks in -> glowing ball -> glowing purple breathing cat
-  with orbiting sparks; any key skips; no text.
+- **6 frames**, 4-bit colour, **64x64 side-view 2D pixel-art cat**: head,
+  body, four legs, paws and tail; purple fur, pink eye/ears/nose, white
+  whiskers and magenta stripes; transparent background.
+- **Follows the ball:** the cat walks after the ball, flips to face it, bats
+  it when close and curls up to sleep.
+- **M5** play, **Side** toggles sleep, **hold Side** exits.
+- **Battery:** Nyx runs at 80 MHz and skips redraws when nothing moved. The
+  rest of the UI drops to 120 MHz after 5 s idle and enters deep sleep after
+  30 s idle (both configurable in System -> Power).
+- **Boot:** **DeepKit** title + side-view cat + ball; any key skips.
 - **Theme:** the menu is dark purple with white text and a purple selected
-  row; the Nyx home screen has a starfield and a full-body pixel-art cat.
+  row; the Nyx home screen has a starfield and a side-view pixel-art cat.
 - **Icon buttons:** every submenu row is a rounded button with a category
   glyph (WiFi, Bluetooth, IR/remote, files, scripts, clock, sleep, power,
   gear, arrows, ...); the selected button is purple with white text. The

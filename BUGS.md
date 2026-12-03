@@ -95,14 +95,13 @@ and titles draw white text; the selected row is purple with white text. The
 old navy/cyan and red defaults in `/bruce.conf` migrate on load; custom
 colours are preserved.
 
-### 15. Nyx was a blob, not a full-body cat
-The cat was a 1-bit mask filled with one colour, then briefly a 96x96
-close-up portrait with no body.
-**Fix:** the generator now emits 4-bit palette **64x64 full-body 2D
-pixel-art frames** (18): head, body, legs, paws and tail; purple face, big
-pink ears/eyes, white whiskers, magenta stripes and a pink nose. The decoder
-draws runs of palette colours and skips index 0 (transparent). The home
-screen adds a starfield and a purple glow.
+### 15. Nyx was a blob, not a side-view cat
+The cat was a front-facing blob with no readable body.
+**Fix:** the generator now emits **6 hand-drawn 64x64 side-view pixel-art
+frames** (sit, walk 1/2, sleep, play, blink): head, body, four legs, paws,
+tail, one pink eye, pink nose, white whiskers and magenta stripes. The cat
+walks after the ball and flips to face it. Super tests cover body, legs,
+tail, face, walk phases, blink, play, sleep and palette.
 
 ### 16. Idle sleep only worked on the main menu
 The 30 s deep sleep was guarded by `menuType == MENU_TYPE_MAIN`, and there was
@@ -126,6 +125,12 @@ glyph (`drawMenuGlyph`: WiFi, Bluetooth, IR/remote, files, scripts, clock,
 sleep, power, gear, arrows, ...), a white selected border and a purple fill.
 The preview and 52-screen contact sheet use the same style.
 
+### 19. Deep Sleep screen was blank
+System -> Deep Sleep called `goToDeepSleep()` directly, so the screen went
+off with no info.
+**Fix:** it now shows a Deep Sleep info screen (30 s idle, CPU off, wake on
+M5 or Side) for 2.5 s or until a key, then sleeps.
+
 ## Known limitations (not fixed in this branch)
 
 - **Epson IR is model-dependent.** Both `83 55` and `81 03` are in the menu.
@@ -144,7 +149,7 @@ The preview and 52-screen contact sheet use the same style.
   Ethernet and some Wire Tools need modules that are not on the StickS3.
   The code is there; the hardware is not.
 - **Third-party warnings.** A clean build prints a few hundred warnings and
-  0 errors; the last incremental full build printed 70 and the lite build 64.
+  0 errors; the last incremental full build printed 72 and the lite build 66.
   Most are `-Wodr` on LovyanGFX, `HAS_3_BUTTONS`, `CONFIG_SPIRAM` redefined
   and a few unused variables. They come from Bruce and its libraries; they do
   not stop the build.

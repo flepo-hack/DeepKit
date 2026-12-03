@@ -22,16 +22,13 @@ python3 -m esptool --chip esp32s3 --port /dev/ttyACM0 --baud 921600 \
 
 ## What is inside
 
-- **Nyx** - 18 hand-built **4-bit colour** frames at **64x64**: a full-body
-  2D pixel-art cat (head, body, legs, paws, tail) with a purple face, pink
-  ears/eyes, white whiskers, magenta stripes and a pink nose. Poses: sit,
-  breathe, blink, walk, play, chase, sleep curled, stretch, yawn, groom.
-  The cat **moves on its own**: it walks, bats the ball, chases it, grooms,
-  stretches, yawns and sleeps. It runs at 80 MHz, 90 ms ticks and skips
-  redraws when nothing moves.
-- **Boot** - the cat walks in, a glowing ball rolls in, Nyx bats it, then it
-  settles into a glowing purple, breathing cat with orbiting sparks. Any key
-  skips. No text overlays.
+- **Nyx** - 6 hand-built **4-bit colour** side-view frames at **64x64**: a
+  2D pixel-art cat (head, body, four legs, paws, tail) with a purple face,
+  pink eye/ears/nose, white whiskers and magenta stripes. It **faces the
+  ball and walks after it**, flips left/right, bats it and curls up to sleep.
+  Runs at 80 MHz and skips redraws when nothing moves.
+- **Boot** - **DeepKit** title, a side-view cat and a glowing ball; the cat
+  follows the ball and any key skips.
 - **Web UI** - start it from **System -> Web UI** or **WiFi -> Web UI**.
   AP: `DeepKitNet` / `deepkitnet`, open `http://172.0.0.1` or
   `http://deepkit.local`. Live screen mirror, terminal, file manager,
@@ -65,7 +62,7 @@ Bugs and limits: [`BUGS.md`](BUGS.md).
   RFID and Ethernet menus are removed from the main menu. Everything else is identical.
   Lite is the default because a bare StickS3 has no external modules.
 
-Current: full **4.85 MB**, lite **4.55 MB** (309 KB smaller).
+Current: full **4.82 MB**, lite **4.52 MB** (307 KB smaller).
 
 ## Build from source
 
