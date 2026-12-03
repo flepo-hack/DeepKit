@@ -89,6 +89,7 @@ def draw_head(d, ox=0, oy=0, eye="open", pupil=(0, 0), mouth="closed", tongue=Fa
     poly(d, M(cheek), LITE)
     d.ellipse((16 + ox, 6 + oy, 48 + ox, 34 + oy), outline=OUT, width=1)
     ell(d, (23 + ox, 8 + oy), (41 + ox, 28 + oy), fill=LITE, outline=None)
+    ell(d, (26 + ox, 8 + oy), (38 + ox, 14 + oy), fill=LAV, outline=None)
 
     # Magenta forehead M and cheek stripes.
     line(d, P([(24, 9), (27, 14), (32, 10), (37, 14), (40, 9)]), 1, MAG)
@@ -158,11 +159,13 @@ def draw_body_sit(d, ox=0, oy=0, leg=0, tail=0, paw=False):
     tail_pts = [(44 + tail * 2, 48), (52 + tail * 2, 50), (57 + tail * 2, 44),
                 (56 + tail * 2, 34), (51 + tail * 2, 27)]
     thick(d, P(tail_pts), 4, LITE)
+    line(d, P(tail_pts), 1, LAV)
     ell(d, (49 + ox + tail * 2, 24 + oy), (55 + ox + tail * 2, 30 + oy), fill=MAG)
 
     # Body, belly, chest and haunches.
     ell(d, (20 + ox, 32 + oy), (44 + ox, 54 + oy), fill=PUR)
     ell(d, (24 + ox, 38 + oy), (40 + ox, 54 + oy), fill=LITE, outline=None)
+    ell(d, (26 + ox, 34 + oy), (38 + ox, 42 + oy), fill=LAV, outline=None)
     ell(d, (28 + ox, 32 + oy), (36 + ox, 40 + oy), fill=LPINK, outline=None)
     ell(d, (16 + ox, 44 + oy), (26 + ox, 58 + oy), fill=LITE)
     ell(d, (38 + ox, 44 + oy), (48 + ox, 58 + oy), fill=LITE)
@@ -177,15 +180,23 @@ def draw_body_sit(d, ox=0, oy=0, leg=0, tail=0, paw=False):
     if paw:
         thick(d, P([(24, 48), (20, 42), (16, 38)]), 4, PUR)
         ell(d, (13 + ox, 35 + oy), (19 + ox, 41 + oy), fill=LPINK)
+        line(d, P([(15, 39), (15, 41)]), 1, OUT)
+        line(d, P([(17, 39), (17, 41)]), 1, OUT)
         thick(d, P([(40, 50), (41, 61)]), 4, PUR)
         ell(d, (38 + ox, 59 + oy), (44 + ox, 63 + oy), fill=LPINK)
+        line(d, P([(40, 61), (40, 63)]), 1, OUT)
+        line(d, P([(42, 61), (42, 63)]), 1, OUT)
     else:
         lpts = [(24, 50), (23, 61)] if leg == 0 else [(24, 50), (19, 60)]
         rpts = [(40, 50), (41, 61)] if leg == 0 else [(40, 50), (44, 60)]
         thick(d, P(lpts), 4, PUR)
         ell(d, (20 + ox, 59 + oy), (26 + ox, 63 + oy), fill=LPINK)
+        line(d, P([(22, 61), (22, 63)]), 1, OUT)
+        line(d, P([(24, 61), (24, 63)]), 1, OUT)
         thick(d, P(rpts), 4, PUR)
         ell(d, (38 + ox, 59 + oy), (44 + ox, 63 + oy), fill=LPINK)
+        line(d, P([(40, 61), (40, 63)]), 1, OUT)
+        line(d, P([(42, 61), (42, 63)]), 1, OUT)
 
 
 def draw_paw(d, ox=0, oy=0):

@@ -96,6 +96,124 @@ def stars(d):
         d.rectangle([x * SS, y * SS, (x + 1) * SS - 1, (y + 1) * SS - 1], fill=c)
 
 
+def glyph(d, x, y, label, color, bg):
+    """Small 10x10 menu glyph, matching src/core/display.cpp drawMenuGlyph."""
+    s = SS
+    l = label.lower()
+    w = max(1, s // 2)
+    cx, cy = x + 5, y + 5
+
+    def L(x0, y0, x1, y1):
+        d.line([x0 * s, y0 * s, x1 * s, y1 * s], fill=color, width=w)
+
+    def R(x0, y0, rw, rh, outline=True, fill=None):
+        box = [x0 * s, y0 * s, (x0 + rw) * s, (y0 + rh) * s]
+        d.rectangle(box, outline=color if outline else None, fill=fill, width=w)
+
+    def E(ox, oy, r, outline=True, fill=None):
+        box = [(cx + ox - r) * s, (cy + oy - r) * s, (cx + ox + r) * s, (cy + oy + r) * s]
+        d.ellipse(box, outline=color if outline else None, fill=fill, width=w)
+
+    if "rfid" in l:
+        R(x + 1, y + 2, 8, 6)
+        R(x + 3, y + 4, 3, 2)
+        L(x + 2, y + 8, x + 2, y + 9)
+        L(x + 8, y + 8, x + 8, y + 9)
+    elif "wifi" in l or "web" in l or "network" in l:
+        E(0, 1, 3)
+        E(0, 1, 1)
+        E(0, 1, 1, outline=False, fill=color)
+    elif "bluetooth" in l or l == "ble" or "ble " in l:
+        L(cx, y + 1, cx, y + 9)
+        L(cx, y + 1, cx + 3, y + 4)
+        L(cx + 3, y + 4, cx - 3, y + 7)
+        L(cx, y + 9, cx + 3, y + 6)
+        L(cx + 3, y + 6, cx - 3, y + 3)
+    elif any(k in l for k in ("epson", "remote", "shutdown", "freeze", "mute", "hdmi", "usb", "video")) or l == "ir" or l.startswith("ir "):
+        R(x + 2, y + 1, 6, 9)
+        E(0, -2, 1, outline=False, fill=color)
+        L(x + 8, y + 3, x + 9, y + 2)
+        L(x + 8, y + 5, x + 9, y + 5)
+        L(x + 8, y + 7, x + 9, y + 8)
+    elif "file" in l or "littlefs" in l or "sd" in l:
+        R(x + 1, y + 3, 8, 6)
+        L(x + 1, y + 3, x + 4, y + 3)
+        L(x + 4, y + 3, x + 5, y + 4)
+        L(x + 5, y + 4, x + 9, y + 4)
+    elif "script" in l or "js" in l:
+        L(x + 3, y + 2, x + 1, y + 5)
+        L(x + 1, y + 5, x + 3, y + 8)
+        L(x + 7, y + 2, x + 9, y + 5)
+        L(x + 9, y + 5, x + 7, y + 8)
+        L(x + 5, y + 1, x + 5, y + 9)
+    elif "clock" in l or "time" in l:
+        E(0, 0, 4)
+        L(cx, cy, cx, cy - 2)
+        L(cx, cy, cx + 2, cy + 1)
+    elif "sleep" in l or "idle" in l:
+        E(1, 0, 4, outline=False, fill=color)
+        E(3, -1, 4, outline=False, fill=bg)
+    elif "power" in l:
+        E(0, 0, 4)
+        d.rectangle([(cx - 1) * s, y * s, (cx + 1) * s, (y + 4) * s], fill=bg)
+        L(cx, y + 1, cx, y + 4)
+    elif any(k in l for k in ("system", "config", "setting", "display", "bright", "cpu")):
+        for dx, dy in ((0, -4), (3, -3), (4, 0), (3, 3), (0, 4), (-3, 3), (-4, 0), (-3, -3)):
+            L(cx + dx * 2 // 3, cy + dy * 2 // 3, cx + dx, cy + dy)
+        E(0, 0, 3)
+        E(0, 0, 1, outline=False, fill=color)
+    elif "about" in l or "info" in l:
+        E(0, 0, 4)
+        L(cx, cy - 1, cx, cy + 3)
+        d.rectangle([(cx - 1) * s, (cy - 3) * s, (cx + 1) * s, (cy - 2) * s], fill=color)
+    elif "back" in l or "exit" in l:
+        L(x + 1, cy, x + 9, cy)
+        L(x + 1, cy, x + 4, cy - 3)
+        L(x + 1, cy, x + 4, cy + 3)
+    elif "ethernet" in l:
+        R(x + 2, y + 2, 6, 6)
+        L(x + 3, y + 8, x + 3, y + 9)
+        L(x + 5, y + 8, x + 5, y + 9)
+        L(x + 7, y + 8, x + 7, y + 9)
+    elif "rf" in l or "lora" in l or "nrf" in l or "gps" in l:
+        L(cx, y + 2, cx, y + 9)
+        L(cx, y + 2, cx - 3, y + 5)
+        L(cx, y + 2, cx + 3, y + 5)
+        E(0, 4, 1, outline=False, fill=color)
+    elif "volume" in l or "sound" in l:
+        R(x + 1, y + 3, 2, 4)
+        d.polygon([(x + 3) * s, (y + 2) * s, (x + 3) * s, (y + 8) * s, (x + 7) * s, (y + 5) * s], fill=color)
+        L(x + 8, y + 3, x + 8, y + 7)
+    elif "up" in l:
+        L(cx, y + 1, cx, y + 9)
+        L(cx, y + 1, cx - 3, y + 4)
+        L(cx, y + 1, cx + 3, y + 4)
+    elif "down" in l:
+        L(cx, y + 1, cx, y + 9)
+        L(cx, y + 9, cx - 3, y + 6)
+        L(cx, y + 9, cx + 3, y + 6)
+    elif "left" in l:
+        L(x + 1, cy, x + 9, cy)
+        L(x + 1, cy, x + 4, cy - 3)
+        L(x + 1, cy, x + 4, cy + 3)
+    elif "right" in l:
+        L(x + 1, cy, x + 9, cy)
+        L(x + 9, cy, x + 6, cy - 3)
+        L(x + 9, cy, x + 6, cy + 3)
+    elif "enter" in l or "ok" in l:
+        L(x + 1, y + 5, x + 4, y + 8)
+        L(x + 4, y + 8, x + 9, y + 2)
+    elif "menu" in l:
+        L(x + 1, y + 3, x + 9, y + 3)
+        L(x + 1, y + 5, x + 9, y + 5)
+        L(x + 1, y + 7, x + 9, y + 7)
+    else:
+        E(0, 1, 2, outline=False, fill=color)
+        E(-3, -2, 1, outline=False, fill=color)
+        E(0, -3, 1, outline=False, fill=color)
+        E(3, -2, 1, outline=False, fill=color)
+
+
 def circle(d, x, y, r, color):
     d.ellipse([(x - r) * SS, (y - r) * SS, (x + r) * SS, (y + r) * SS], fill=color)
 
@@ -321,10 +439,11 @@ def screen_system():
     sel = 2
     for i, (icon, label) in enumerate(rows):
         if i == sel:
-            d.rectangle([6 * SS, (y - 1) * SS, (W - 6) * SS, (y + 11) * SS], fill=PRI)
-        if icon:
-            draw_icon(d, icon, 16, y + 5, 5, SEC)
-        text(d, (27 if icon else 12, y), label, SEC, 8, i == sel)
+            d.rounded_rectangle([5 * SS, (y - 1) * SS, (W - 5) * SS, (y + 11) * SS], radius=3 * SS, fill=PRI)
+        d.rounded_rectangle([5 * SS, (y - 1) * SS, (W - 5) * SS, (y + 11) * SS], radius=3 * SS,
+                            outline=SEC if i == sel else DIM, width=max(1, SS // 2))
+        glyph(d, 8, y + 1, label, SEC if i == sel else PRI, PRI if i == sel else BG)
+        text(d, (22, y), label, SEC, 8, i == sel)
         y += 13
     return img
 
@@ -350,9 +469,11 @@ def screen_epson():
     for r in rows:
         selected = (r == "Power Off (83 55)")
         if selected:
-            d.rounded_rectangle([(5 * SS, (y - 2) * SS), ((W - 5) * SS, (y + 9) * SS)],
-                                radius=3 * SS, fill=PRI)
-        text_center(d, y + 3, r, SEC, 6, selected)
+            d.rounded_rectangle([5 * SS, (y - 2) * SS, (W - 5) * SS, (y + 9) * SS], radius=3 * SS, fill=PRI)
+        d.rounded_rectangle([5 * SS, (y - 2) * SS, (W - 5) * SS, (y + 9) * SS], radius=3 * SS,
+                            outline=SEC if selected else DIM, width=max(1, SS // 2))
+        glyph(d, 7, y, r, SEC if selected else PRI, PRI if selected else BG)
+        text(d, (20, y + 1), r[:31], SEC, 6, selected)
         y += 13
     return img
 

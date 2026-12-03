@@ -69,11 +69,18 @@ def menu_screen(title, labels, page=0):
         sel = (i == 0 and page == 0)
         if sel:
             d.rounded_rectangle(
-                [(5 * dp.SS, (y - 1) * dp.SS), ((dp.W - 5) * dp.SS, (y + 10) * dp.SS)],
+                [5 * dp.SS, (y - 1) * dp.SS, (dp.W - 5) * dp.SS, (y + 10) * dp.SS],
                 radius=3 * dp.SS,
                 fill=dp.PRI,
             )
-        dp.text(d, (9, y), label[:34], dp.SEC, 6.3, sel)
+        d.rounded_rectangle(
+            [5 * dp.SS, (y - 1) * dp.SS, (dp.W - 5) * dp.SS, (y + 10) * dp.SS],
+            radius=3 * dp.SS,
+            outline=dp.SEC if sel else dp.DIM,
+            width=max(1, dp.SS // 2),
+        )
+        dp.glyph(d, 7, y, label, dp.SEC if sel else dp.PRI, dp.PRI if sel else dp.BG)
+        dp.text(d, (20, y), label[:30], dp.SEC, 6.3, sel)
         y += 12
     total = (len(labels) + per - 1) // per
     if total > 1:

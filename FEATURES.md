@@ -13,7 +13,7 @@ list.
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
 | `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - RF, NRF24, LoRa, FM, GPS, RFID and Ethernet menus are removed from the main menu. Everything else is identical. |
 
-Current images: full **4,849,024 B**, lite **4,539,760 B** (lite is 309,264 B
+Current images: full **4,853,456 B**, lite **4,546,080 B** (lite is 309,264 B
 smaller).
 
 `installer.bat` and `flash.sh` ask which image to flash. **Lite is the
@@ -307,6 +307,10 @@ its own.
   with orbiting sparks; any key skips; no text.
 - **Theme:** the menu is dark purple with white text and a purple selected
   row; the Nyx home screen has a starfield and a full-body pixel-art cat.
+- **Icon buttons:** every submenu row is a rounded button with a category
+  glyph (WiFi, Bluetooth, IR/remote, files, scripts, clock, sleep, power,
+  gear, arrows, ...); the selected button is purple with white text. The
+  screenshots show the same style.
 
 ### System - built in
 

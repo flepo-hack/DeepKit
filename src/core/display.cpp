@@ -946,6 +946,122 @@ void progressHandler(int progress, size_t total, const String &message) {
     tft.fillRect(2 * BORDER_PAD_X, barY, barWidth, barHeight, bruceConfig.priColor);
 }
 
+static void drawMenuGlyph(int x, int y, const String &label, uint16_t color, uint16_t bg) {
+    String l = label;
+    l.toLowerCase();
+    int cx = x + 5, cy = y + 5;
+    auto gLine = [&](int x0, int y0, int x1, int y1) { tft.drawLine(x0, y0, x1, y1, color); };
+    auto gHLine = [&](int x0, int y0, int w) { tft.drawFastHLine(x0, y0, w, color); };
+    auto gVLine = [&](int x0, int y0, int h) { tft.drawFastVLine(x0, y0, h, color); };
+    auto gCircle = [&](int ox, int oy, int r) { tft.drawCircle(cx + ox, cy + oy, r, color); };
+    auto gFill = [&](int ox, int oy, int r) { tft.fillCircle(cx + ox, cy + oy, r, color); };
+
+    if (l.indexOf("rfid") >= 0) {
+        tft.drawRoundRect(x + 1, y + 2, 8, 6, 1, color);
+        tft.drawRect(x + 3, y + 4, 3, 2, color);
+        gLine(x + 2, y + 8, x + 2, y + 9);
+        gLine(x + 8, y + 8, x + 8, y + 9);
+    } else if (l.indexOf("wifi") >= 0 || l.indexOf("web") >= 0 || l.indexOf("network") >= 0) {
+        gCircle(0, 1, 3);
+        gCircle(0, 1, 1);
+        gFill(0, 1, 1);
+    } else if (l.indexOf("bluetooth") >= 0 || l == "ble" || l.indexOf("ble ") >= 0) {
+        gVLine(cx, y + 1, 9);
+        gLine(cx, y + 1, cx + 3, y + 4);
+        gLine(cx + 3, y + 4, cx - 3, y + 7);
+        gLine(cx, y + 9, cx + 3, y + 6);
+        gLine(cx + 3, y + 6, cx - 3, y + 3);
+    } else if (l.indexOf("epson") >= 0 || l.indexOf("remote") >= 0 || l == "ir" || l.startsWith("ir ") ||
+               l.indexOf("shutdown") >= 0 || l.indexOf("freeze") >= 0 || l.indexOf("mute") >= 0 ||
+               l.indexOf("hdmi") >= 0 || l.indexOf("usb") >= 0 || l.indexOf("video") >= 0) {
+        tft.drawRoundRect(x + 2, y + 1, 6, 9, 1, color);
+        gFill(0, -2, 1);
+        gLine(x + 8, y + 3, x + 9, y + 2);
+        gLine(x + 8, y + 5, x + 9, y + 5);
+        gLine(x + 8, y + 7, x + 9, y + 8);
+    } else if (l.indexOf("file") >= 0 || l.indexOf("littlefs") >= 0 || l.indexOf("sd") >= 0) {
+        tft.drawRect(x + 1, y + 3, 8, 6, color);
+        gLine(x + 1, y + 3, x + 4, y + 3);
+        gLine(x + 4, y + 3, x + 5, y + 4);
+        gLine(x + 5, y + 4, x + 9, y + 4);
+    } else if (l.indexOf("script") >= 0 || l.indexOf("js") >= 0) {
+        gLine(x + 3, y + 2, x + 1, y + 5);
+        gLine(x + 1, y + 5, x + 3, y + 8);
+        gLine(x + 7, y + 2, x + 9, y + 5);
+        gLine(x + 9, y + 5, x + 7, y + 8);
+        gLine(x + 5, y + 1, x + 5, y + 9);
+    } else if (l.indexOf("clock") >= 0 || l.indexOf("time") >= 0) {
+        gCircle(0, 0, 4);
+        gLine(cx, cy, cx, cy - 2);
+        gLine(cx, cy, cx + 2, cy + 1);
+    } else if (l.indexOf("sleep") >= 0 || l.indexOf("idle") >= 0) {
+        gFill(1, 0, 4);
+        gCircle(1, 0, 4);
+        tft.fillCircle(cx + 3, cy - 1, 4, bg);
+    } else if (l.indexOf("power") >= 0) {
+        gCircle(0, 0, 4);
+        tft.fillRect(cx - 1, y + 1, 3, 4, bg);
+        gVLine(cx, y + 1, 4);
+    } else if (l.indexOf("system") >= 0 || l.indexOf("config") >= 0 || l.indexOf("setting") >= 0 ||
+               l.indexOf("display") >= 0 || l.indexOf("bright") >= 0 || l.indexOf("cpu") >= 0) {
+        static const int dx[8] = {0, 3, 4, 3, 0, -3, -4, -3};
+        static const int dy[8] = {-4, -3, 0, 3, 4, 3, 0, -3};
+        for (int i = 0; i < 8; i++) gLine(cx + dx[i] * 2 / 3, cy + dy[i] * 2 / 3, cx + dx[i], cy + dy[i]);
+        gCircle(0, 0, 3);
+        gFill(0, 0, 1);
+    } else if (l.indexOf("about") >= 0 || l.indexOf("info") >= 0) {
+        gCircle(0, 0, 4);
+        gVLine(cx, cy - 1, 4);
+        tft.drawPixel(cx, cy - 3, color);
+    } else if (l.indexOf("back") >= 0 || l.indexOf("exit") >= 0) {
+        gHLine(x + 1, cy, 8);
+        gLine(x + 1, cy, x + 4, cy - 3);
+        gLine(x + 1, cy, x + 4, cy + 3);
+    } else if (l.indexOf("ethernet") >= 0) {
+        tft.drawRect(x + 2, y + 2, 6, 6, color);
+        gVLine(x + 3, y + 8, 2);
+        gVLine(x + 5, y + 8, 2);
+        gVLine(x + 7, y + 8, 2);
+    } else if (l.indexOf("rf") >= 0 || l.indexOf("lora") >= 0 || l.indexOf("nrf") >= 0 || l.indexOf("gps") >= 0) {
+        gVLine(cx, y + 2, 7);
+        gLine(cx, y + 2, cx - 3, y + 5);
+        gLine(cx, y + 2, cx + 3, y + 5);
+        gFill(0, 4, 1);
+    } else if (l.indexOf("volume") >= 0 || l.indexOf("sound") >= 0) {
+        tft.fillRect(x + 1, y + 3, 2, 4, color);
+        tft.fillTriangle(x + 3, y + 2, x + 3, y + 8, x + 7, y + 5, color);
+        gLine(x + 8, y + 3, x + 8, y + 7);
+    } else if (l.indexOf("up") >= 0) {
+        gVLine(cx, y + 1, 8);
+        gLine(cx, y + 1, cx - 3, y + 4);
+        gLine(cx, y + 1, cx + 3, y + 4);
+    } else if (l.indexOf("down") >= 0) {
+        gVLine(cx, y + 1, 8);
+        gLine(cx, y + 9, cx - 3, y + 6);
+        gLine(cx, y + 9, cx + 3, y + 6);
+    } else if (l.indexOf("left") >= 0) {
+        gHLine(x + 1, cy, 8);
+        gLine(x + 1, cy, x + 4, cy - 3);
+        gLine(x + 1, cy, x + 4, cy + 3);
+    } else if (l.indexOf("right") >= 0) {
+        gHLine(x + 1, cy, 8);
+        gLine(x + 9, cy, x + 6, cy - 3);
+        gLine(x + 9, cy, x + 6, cy + 3);
+    } else if (l.indexOf("enter") >= 0 || l.indexOf("ok") >= 0) {
+        gLine(x + 1, y + 5, x + 4, y + 8);
+        gLine(x + 4, y + 8, x + 9, y + 2);
+    } else if (l.indexOf("menu") >= 0) {
+        gHLine(x + 1, y + 3, 8);
+        gHLine(x + 1, y + 5, 8);
+        gHLine(x + 1, y + 7, 8);
+    } else {
+        gFill(0, 1, 2);
+        gFill(-3, -2, 1);
+        gFill(0, -3, 1);
+        gFill(3, -2, 1);
+    }
+}
+
 /***************************************************************************************
 ** Function name: drawOptions
 ** Description:   Função para desenhar e mostrar as opçoes de contexto
@@ -1095,36 +1211,42 @@ Opt_Coord drawOptions(
             if (i == last_index) {
                 tft.fillRoundRect(boxX + 2, cursorY + 2, boxW - 4, FM * LH + 2, 3, bruceConfig.bgColor);
             }
+            uint16_t highlightColor = options[i].hasColor ? options[i].color : bruceConfig.priColor;
             if (i == index) {
-                uint16_t highlightColor = options[i].hasColor ? options[i].color : bruceConfig.priColor;
                 tft.fillRoundRect(boxX + 2, cursorY + 2, boxW - 4, FM * LH + 2, 3, highlightColor);
             }
+            uint16_t borderColor = (i == index) ? bruceConfig.secColor : getColorVariation(bruceConfig.priColor);
+            tft.drawRoundRect(boxX + 2, cursorY + 2, boxW - 4, FM * LH + 2, 3, borderColor);
 
-            if (options[i].selected) tft.setTextColor(selcolor, bgcolor); // if selected, change Text color
+            uint16_t glyphColor = (i == index) ? bruceConfig.secColor
+                                  : (options[i].hasColor ? options[i].color : bruceConfig.priColor);
+            if (!options[i].enabled) glyphColor = TFT_DARKGREY;
+            drawMenuGlyph(
+                boxX + 4,
+                cursorY + 2 + (FM * LH + 2 - 10) / 2,
+                options[i].label,
+                glyphColor,
+                i == index ? highlightColor : bgcolor
+            );
+
+            if (i == index) {
+                coord.x = boxX + BORDER_OFFSET_FROM_SCREEN_EDGE + 14;
+                coord.y = cursorY + 4;
+                coord.size = (boxW - 24) / (LW * FM) - 1;
+                coord.fgcolor = options[i].hasColor ? options[i].color : textColor;
+                coord.bgcolor = bgcolor;
+            }
+
+            if (i == index) tft.setTextColor(bruceConfig.secColor, highlightColor);
+            else if (options[i].selected) tft.setTextColor(selcolor, bgcolor);
             else if (options[i].hasColor) tft.setTextColor(options[i].color, bgcolor);
             else tft.setTextColor(textColor, bgcolor);
             if (!options[i].enabled) tft.setTextColor(TFT_DARKGREY, bgcolor);
 
-            String text = "";
-            if (i == index) {
-                text += ">";
-                coord.x = boxX + BORDER_OFFSET_FROM_SCREEN_EDGE + FM * LW;
-                coord.y = tft.getCursorY() + 4;
-                coord.size = (boxW - 10) / (LW * FM) - 1;
-                coord.fgcolor = options[i].hasColor ? options[i].color : textColor;
-                coord.bgcolor = bgcolor;
-            } else text += " ";
-            text += String(options[i].label) + "                                                      ";
-            tft.setCursor(boxX + BORDER_OFFSET_FROM_SCREEN_EDGE, tft.getCursorY() + 4);
-
-            // Draw text with appropriate colors for selection
-            if (i == index) {
-                uint16_t highlightColor = options[i].hasColor ? options[i].color : bruceConfig.priColor;
-                tft.setTextColor(bruceConfig.secColor, highlightColor);
-            }
-            tft.println(text.substring(0, (boxW - 10) / (LW * FM) - 1));
-
-            // Reset text color for next item
+            int maxChars = (boxW - 24) / (LW * FM) - 1;
+            if (maxChars < 1) maxChars = 1;
+            tft.setCursor(boxX + BORDER_OFFSET_FROM_SCREEN_EDGE + 14, cursorY + 4);
+            tft.println(String(options[i].label).substring(0, maxChars));
             tft.setTextColor(textColor, bgcolor);
 
             cont++;

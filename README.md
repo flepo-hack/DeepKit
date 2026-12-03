@@ -48,8 +48,10 @@ python3 -m esptool --chip esp32s3 --port /dev/ttyACM0 --baud 921600 \
   CPU**. Charging keeps it awake.
 - **Purple/white UI** - dark purple menu, white text, purple selected row,
   DEEPKIT status bar, System quick row (Clock, Brightness, Web UI, Deep Sleep,
-  Flip Screen). The Nyx home screen has a starfield and a full-body
-  pixel-art cat.
+  Flip Screen). Every submenu row is a rounded button with a category icon
+  (WiFi, Bluetooth, IR, files, scripts, clock, sleep, power, gear, arrows...);
+  the selected button is purple with white text. The Nyx home screen has a
+  starfield and a full-body pixel-art cat.
 
 Full list: [`FEATURES.md`](FEATURES.md).
 Bugs and limits: [`BUGS.md`](BUGS.md).
@@ -63,7 +65,7 @@ Bugs and limits: [`BUGS.md`](BUGS.md).
   RFID and Ethernet menus are removed from the main menu. Everything else is identical.
   Lite is the default because a bare StickS3 has no external modules.
 
-Current: full **4.85 MB**, lite **4.54 MB** (309 KB smaller).
+Current: full **4.85 MB**, lite **4.55 MB** (309 KB smaller).
 
 ## Build from source
 

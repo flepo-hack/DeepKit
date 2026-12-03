@@ -119,6 +119,13 @@ Only one address was offered and `70 8F` was labelled HDMI.
 `81 03`; a `Shutdown (all codes)` blast sends Power Off + Power toggle on both
 addresses. `70 8F` is now Video and HDMI 1 is `73 8C`.
 
+### 18. Submenus were plain text
+The submenu list drew only text rows, with no icons or button shape.
+**Fix:** `drawOptions()` now draws a rounded button per row with a category
+glyph (`drawMenuGlyph`: WiFi, Bluetooth, IR/remote, files, scripts, clock,
+sleep, power, gear, arrows, ...), a white selected border and a purple fill.
+The preview and 52-screen contact sheet use the same style.
+
 ## Known limitations (not fixed in this branch)
 
 - **Epson IR is model-dependent.** Both `83 55` and `81 03` are in the menu.
@@ -137,7 +144,7 @@ addresses. `70 8F` is now Video and HDMI 1 is `73 8C`.
   Ethernet and some Wire Tools need modules that are not on the StickS3.
   The code is there; the hardware is not.
 - **Third-party warnings.** A clean build prints a few hundred warnings and
-  0 errors; the last incremental full build printed 69 and the lite build 64.
+  0 errors; the last incremental full build printed 70 and the lite build 64.
   Most are `-Wodr` on LovyanGFX, `HAS_3_BUTTONS`, `CONFIG_SPIRAM` redefined
   and a few unused variables. They come from Bruce and its libraries; they do
   not stop the build.
