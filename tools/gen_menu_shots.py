@@ -104,13 +104,9 @@ def main():
             index.append((name, title, labels[p * 9:(p + 1) * 9]))
 
     specials = [
-        ("menu_boot_walk", "Boot: walk in", dp.screen_boot_walk()),
-        ("menu_boot_play", "Boot: bat the ball", dp.screen_boot_play()),
-        ("menu_boot_logo", "Boot: glowing logo", dp.screen_boot_logo()),
-        ("menu_home_grid", "Home grid", dp.screen_home_grid()),
-        ("menu_nyx_idle", "Nyx: idle", dp.screen_nyx_idle()),
-        ("menu_nyx_play", "Nyx: play", dp.screen_nyx_play()),
-        ("menu_nyx_sleep", "Nyx: sleep", dp.screen_nyx_sleep()),
+        ("menu_boot_logo", "Boot logo", dp.screen_boot_logo()),
+        ("menu_home", "Home: clock + snow", dp.screen_home()),
+        ("menu_home_grid", "Categories", dp.screen_home_grid()),
         ("menu_epson", "Epson Projector (styled)", dp.screen_epson()),
         ("menu_webui", "Web UI info", dp.screen_webui()),
         ("menu_system", "System (styled)", dp.screen_system()),

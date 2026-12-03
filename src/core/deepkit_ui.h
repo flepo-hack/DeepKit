@@ -13,6 +13,9 @@ void deepkitBootScreen();
 // M5 = play, Side = sleep, hold Side = back. Button glyphs, no text.
 void deepkitCatMenu();
 
+// Home screen: clock + falling snowflakes; any key opens the menu.
+void deepkitHomeScreen();
+
 // Info screen shown before a manual deep sleep, then sleeps.
 void deepSleepInfo();
 

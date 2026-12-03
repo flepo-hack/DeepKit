@@ -465,6 +465,7 @@ void setup() {
     bruceConfig.openThemeFile(bruceConfig.themeFS(), bruceConfig.themePath, false);
     if (!bruceConfig.instantBoot) {
         boot_screen_anim();
+        deepkitHomeScreen();
         startup_sound();
     }
     if (bruceConfig.wifiAtStartup) {

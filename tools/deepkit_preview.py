@@ -74,7 +74,7 @@ def text_center(d, y, s, color, size=9, bold=False):
 
 
 def paste_cat(img, frame, x, y, color=None):
-    w, h = catgen.W, catgen.H
+    w, h = catgen.OUT_W, catgen.OUT_H
     src = catgen.FRAMES[frame].resize((w, h), Image.NEAREST)
     rgb = src.convert("RGB").resize((w * SS, h * SS), Image.NEAREST)
     px = src.load()
@@ -358,21 +358,35 @@ def screen_boot_play():
 
 def screen_boot_logo():
     img, d = cat_screen()
-    text_center(d, 8, "DeepKit", SEC, 14, True)
     stars(d)
-    paste_cat(img, "CAT_SIT", 88, 40)
+    text_center(d, 8, "DeepKit", PRI, 14, True)
+    paste_cat(img, "CAT_SIT", 72, 24)
+    text_center(d, 122, "BOOTING...", SEC, 6)
+    return img
+
+
+def screen_home():
+    img = Image.new("RGB", (W * SS, H * SS), (0, 0, 0))
+    d = ImageDraw.Draw(img)
+    text_center(d, 8, "12:34", SEC, 22, True)
+    text_center(d, 42, "DeepKit", PRI, 8)
+    for i in range(44):
+        x = (i * 53 + 17) % W
+        y = (i * 31 + 9) % H
+        c = SEC if i % 3 else PRI
+        d.rectangle([x * SS, y * SS, (x + 1) * SS - 1, (y + 1) * SS - 1], fill=c)
     return img
 
 
 def screen_home_grid():
     img, d = new_screen()
     status_bar(d, "DeepKit")
-    items = [("wifi", "WiFi"), ("bt", "Bluetooth"), ("rf", "RF"), ("nrf", "NRF24"),
-             ("ir", "IR"), ("rfid", "RFID"), ("files", "Files"), ("nyx", "Nyx"), ("system", "System")]
-    cols, rows = 3, 3
+    items = [("bt", "Bluetooth"), ("ir", "IR/remote"), ("files", "Files"),
+             ("script", "Scripts"), ("system", "Settings")]
+    cols, rows = 2, 3
     x0, y0, bottom = 8, 14, 14
     cw, ch = (W - 2 * x0) / cols, (H - y0 - bottom) / rows
-    sel = 4
+    sel = 0
     for idx, (icon, label) in enumerate(items):
         c = idx % cols
         r = idx // cols
@@ -494,13 +508,9 @@ def main():
     outdir = os.path.join(ROOT, "screenshots")
     os.makedirs(outdir, exist_ok=True)
     screens = [
-        ("deepkit_boot_walk", screen_boot_walk()),
-        ("deepkit_boot_play", screen_boot_play()),
         ("deepkit_boot_logo", screen_boot_logo()),
+        ("deepkit_home", screen_home()),
         ("deepkit_home_grid", screen_home_grid()),
-        ("deepkit_nyx_idle", screen_nyx_idle()),
-        ("deepkit_nyx_play", screen_nyx_play()),
-        ("deepkit_nyx_sleep", screen_nyx_sleep()),
         ("deepkit_epson", screen_epson()),
         ("deepkit_webui", screen_webui()),
         ("deepkit_system", screen_system()),

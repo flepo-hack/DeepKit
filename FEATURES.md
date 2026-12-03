@@ -13,7 +13,7 @@ list.
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
 | `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - RF, NRF24, LoRa, FM, GPS, RFID and Ethernet menus are removed from the main menu. Everything else is identical. |
 
-Current images: full **4,824,160 B**, lite **4,516,816 B** (lite is 307,344 B
+Current images: full **4,819,888 B**, lite **4,512,832 B** (lite is 307,056 B
 smaller).
 
 `installer.bat` and `flash.sh` ask which image to flash. **Lite is the
@@ -286,23 +286,20 @@ Multimeter.
 **Notes:** works with the Grove/pin header; some tools need probes or a
 target board.
 
-### Nyx - built in
+### Boot logo, home and categories - built in
 
-**What it does:** a pixel-art cat that lives on the home screen and acts on
-its own.
+**What it does:** a boot logo, a clock/snow home screen and the category menu.
 
-- **6 frames**, 4-bit colour, **64x64 side-view 2D pixel-art cat**: head,
-  body, four legs, paws and tail; purple fur, pink eye/ears/nose, white
-  whiskers and magenta stripes; transparent background.
-- **Follows the ball:** the cat walks after the ball, flips to face it, bats
-  it when close and curls up to sleep.
-- **M5** play, **Side** toggles sleep, **hold Side** exits.
-- **Battery:** Nyx runs at 80 MHz and skips redraws when nothing moved. The
-  rest of the UI drops to 120 MHz after 5 s idle and enters deep sleep after
-  30 s idle (both configurable in System -> Power).
-- **Boot:** **DeepKit** title + side-view cat + ball; any key skips.
-- **Theme:** the menu is dark purple with white text and a purple selected
-  row; the Nyx home screen has a starfield and a side-view pixel-art cat.
+- **Boot logo:** a 96x96 front pixel cat head with **DeepKit** above and
+  **BOOTING...** below, on a purple starfield. Any key skips it.
+- **Home:** black screen with a big clock and falling snowflakes; any key
+  opens the category menu.
+- **Categories:** page 1 is Bluetooth, IR/remote, Files and Scripts; the
+  Settings page has the Gear icon (Clock, Display & UI, Power, About). The
+  pages move sideways with Side/M5, like Bruce.
+- **Battery:** home runs at 80 MHz; the rest of the UI drops to 120 MHz after
+  5 s idle and enters deep sleep after 30 s idle.
+- **Theme:** dark purple menu, white text, purple selected row.
 - **Icon buttons:** every submenu row is a rounded button with a category
   glyph (WiFi, Bluetooth, IR/remote, files, scripts, clock, sleep, power,
   gear, arrows, ...); the selected button is purple with white text. The

@@ -359,19 +359,11 @@ menu_epson_projector_p6 - Epson Projector
   - Full remote (83 55)
   - Full remote (81 03)
 
-menu_boot_walk - Boot: walk in
+menu_boot_logo - Boot logo
 
-menu_boot_play - Boot: bat the ball
+menu_home - Home: clock + snow
 
-menu_boot_logo - Boot: glowing logo
-
-menu_home_grid - Home grid
-
-menu_nyx_idle - Nyx: idle
-
-menu_nyx_play - Nyx: play
-
-menu_nyx_sleep - Nyx: sleep
+menu_home_grid - Categories
 
 menu_epson - Epson Projector (styled)
 

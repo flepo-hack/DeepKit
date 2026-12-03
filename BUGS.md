@@ -95,13 +95,12 @@ and titles draw white text; the selected row is purple with white text. The
 old navy/cyan and red defaults in `/bruce.conf` migrate on load; custom
 colours are preserved.
 
-### 15. Nyx was a blob, not a side-view cat
-The cat was a front-facing blob with no readable body.
-**Fix:** the generator now emits **6 hand-drawn 64x64 side-view pixel-art
-frames** (sit, walk 1/2, sleep, play, blink): head, body, four legs, paws,
-tail, one pink eye, pink nose, white whiskers and magenta stripes. The cat
-walks after the ball and flips to face it. Super tests cover body, legs,
-tail, face, walk phases, blink, play, sleep and palette.
+### 15. Nyx was a blob, not a boot logo
+The cat was a front blob with no readable face.
+**Fix:** the boot logo now uses the 96x96 front pixel cat head (purple/pink
+fur, pink eyes/ears, white whiskers, magenta stripes) with **DeepKit** above
+and **BOOTING...** below on a purple starfield. It is the only cat image;
+the Nyx menu and the other cat frames are gone.
 
 ### 16. Idle sleep only worked on the main menu
 The 30 s deep sleep was guarded by `menuType == MENU_TYPE_MAIN`, and there was
@@ -131,6 +130,12 @@ off with no info.
 **Fix:** it now shows a Deep Sleep info screen (30 s idle, CPU off, wake on
 M5 or Side) for 2.5 s or until a key, then sleeps.
 
+### 20. Main menu was a flat list of modules
+The main menu showed every module and had no clock or snow home screen.
+**Fix:** the home screen is a black clock with falling snowflakes. The
+category menu is Bluetooth, IR/remote, Files, Scripts and Settings (Gear:
+Clock, Display & UI, Power, About), with sideways pages like Bruce.
+
 ## Known limitations (not fixed in this branch)
 
 - **Epson IR is model-dependent.** Both `83 55` and `81 03` are in the menu.
@@ -149,7 +154,7 @@ M5 or Side) for 2.5 s or until a key, then sleeps.
   Ethernet and some Wire Tools need modules that are not on the StickS3.
   The code is there; the hardware is not.
 - **Third-party warnings.** A clean build prints a few hundred warnings and
-  0 errors; the last incremental full build printed 72 and the lite build 66.
+  0 errors; the last incremental full build printed 73 and the lite build 67.
   Most are `-Wodr` on LovyanGFX, `HAS_3_BUTTONS`, `CONFIG_SPIRAM` redefined
   and a few unused variables. They come from Bruce and its libraries; they do
   not stop the build.

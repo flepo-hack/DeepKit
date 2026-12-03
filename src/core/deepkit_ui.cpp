@@ -89,100 +89,57 @@ void glyphs() {
 
 void deepkitBootScreen() {
     palette();
-    unsigned long t0 = millis();
-    int ballX = 180, dir = -1, catX = 88, lastCat = -99, lastBall = -99, lastFrame = -1;
-    bool flip = false;
-
     tft.fillScreen(bgC);
-    tft.setTextColor(secC, bgC);
-    tft.setTextSize(3);
-    tft.drawCentreString("DeepKit", 120, 10, 3);
-    tft.setTextSize(1);
+    stars();
     tft.setTextColor(priC, bgC);
-    tft.drawCentreString("M5StickS3 firmware", 120, 40, 1);
-
-    while (millis() - t0 < 4200) {
+    tft.setTextSize(2);
+    tft.drawCentreString("DeepKit", tftWidth / 2, 8, 2);
+    cat((tftWidth - DEEPKIT_CAT_W) / 2, 24, CAT_SIT);
+    tft.setTextSize(1);
+    tft.setTextColor(secC, bgC);
+    tft.drawCentreString("BOOTING...", tftWidth / 2, 122, 1);
+    unsigned long t0 = millis();
+    while (millis() - t0 < 3000) {
         if (check(AnyKeyPress)) break;
-        ballX += dir * 2;
-        if (ballX < 70) { ballX = 70; dir = 1; }
-        if (ballX > 200) { ballX = 200; dir = -1; }
-        if (catX + 32 < ballX) catX += 2;
-        else if (catX + 32 > ballX) catX -= 2;
-        flip = (ballX < catX + 32);
-        int frame = (millis() / 140) & 1;
-        const unsigned char *bmp = (abs(ballX - (catX + 32)) < 12) ? CAT_PLAY
-                                  : (frame ? CAT_WALK1 : CAT_WALK2);
-        if (catX != lastCat || ballX != lastBall || frame != lastFrame) {
-            tft.fillRect(0, 56, tftWidth, 79, bgC);
-            tft.drawFastHLine(0, 126, tftWidth, dimC);
-            cat(catX, 58, bmp, flip);
-            ball(ballX, 118, 4);
-            lastCat = catX; lastBall = ballX; lastFrame = frame;
-        }
-        delay(40);
+        delay(30);
     }
 }
 
-void deepkitCatMenu() {
+void deepkitHomeScreen() {
     palette();
     setCpuFrequencyMhz(80);
-    int ballX = 180, dir = -1, catX = 88, lastCat = -99, lastBall = -99, lastFrame = -1;
-    bool flip = false, sleeping = false;
-    unsigned long lastInput = millis();
-
-    tft.fillScreen(bgC);
-    stars();
-    floorLine();
-    glyphs();
-
-    while (true) {
-        if (check(EscPress)) break;
-        unsigned long now = millis();
-        if (check(SelPress)) {
-            sleeping = false;
-            lastInput = now;
-            for (int i = 0; i < 10; i++) {
-                tft.fillRect(catX - 2, 34, DEEPKIT_CAT_W + 4, DEEPKIT_CAT_H + 4, bgC);
-                stars();
-                floorLine();
-                cat(catX, 36, CAT_PLAY, flip);
-                ball(ballX, 92, 4);
-                delay(60);
-                if (check(EscPress)) break;
-            }
+    const int N = 44;
+    static int sx[N], sy[N], ss[N];
+    for (int i = 0; i < N; i++) {
+        sx[i] = random(tftWidth);
+        sy[i] = random(tftHeight);
+        ss[i] = 1 + random(2);
+    }
+    tft.fillScreen(TFT_BLACK);
+    while (!check(AnyKeyPress)) {
+        tft.fillRect(0, 0, tftWidth, 56, TFT_BLACK);
+        tft.setTextColor(secC, TFT_BLACK);
+        tft.setTextSize(3);
+        tft.drawCentreString(timeStr, tftWidth / 2, 8, 3);
+        tft.setTextSize(1);
+        tft.setTextColor(priC, TFT_BLACK);
+        tft.drawCentreString("DeepKit", tftWidth / 2, 42, 1);
+        for (int i = 0; i < N; i++) {
+            tft.fillRect(sx[i], sy[i], ss[i], ss[i], TFT_BLACK);
+            sy[i] += ss[i];
+            sx[i] += (int)random(3) - 1;
+            if (sy[i] >= tftHeight) { sy[i] = 0; sx[i] = random(tftWidth); }
+            if (sx[i] < 0) sx[i] = tftWidth - 1;
+            if (sx[i] >= tftWidth) sx[i] = 0;
+            tft.fillRect(sx[i], sy[i], ss[i], ss[i], (i % 4 == 0) ? priC : secC);
         }
-        if (check(PrevPress)) {
-            sleeping = !sleeping;
-            lastInput = now;
-        }
-        if (now - lastInput > 5000 && getCpuFrequencyMhz() > 80) setCpuFrequencyMhz(80);
-
-        ballX += dir * 2;
-        if (ballX < 40) { ballX = 40; dir = 1; }
-        if (ballX > 210) { ballX = 210; dir = -1; }
-        if (!sleeping) {
-            if (catX + 32 < ballX) catX += 2;
-            else if (catX + 32 > ballX) catX -= 2;
-            flip = (ballX < catX + 32);
-        }
-        int frame = (now / 140) & 1;
-        const unsigned char *bmp = sleeping ? CAT_SLEEP
-                                  : ((abs(ballX - (catX + 32)) < 12) ? CAT_PLAY
-                                  : (frame ? CAT_WALK1 : CAT_WALK2));
-        if (catX != lastCat || ballX != lastBall || frame != lastFrame || sleeping) {
-            tft.fillRect(lastCat - 2, 34, DEEPKIT_CAT_W + 4, DEEPKIT_CAT_H + 4, bgC);
-            stars();
-            floorLine();
-            if (lastBall > -50) tft.fillRect(lastBall - 9, 92 - 9, 18, 18, bgC);
-            cat(catX, 36, bmp, flip);
-            ball(ballX, 92, 4);
-            lastCat = catX; lastBall = ballX; lastFrame = frame;
-        }
-        delay(40);
+        delay(45);
     }
     tft.fillScreen(bgC);
     setCpuFrequencyMhz(CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ);
 }
+
+void deepkitCatMenu() { deepkitHomeScreen(); }
 
 void deepSleepInfo() {
     palette();

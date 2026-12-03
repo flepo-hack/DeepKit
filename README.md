@@ -22,13 +22,12 @@ python3 -m esptool --chip esp32s3 --port /dev/ttyACM0 --baud 921600 \
 
 ## What is inside
 
-- **Nyx** - 6 hand-built **4-bit colour** side-view frames at **64x64**: a
-  2D pixel-art cat (head, body, four legs, paws, tail) with a purple face,
-  pink eye/ears/nose, white whiskers and magenta stripes. It **faces the
-  ball and walks after it**, flips left/right, bats it and curls up to sleep.
-  Runs at 80 MHz and skips redraws when nothing moves.
-- **Boot** - **DeepKit** title, a side-view cat and a glowing ball; the cat
-  follows the ball and any key skips.
+- **Boot logo** - front pixel cat head (96x96) with **DeepKit** title and
+  **BOOTING...** on a purple starfield; any key skips.
+- **Home** - black screen with a big clock and falling snowflakes; any key
+  opens the categories.
+- **Categories** - Bluetooth, IR/remote, Files, Scripts and Settings
+  (Clock/Display/Power/About, Gear icon); Side/M5 pages sideways like Bruce.
 - **Web UI** - start it from **System -> Web UI** or **WiFi -> Web UI**.
   AP: `DeepKitNet` / `deepkitnet`, open `http://172.0.0.1` or
   `http://deepkit.local`. Live screen mirror, terminal, file manager,
@@ -47,8 +46,8 @@ python3 -m esptool --chip esp32s3 --port /dev/ttyACM0 --baud 921600 \
   DEEPKIT status bar, System quick row (Clock, Brightness, Web UI, Deep Sleep,
   Flip Screen). Every submenu row is a rounded button with a category icon
   (WiFi, Bluetooth, IR, files, scripts, clock, sleep, power, gear, arrows...);
-  the selected button is purple with white text. The Nyx home screen has a
-  starfield and a full-body pixel-art cat.
+  the selected button is purple with white text. The home screen is a black
+  clock with falling snowflakes.
 
 Full list: [`FEATURES.md`](FEATURES.md).
 Bugs and limits: [`BUGS.md`](BUGS.md).
@@ -62,7 +61,7 @@ Bugs and limits: [`BUGS.md`](BUGS.md).
   RFID and Ethernet menus are removed from the main menu. Everything else is identical.
   Lite is the default because a bare StickS3 has no external modules.
 
-Current: full **4.82 MB**, lite **4.52 MB** (307 KB smaller).
+Current: full **4.82 MB**, lite **4.51 MB** (307 KB smaller).
 
 ## Build from source
 
