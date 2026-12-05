@@ -24,8 +24,6 @@ public:
     bool hasTheme() override { return false; }
     const String &themePath() override;
 
-    const std::vector<MenuItemInterface *> &children() const { return _items; }
-
 private:
     std::vector<MenuItemInterface *> _items;
     GroupIcon _icon = GROUP_ICON_WIFI;

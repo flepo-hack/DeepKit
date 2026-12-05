@@ -13,7 +13,7 @@ list.
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
 | `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - RF, NRF24, LoRa, FM, GPS, RFID and Ethernet menus are removed from the main menu. Everything else is identical. |
 
-Current images: full **4,875,840 B**, lite **4,567,712 B** (lite is 308,128 B
+Current images: full **4,875,920 B**, lite **4,567,792 B** (lite is 308,128 B
 smaller). The app uses 94% of the 5 MB factory partition (lite: 88%). The Nyx
 cat is drawn from primitives and adds about 13 KB; there are no sprite assets.
 

@@ -507,6 +507,10 @@ void enterState(NyxState s, uint32_t now) {
     state = s;
     stateSince = now;
     idleSince = now;
+    // Only a chase owns the yarn; leaving PLAY for any other mood must stop the
+    // ball simulation, or it keeps bouncing (and expanding the dirty rect)
+    // beside a sleeping cat.
+    ballAlive = (s == NYX_PLAY);
     switch (s) {
         case NYX_PLAY:
             ballAlive = true;
@@ -725,7 +729,12 @@ void deepSleepInfo() {
     tft.drawCentreString("Deep Sleep", tftWidth / 2, 18, 2);
     tft.setTextSize(1);
     tft.setTextColor(priC, bgC);
-    tft.drawCentreString("30 s idle -> deep sleep", tftWidth / 2, 48, 1);
+    char timeoutLine[40];
+    if (bruceConfig.sleepTimeout > 0)
+        snprintf(timeoutLine, sizeof(timeoutLine), "%d s idle -> deep sleep", bruceConfig.sleepTimeout);
+    else
+        snprintf(timeoutLine, sizeof(timeoutLine), "idle sleep is off");
+    tft.drawCentreString(timeoutLine, tftWidth / 2, 48, 1);
     tft.drawCentreString("CPU, WiFi and Bluetooth off", tftWidth / 2, 62, 1);
     tft.drawCentreString("Nyx keeps her yarn score", tftWidth / 2, 76, 1);
     tft.drawCentreString("wake: M5 or Side", tftWidth / 2, 90, 1);

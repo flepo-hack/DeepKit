@@ -38,9 +38,10 @@ names of the generated sprite arrays, so the compiler saw the enum where a
 ### 5. Nyx menu full-screen redraw flicker
 The first menu redrew the whole 240x135 screen every 70 ms, which shows a
 short blank frame while the cat walks.
-**Fix:** dirty-rect rendering. Only the old/new 64x64 cat box and the old/new
-18x18 ball box are repainted. The floor line and the button glyphs are
-outside those boxes and stay put.
+**Fix (current model):** dirty-rect rendering. Each pose reports its own
+bounding box (whiskers and the hiss dot spray included), and only the union
+of the previous and current box is erased and repainted; the title strip,
+footer, sky bands and moon are outside it.
 
 ### 6. Hardcoded BruceNet / bruce.local
 The AP screen and the mDNS host still said Bruce after the rebrand.
@@ -77,9 +78,10 @@ off, HDMI, USB, LAN/screen mirror, menu, arrows, freeze, mute, zoom and more).
 ### 12. Nyx burned CPU at 240 MHz and redrew every 70 ms
 The cat menu redrew the 64x64 sprite and the 18x18 ball every 70 ms even when
 nothing changed, at the default 240 MHz.
-**Fix:** Nyx now runs at 80 MHz, ticks at 90 ms, and skips the redraw when the
-state, position and frame index are unchanged. Idle/sleep/groom/yawn are the
-common states, so most ticks now do no display work.
+**Fix:** Nyx runs at 80 MHz and caps the frame rate at ~30 fps, and each
+frame only repaints the dirty rectangle around the cat, the yarn and the
+speech bubble. The cat itself is drawn from primitives, so there is no
+sprite upload and no full-screen redraw.
 
 ### 13. External-module menus were always visible
 The full build showed RF, NRF24, LoRa, FM, GPS, RFID and Ethernet even on a

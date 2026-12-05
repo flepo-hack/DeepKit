@@ -407,8 +407,8 @@ def nyx_cat(d, cx, state="idle", now=0):
         LN(d, hx + 2, hy - 1, hx + 6, hy - 1, N_INK)
         LN(d, hx - 3, hy + 4, hx - 11, hy + 3, N_FUR_LIGHT)
         LN(d, hx + 6, hy + 4, hx + 14, hy + 3, N_FUR_LIGHT)
-        text(d, (cx + 16, FLOOR_Y - 36), "z", N_GOLD, 7)
-        text(d, (cx + 24, FLOOR_Y - 48), "Z", N_GOLD, 12, True)
+        text(d, (cx + 14, FLOOR_Y - 36), "z", N_GOLD, 7)
+        text(d, (cx + 22, FLOOR_Y - 48), "Z", N_GOLD, 12, True)
         return
 
     if state == "hiss":
@@ -588,7 +588,7 @@ def screen_home_grid():
     cols, rows = 3, 2
     x0, y0 = 7, 28
     cw, ch = 68, 44
-    sel = 4
+    sel = 0  # the firmware starts on Wireless
     for idx, (icon, label) in enumerate(items):
         c, r = idx % cols, idx // cols
         cell_x, cell_y = x0 + cw * c, y0 + ch * r
