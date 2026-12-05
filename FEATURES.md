@@ -13,8 +13,8 @@ list.
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
 | `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - RF, NRF24, LoRa, FM, GPS, RFID and Ethernet menus are removed from the main menu. Everything else is identical. |
 
-Current images: full **4,852,192 B**, lite **4,544,160 B** (lite is 308,032 B
-smaller). The app uses 94% of the 5 MB factory partition (lite: 88%). The Nyx
+Current images: full **4,855,952 B**, lite **4,547,952 B** (lite is 308,000 B
+smaller). The app uses 95% of the 5 MB factory partition (lite: 89%). The Nyx
 cat is drawn from primitives and adds about 13 KB; there are no sprite assets.
 The boot logo ships as the supplied art in a 256-colour palette (24 KB instead
 of 49 KB), which is why both images are about 24 KB smaller than earlier builds.
@@ -312,18 +312,26 @@ target board.
   are the original pixels, not redrawn. Any key skips it.
 - **Nyx (home screen):** a 2.5D cat built only from ellipses, triangles and
   lines, with a light top shade and a darker underside, over a banded night
-  sky with stars and a moon. She breathes and blinks when idle, runs after a
+  sky with stars, a meteor and a cratered moon. She breathes and blinks when
+  idle (with random lines such as "Nice night." or "Boop."), runs after a
   bouncing yarn ball, hisses with an arched back, a puffed tail and a spray of
   dots, licks her raised paw with sparkles, and curls up with Zzz. A speech
-  bubble shows short lines ("Funny, right?", "Mine!", "HSSS!", "Clean paw.",
-  "zzz..."). The score of caught yarn balls (0-9) lives in RTC memory and
-  survives deep sleep.
+  bubble shows short lines ("Hi! Hold = menu", "Funny, right?", "Mine!",
+  "HSSS!", "Clean paw.", "zzz..."). The score of caught yarn balls (0-9) is
+  drawn as `3/9` beside a
+  yarn ball, lives in RTC memory and survives deep sleep.
 - **Controls:** **M5** throws the yarn (play); **Side** cycles the mood
-  (hiss -> groom -> sleep -> play -> idle); **holding either button** leaves
-  Nyx and opens the menu. The footer shows the same hints.
-- **Categories:** six tiles in a 3x2 grid (Wireless, IR Remote, Files, Tools,
-  Nyx, System). Each tile opens a one-level submenu and returns to the grid on
-  Back. System > Hide/Show Apps can hide a whole category or a single module.
+  (hiss -> groom -> sleep -> play -> idle); **holding either button** slides
+  the category rail in from the right. In the rail, M5/Side move, holding M5
+  opens the selected category, holding Side backs out, and **All apps** opens
+  the classic grid. The footer and rail show the same hints.
+- **Category rail:** Wireless, IR Remote, Files, Tools, Nyx and System, plus
+  All apps. It is drawn over the live scene (the cat steps left to stay
+  visible beside the rail) and opens the real menus directly, so it is a
+  launcher, not a
+  second copy. **All apps** keeps the six-tile 3x2 grid with its one-level
+  submenus. System > Hide/Show Apps can hide a whole category or a single
+  module; a hidden category is dimmed in the rail and does not open from it.
 - **Battery:** Nyx runs at 80 MHz and repaints only the dirty rectangles around
   the cat, ball and bubble; the idle policy then drops the rest of the UI to
   120 MHz and enters deep sleep after the configured timeout.

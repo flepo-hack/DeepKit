@@ -361,7 +361,9 @@ menu_epson_projector_p6 - Epson Projector
 
 menu_boot_logo - Boot logo
 
-menu_home - Nyx: idle
+menu_home - Nyx: home
+
+menu_nyx_idle - Nyx: idle
 
 menu_nyx_play - Nyx: yarn ball
 
@@ -371,7 +373,9 @@ menu_nyx_groom - Nyx: licking paw
 
 menu_nyx_hiss - Nyx: hiss
 
-menu_home_grid - Category tiles
+menu_nyx_menu - Nyx: category rail
+
+menu_home_grid - All apps: category tiles
 
 menu_epson - Epson Projector (styled)
 

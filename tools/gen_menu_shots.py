@@ -105,12 +105,14 @@ def main():
 
     specials = [
         ("menu_boot_logo", "Boot logo", dp.screen_boot_logo()),
-        ("menu_home", "Nyx: idle", dp.screen_home()),
+        ("menu_home", "Nyx: home", dp.screen_home()),
+        ("menu_nyx_idle", "Nyx: idle", dp.screen_nyx_idle()),
         ("menu_nyx_play", "Nyx: yarn ball", dp.screen_nyx_play()),
         ("menu_nyx_sleep", "Nyx: sleep", dp.screen_nyx_sleep()),
         ("menu_nyx_groom", "Nyx: licking paw", dp.screen_nyx_groom()),
         ("menu_nyx_hiss", "Nyx: hiss", dp.screen_nyx_hiss()),
-        ("menu_home_grid", "Category tiles", dp.screen_home_grid()),
+        ("menu_nyx_menu", "Nyx: category rail", dp.screen_nyx_menu()),
+        ("menu_home_grid", "All apps: category tiles", dp.screen_home_grid()),
         ("menu_epson", "Epson Projector (styled)", dp.screen_epson()),
         ("menu_webui", "Web UI info", dp.screen_webui()),
         ("menu_system", "System (styled)", dp.screen_system()),

@@ -181,6 +181,41 @@ sleep timeout.
 `goToDeepSleep()` once `bruceConfig.sleepTimeout` expires (unless charging),
 matching the menu behaviour.
 
+### 26. Categories left the cat screen completely
+Holding a button replaced the whole Nyx scene with the grid, so the home
+screen and the categories were two separate places and the cat vanished while
+you navigated.
+**Fix:** holding either button now slides a 132 px category rail in from the
+right over the live scene. It lists Wireless, IR Remote, Files, Tools, Nyx,
+System and All apps; M5/Side move, holding M5 opens the real category menu,
+holding Side backs out, and All apps returns to the old grid. The cat steps
+left so she stays visible beside the rail, and the rail is opaque and freezes the
+scene behind it, which keeps the menu crisp at 80 MHz.
+
+### 27. The cat was a chubby blob and the yarn read as a coin
+The first procedural cat had horns at the sides of its head, 20 px whiskers,
+a stub tail and a gold disc for the yarn, so it read as a purple blob rather
+than a cat.
+**Fix:** the head now has upright ears, large green eyes, a rounded muzzle and
+short whiskers; the body has four legs, a haunch, a pink collar with a gold
+bell and a long tapered tail. The yarn is a gold ball with crossing strands, a
+highlight and a loose thread, and the HUD shows a yarn icon with `3/9`.
+
+### 28. The screenshot sheet stretched the portrait boot logo
+The cat gallery pasted the 135x240 boot splash into a 480x270 landscape cell,
+so the face looked stretched.
+**Fix:** `write_cat_shots()` keeps the boot panel at its own aspect ratio
+(270x480 for the individual file, letterboxed in the sheet).
+
+### 29. The rail could hide the cat, and a button press left the CPU at 240 MHz
+Opening the rail while the cat was chasing could park her at x=182, under the
+132 px panel. Every button event also runs through `wakeUpScreen()`, which
+boosts the CPU to 240 MHz, so the "80 MHz home screen" only lasted until the
+first press.
+**Fix:** `openDrawer()` now always slides her to x=58, in every mood including
+PLAY, and the home loop re-applies 80 MHz after input before painting. The
+home preview now shows the real entry frame (no yarn, `"Hi! Hold = menu"`).
+
 ## Known limitations (not fixed in this branch)
 
 - **Epson IR is model-dependent.** Both `83 55` and `81 03` are in the menu.
@@ -199,7 +234,7 @@ matching the menu behaviour.
   Ethernet and some Wire Tools need modules that are not on the StickS3.
   The code is there; the hardware is not.
 - **Third-party warnings.** A clean build prints a few hundred warnings and
-  0 errors; the last incremental full build printed 72 and the lite build 66.
+  0 errors; the last incremental full build printed 70 and the lite build 65.
   Most are `-Wodr` on LovyanGFX, `HAS_3_BUTTONS`, `CONFIG_SPIRAM` redefined
   and a few unused variables. They come from Bruce and its libraries; they do
   not stop the build.

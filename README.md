@@ -27,15 +27,21 @@ python3 -m esptool --chip esp32s3 --port /dev/ttyACM0 --baud 921600 \
   The cat is the original art, not redrawn. Any key skips it.
 - **Home / Nyx** - a 2.5D cat drawn entirely from primitives (no sprite or
   image assets): she breathes, blinks, chases a bouncing yarn ball, hisses in
-  a spray of dots, licks her paw and curls up to sleep, with speech bubbles
-  ("Funny, right?"). **M5** throws the yarn, **Side** changes mood, and holding
-  either button opens the menu. The yarn score survives deep sleep (RTC
-  memory).
-- **Categories** - six tiles in a 3x2 grid: **Wireless** (WiFi, Bluetooth, RF,
-  NRF24, LoRa, FM, Ethernet), **IR Remote** (TV-B-Gone, Epson, Custom IR, IR
-  Read, Jammer), **Files** (LittleFS/SD, Scripts), **Tools** (Others, Clock,
-  Wire Tools, GPS, RFID), **Nyx** and **System**. A footer line shows the key
-  hints (M5 next, Side prev, hold = menu).
+  a spray of dots, licks her paw, curls up with Zzz and talks in speech
+  bubbles ("Hi! Hold = menu" on entry, then "Funny, right?", "Nice night."
+  and other random lines). **M5**
+  throws the yarn, **Side** cycles the mood, and **holding either button**
+  slides the category rail in from the right. The yarn score (0-9, drawn as
+  `3/9` next to a yarn ball) survives deep sleep (RTC memory).
+- **Category rail** - slides over the cat scene from the right: **Wireless**
+  (WiFi, Bluetooth, RF, NRF24, LoRa, FM, Ethernet), **IR Remote** (TV-B-Gone,
+  Epson, Custom IR, IR Read, Jammer), **Files** (LittleFS/SD, Scripts),
+  **Tools** (Others, Clock, Wire Tools, GPS, RFID), **Nyx**, **System** and
+  **All apps**. M5/Side move the highlight, holding M5 opens the category,
+  holding Side backs out, and All apps opens the classic 3x2 tile grid.
+- **All apps grid** - the original category view: six tiles in a 3x2 grid
+  with a footer line (M5 next, Side prev). Each tile opens a one-level
+  submenu and returns to the grid on Back.
 - **Web UI** - start it from **System -> Web UI** or **WiFi -> Web UI**.
   AP: `DeepKitNet` / `deepkitnet`, open `http://172.0.0.1` or
   `http://deepkit.local`. Live screen mirror, terminal, file manager,
@@ -71,12 +77,12 @@ Bugs and limits: [`BUGS.md`](BUGS.md).
   RFID and Ethernet menus are removed from the main menu. Everything else is identical.
   Lite is the default because a bare StickS3 has no external modules.
 
-Current: full **4.85 MB**, lite **4.54 MB** (308 KB smaller). The Nyx scene is
-drawn from primitives, so the whole cat costs about 13 KB of flash; there are
-no sprite assets in the image. The boot logo keeps the supplied art in a
-256-colour palette (24 KB instead of 49 KB), which is why both images are
-about 24 KB smaller than earlier builds. The full app uses 94% of its 5 MB
-partition and the lite app 88%, which is why lite exists.
+Current: full **4.86 MB**, lite **4.55 MB** (308 KB smaller). The Nyx scene is
+drawn from primitives, so the whole cat and its category rail cost only a few
+kilobytes of flash; there are no sprite assets in the image. The boot logo
+keeps the supplied art in a 256-colour palette (24 KB instead of 49 KB), which
+is why both images are about 24 KB smaller than earlier builds. The full app
+uses 95% of its 5 MB partition and the lite app 89%, which is why lite exists.
 
 ## Build from source
 
@@ -94,7 +100,7 @@ The merge step writes `Bruce-m5stack-sticks3.bin`; the shipped
 ## Tests and previews
 
 ```bash
-python3 tools/deepkit_preview.py   # Nyx states + category grid -> deepkit_preview.png
+python3 tools/deepkit_preview.py   # Nyx states + rail + cut-outs -> screenshots/nyx/
 python3 tools/gen_menu_shots.py    # every menu -> deepkit_all_menus.png contact sheet
 python3 tools/test_boot_logo.py    # boot logo palette/index check
 ```
@@ -102,6 +108,14 @@ python3 tools/test_boot_logo.py    # boot logo palette/index check
 These need Pillow (`pip install pillow`). The previews draw the same
 primitives and palette as `src/core/deepkit_ui.cpp`; they are a host-side
 render, not proof of on-device output.
+
+## Screenshots
+
+Every cat state, the side category rail and the boot/deep-sleep screens are
+in one sheet: [`screenshots/nyx_gallery.png`](screenshots/nyx_gallery.png).
+The individual 2x panels are in [`screenshots/nyx/`](screenshots/nyx/) and the
+1x firmware-sized renders in `screenshots/deepkit_nyx_*.png`. All of them are
+host-side previews of the same drawing code, not device photos.
 
 ## License
 
