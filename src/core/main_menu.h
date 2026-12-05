@@ -27,6 +27,7 @@
 #include "menu_items/WifiMenu.h"
 #include "menu_items/WireToolsMenu.h"
 #include "menu_items/CatMenu.h"
+#include "menu_items/GroupMenu.h"
 class MainMenu {
 public:
     FileMenu fileMenu;
@@ -39,6 +40,13 @@ public:
     OthersMenu othersMenu;
     ScriptsMenu scriptsMenu;
     WifiMenu wifiMenu;
+
+    // Category tiles of the main menu: 6 tiles fit a 3x2 grid on 240x135.
+    // IR is its own menu (IRMenu is named "IR Remote") rather than a one-item
+    // group, so the tile opens it in a single press.
+    GroupMenu wirelessGroup;
+    GroupMenu filesGroup;
+    GroupMenu toolsGroup;
 #if !defined(DEEPKIT_NO_MODULES)
     FMMenu fmMenu;
     GpsMenu gpsMenu;
@@ -58,7 +66,9 @@ public:
     ~MainMenu();
 
     void begin(void);
-    std::vector<MenuItemInterface *> getItems(void) { return _menuItems; }
+    // Flat list used by System > Hide/Show Apps: category tiles plus every
+    // module inside them, so individual modules stay hideable.
+    std::vector<MenuItemInterface *> getItems(void) { return _allItems; }
     void hideAppsMenu();
 
     // Grid layout rendering (bruceConfig.mainMenuStyle == MAIN_MENU_GRID)
@@ -90,6 +100,7 @@ private:
     int _currentIndex = 0;
     int _totalItems = 0;
     std::vector<MenuItemInterface *> _menuItems;
+    std::vector<MenuItemInterface *> _allItems;
 
     GridLayout _grid;
     int _gridItemCount = 0;

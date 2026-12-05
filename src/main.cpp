@@ -465,8 +465,10 @@ void setup() {
     bruceConfig.openThemeFile(bruceConfig.themeFS(), bruceConfig.themePath, false);
     if (!bruceConfig.instantBoot) {
         boot_screen_anim();
-        deepkitHomeScreen();
+        // Sound first: the Nyx home screen is interactive and may run for a
+        // long time before the user leaves it.
         startup_sound();
+        deepkitHomeScreen();
     }
     if (bruceConfig.wifiAtStartup) {
         log_i("Loading Wifi at Startup");

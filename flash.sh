@@ -9,7 +9,7 @@ case "$MODE" in
     full) FW="DeepKit-M5StickS3-8MB.bin" ;;
     lite|*) FW="DeepKit-M5StickS3-8MB-lite.bin" ;;
 esac
-URL="https://raw.githubusercontent.com/flepo-hack/DeepKit/deepkit-custom-firmware/$FW"
+URL="https://raw.githubusercontent.com/flepo-hack/DeepKit/main/$FW"
 
 if [ ! -f "$FW" ]; then
     echo "Downloading $FW ..."

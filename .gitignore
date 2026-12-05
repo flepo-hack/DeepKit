@@ -31,3 +31,10 @@ lib/mquickjs_headers/mqjs_stdlib_generator.exe
 # Python caches from tools/
 __pycache__/
 *.pyc
+
+# Build venv
+.venv/
+
+# PlatformIO build logs and merged images
+.pio-build*.log
+Bruce-*.bin

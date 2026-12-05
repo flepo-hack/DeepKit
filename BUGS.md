@@ -1,6 +1,6 @@
 # DeepKit bug and issue audit
 
-Date: 2026-12-02
+Date: 2026-12-05
 Target: `m5stack-sticks3` (ESP32-S3, 8 MB flash)
 
 This is the list of things found while building and reviewing the firmware.
@@ -101,6 +101,7 @@ The cat was a front blob with no readable face.
 head, DeepKit, BOOTING...) scaled to 135x181 on the portrait 135x240 boot
 screen. The cat is the original art, not redrawn; it is the only cat image.
 `tools/test_boot_logo.py` checks the RGB565 array against the supplied image.
+The in-app cat (Nyx) is a separate, fully procedural scene, not a bitmap.
 
 ### 16. Idle sleep only worked on the main menu
 The 30 s deep sleep was guarded by `menuType == MENU_TYPE_MAIN`, and there was
@@ -131,10 +132,48 @@ off with no info.
 M5 or Side) for 2.5 s or until a key, then sleeps.
 
 ### 20. Main menu was a flat list of modules
-The main menu showed every module and had no clock or snow home screen.
-**Fix:** the home screen is a black clock with falling snowflakes. The
-category menu is Bluetooth, IR/remote, Files, Scripts and Settings (Gear:
-Clock, Display & UI, Power, About), with sideways pages like Bruce.
+The main menu showed every module with no home screen and no grouping.
+**Fix (superseded by #21-#23):** at the time the home became a clock/snow
+screen and the categories were Bluetooth, IR, Files, Scripts and Settings.
+The current build uses the Nyx scene as home and six category tiles
+(Wireless, IR Remote, Files, Tools, Nyx, System).
+
+### 21. The Nyx tile opened the clock screen
+`deepkitCatMenu()` was a one-line forward to `deepkitHomeScreen()`, so
+selecting Nyx showed the clock and snow instead of a cat.
+**Fix:** `deepkitCatMenu()` and `deepkitHomeScreen()` both open the new Nyx
+scene. The clock/snow screen is gone.
+
+### 22. The preview tools crashed on a deleted module
+`tools/deepkit_preview.py` still called `catgen` (the deleted sprite
+generator) from `paste_cat`, so both preview scripts raised `NameError`.
+**Fix:** the cat is drawn procedurally in Pillow with the same primitives and
+palette as the firmware; `paste_cat` and the `catgen` import are gone. Both
+scripts run again and regenerate every screenshot, including the new states.
+
+### 23. Main menu had no categories
+The grid only listed Bluetooth, IR, Files, Scripts and Settings: WiFi, Clock,
+Others, Wire Tools and Nyx were unreachable from the main menu, and there was
+no grouping on a 135 px tall screen.
+**Fix:** a new `GroupMenu` (`src/core/menu_items/GroupMenu.{h,cpp}`) implements
+a category tile with its own primitive icon and a submenu. The main menu is now
+six tiles (Wireless, IR Remote, Files, Tools, Nyx, System) in a 3x2 grid with a
+key-hint footer. System > Hide/Show Apps still lists both the categories and
+every individual module.
+
+### 24. Deep sleep left the radios running
+`goToDeepSleep()` turned the panel off but never stopped WiFi or the Bluetooth
+controller, so their state machines and leakage stayed powered through sleep.
+**Fix:** the screen is cleared, the panel is put to sleep, `esp_wifi_stop()`
+runs and `esp_bt_controller_disable()` is called (when Bluetooth is compiled
+in) before `esp_deep_sleep_start()`.
+
+### 25. Nyx now honours the idle policy
+The old home screen loop only exited on a key press; it ignored the configured
+sleep timeout.
+**Fix:** the Nyx loop tracks the last input, stays at 80 MHz, and calls
+`goToDeepSleep()` once `bruceConfig.sleepTimeout` expires (unless charging),
+matching the menu behaviour.
 
 ## Known limitations (not fixed in this branch)
 
@@ -162,11 +201,12 @@ Clock, Display & UI, Power, About), with sideways pages like Bruce.
   Change it before exposing the stick on a shared network.
 - **`startWebUi` blocks the UI.** It runs until Esc; the option "Run in
   background" keeps the server alive. This is the upstream behaviour.
-- **Some Nyx poses are still short.** Stretch and groom now have two frames
-  each and sleep has three, but yawn is a single frame. More frames would be
-  smoother.
-- **Boot is 5.2 s.** Any key skips it. The animation is intentionally
-  dramatic; shorten it if you prefer a faster boot.
+- **Nyx poses are procedural, not frame-animated.** Each state is one drawing
+  with sine-driven breathing, tail sway, blinking and hop offsets, so the
+  motion is smooth but simpler than a hand-drawn sprite set. The hiss spray is
+  a fixed dot pattern, not physics.
+- **Boot is about 3 s.** The supplied portrait logo is shown for 3 s and any
+  key skips it; Nyx then appears as the home screen.
 - **Deep-sleep current is not measured.** The code uses PMIC power-off and an
   ESP deep-sleep fallback, but the actual microamp figure needs a meter.
 - **`HAS_3_BUTTONS` #warning.** The build defines three-button logic for a

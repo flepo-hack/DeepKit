@@ -5,7 +5,7 @@
 
 class IRMenu : public MenuItemInterface {
 public:
-    IRMenu() : MenuItemInterface("IR") {}
+    IRMenu() : MenuItemInterface("IR Remote") {}
 
     void optionsMenu(void);
     void drawIcon(float scale);

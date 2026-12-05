@@ -4,17 +4,85 @@
 #include <globals.h>
 
 MainMenu::MainMenu() {
-    _menuItems = {
-        &bleMenu,
-        &irMenu,
-        &fileMenu,
-#if !defined(LITE_VERSION) && !defined(DISABLE_INTERPRETER)
-        &scriptsMenu,
+    // Six category tiles: WiFi/BT/RF, IR, files, tools, Nyx and System. Each
+    // category opens a one-level submenu with the modules it groups, so the
+    // grid stays short without hiding anything.
+    wirelessGroup.setup(
+        "Wireless",
+        GROUP_ICON_WIFI,
+        {
+            &wifiMenu,
+            &bleMenu,
+#if !defined(DEEPKIT_NO_MODULES)
+            &rfMenu,
+            &nrf24Menu,
 #endif
+#if !defined(LITE_VERSION) && !defined(DEEPKIT_NO_MODULES)
+            &loraMenu,
+            &fmMenu,
+            &ethernetMenu,
+#endif
+        }
+    );
+    filesGroup.setup(
+        "Files",
+        GROUP_ICON_FOLDER,
+        {
+            &fileMenu,
+#if !defined(LITE_VERSION) && !defined(DISABLE_INTERPRETER)
+            &scriptsMenu,
+#endif
+        }
+    );
+    toolsGroup.setup(
+        "Tools",
+        GROUP_ICON_WRENCH,
+        {
+            &othersMenu,
+            &clockMenu,
+#if !defined(LITE_VERSION)
+            &wireToolsMenu,
+#endif
+#if !defined(DEEPKIT_NO_MODULES)
+            &gpsMenu,
+            &rfidMenu,
+#endif
+        }
+    );
+
+    _menuItems = {
+        &wirelessGroup,
+        &irMenu,
+        &filesGroup,
+        &toolsGroup,
+        &catMenu,
         &configMenu,
     };
 
     _totalItems = _menuItems.size();
+
+    // Categories first, then every module, for System > Hide/Show Apps.
+    _allItems = {
+        &wirelessGroup, &irMenu,   &filesGroup, &toolsGroup, &catMenu,  &configMenu,
+        &wifiMenu,      &bleMenu,  &fileMenu,   &othersMenu, &clockMenu,
+    };
+#if !defined(DEEPKIT_NO_MODULES)
+    _allItems.push_back(&rfMenu);
+    _allItems.push_back(&nrf24Menu);
+    _allItems.push_back(&gpsMenu);
+    _allItems.push_back(&rfidMenu);
+#endif
+#if !defined(LITE_VERSION) && !defined(DEEPKIT_NO_MODULES)
+    _allItems.push_back(&loraMenu);
+    _allItems.push_back(&fmMenu);
+    _allItems.push_back(&ethernetMenu);
+#endif
+#if !defined(LITE_VERSION)
+    _allItems.push_back(&wireToolsMenu);
+#endif
+#if !defined(LITE_VERSION) && !defined(DISABLE_INTERPRETER)
+    _allItems.push_back(&scriptsMenu);
+#endif
 
 #if defined(HAS_TOUCH)
     gridPageTapHandler = [](int x, int y, int currentIndex, int &newIndex) -> bool {
@@ -110,6 +178,8 @@ void MainMenu::buildGridLayout(int itemCount) {
     // preferred size. Scaled by FP so it still means something on high-res boards.
     const int MIN_CELL_W = 54 * FP;
     const int MIN_CELL_H = 40 * FP;
+    // Bottom strip reserved for the key hints drawn by drawGrid().
+    const int GRID_FOOTER_H = 11;
     // Right-edge column reserved for the scrollbar and the page-up/page-down tap zone (see
     // MainMenu::handleGridPageTap()) — wide enough to actually tap, not just the 3px bar itself.
     const int PAGE_TAP_W = 4 * BORDER_OFFSET_FROM_SCREEN_EDGE;
@@ -119,7 +189,7 @@ void MainMenu::buildGridLayout(int itemCount) {
     int areaX = BORDER_OFFSET_FROM_SCREEN_EDGE + 2;
     int areaY = STATUS_BAR_HEIGHT - 2; // first line free under the status bar separator
     int areaW = tftWidth - 2 * areaX - PAGE_TAP_W;
-    int areaH = tftHeight - areaY - areaX;
+    int areaH = tftHeight - areaY - areaX - GRID_FOOTER_H;
 
     // Try every column count down to the MIN_CELL_W floor and keep the one whose resulting cells
     // are largest in their smaller dimension (min(cellW, cellH)) — that's what a lopsided grid
@@ -202,6 +272,9 @@ void MainMenu::drawGrid(int index) {
         int last = min(itemCount, first + _grid.visibleRows * _grid.cols);
         for (int i = first; i < last; i++) drawGridCell(i, i == index);
         drawGridScrollBar();
+        tft.setTextSize(1);
+        tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
+        tft.drawCentreString("M5 next   Side prev   hold: menu", tftWidth / 2, tftHeight - 10, 1);
 #if defined(HAS_TOUCH)
         TouchFooter();
 #endif

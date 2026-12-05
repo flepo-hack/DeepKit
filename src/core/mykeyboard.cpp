@@ -7,6 +7,8 @@
 #include "powerSave.h"
 #include "sd_functions.h"
 #include <ArduinoJson.h>
+#include <esp_bt.h>
+#include <esp_wifi.h>
 
 #ifndef HAS_1_BUTTON
 #define HAS_1_BUTTON 0
@@ -1450,8 +1452,15 @@ void goToDeepSleep() {
 #elif SOC_PM_SUPPORT_EXT1_WAKEUP
     esp_sleep_enable_ext1_wakeup(1ULL << DEEPSLEEP_WAKEUP_PIN, ESP_EXT1_WAKEUP_ANY_LOW);
 #endif
+    tft.fillScreen(TFT_BLACK);
     turnOffDisplay();
     panelSleep(true);
+    // Shut the radios down first: leaving WiFi/BT initialised keeps their
+    // state machines (and their leakage) powered through the sleep.
+    esp_wifi_stop();
+#if defined(CONFIG_BT_ENABLED)
+    esp_bt_controller_disable();
+#endif
     esp_deep_sleep_start();
 #else
     displayWarning("Not available", true);

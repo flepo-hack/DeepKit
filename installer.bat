@@ -3,7 +3,7 @@ setlocal EnableExtensions EnableDelayedExpansion
 title DeepKit Installer - M5StickS3
 color 0B
 
-set "BASE=https://raw.githubusercontent.com/flepo-hack/DeepKit/deepkit-custom-firmware"
+set "BASE=https://raw.githubusercontent.com/flepo-hack/DeepKit/main"
 
 echo ============================================================
 echo   DeepKit installer for M5StickS3 (ESP32-S3, 8 MB flash)

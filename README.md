@@ -1,8 +1,8 @@
 # DeepKit
 
 Unofficial firmware for the **M5StickS3** (ESP32-S3, 8 MB flash, 240x135),
-built from the real Bruce firmware source (AGPL-3.0) with a pixel-art cat
-mascot, a browser Web UI and an Epson projector remote.
+built from the real Bruce firmware source (AGPL-3.0) with a procedural 2.5D
+cat mascot (Nyx), a browser Web UI and an Epson projector remote.
 
 ## Quick start (Windows)
 
@@ -25,10 +25,17 @@ python3 -m esptool --chip esp32s3 --port /dev/ttyACM0 --baud 921600 \
 - **Boot logo** - the supplied boot image (**DeepKit** + front cat head +
   **BOOTING...** on a purple starfield) shown portrait (135x240) at boot.
   The cat is the original art, not redrawn. Any key skips it.
-- **Home** - black screen with a big clock and falling snowflakes; any key
-  opens the categories.
-- **Categories** - Bluetooth, IR/remote, Files, Scripts and Settings
-  (Clock/Display/Power/About, Gear icon); Side/M5 pages sideways like Bruce.
+- **Home / Nyx** - a 2.5D cat drawn entirely from primitives (no sprite or
+  image assets): she breathes, blinks, chases a bouncing yarn ball, hisses in
+  a spray of dots, licks her paw and curls up to sleep, with speech bubbles
+  ("Funny, right?"). **M5** throws the yarn, **Side** changes mood, and holding
+  either button opens the menu. The yarn score survives deep sleep (RTC
+  memory).
+- **Categories** - six tiles in a 3x2 grid: **Wireless** (WiFi, Bluetooth, RF,
+  NRF24, LoRa, FM, Ethernet), **IR Remote** (TV-B-Gone, Epson, Custom IR, IR
+  Read, Jammer), **Files** (LittleFS/SD, Scripts), **Tools** (Others, Clock,
+  Wire Tools, GPS, RFID), **Nyx** and **System**. A footer line shows the key
+  hints (M5 next, Side prev, hold = menu).
 - **Web UI** - start it from **System -> Web UI** or **WiFi -> Web UI**.
   AP: `DeepKitNet` / `deepkitnet`, open `http://172.0.0.1` or
   `http://deepkit.local`. Live screen mirror, terminal, file manager,
@@ -39,16 +46,18 @@ python3 -m esptool --chip esp32s3 --port /dev/ttyACM0 --baud 921600 \
   is `73 8C`; `70 8F` is Video (the old label was wrong).
 - **All Bruce modules** - WiFi, Bluetooth, RF, NRF24, LoRa, FM, IR, Ethernet,
   GPS, RFID, Files, Scripts, Clock, Others, Wire Tools and System.
-- **Power** - 30 s idle enters real deep sleep (display and radios off; wakes
-  on M5 or Side). After 5 s without a key the CPU drops to 120 MHz (half); any
-  key restores 240 MHz. Both are in **System -> Power -> Auto Sleep / Idle
-  CPU**. Charging keeps it awake.
+- **Power** - 30 s idle enters real deep sleep: the display and backlight go
+  off, WiFi is stopped and the Bluetooth controller is disabled before
+  `esp_deep_sleep_start()`, and the stick wakes on M5 or Side. Nyx runs at
+  80 MHz and repaints only dirty rectangles. After 5 s without a key the rest
+  of the UI drops to 120 MHz (half); any key restores 240 MHz. Both are in
+  **System -> Power -> Auto Sleep / Idle CPU**. Charging keeps it awake.
 - **Purple/white UI** - dark purple menu, white text, purple selected row,
   DEEPKIT status bar, System quick row (Clock, Brightness, Web UI, Deep Sleep,
   Flip Screen). Every submenu row is a rounded button with a category icon
   (WiFi, Bluetooth, IR, files, scripts, clock, sleep, power, gear, arrows...);
-  the selected button is purple with white text. The home screen is a black
-  clock with falling snowflakes.
+  the selected button is purple with white text. The home screen is the Nyx
+  cat scene over a night-sky backdrop.
 
 Full list: [`FEATURES.md`](FEATURES.md).
 Bugs and limits: [`BUGS.md`](BUGS.md).
@@ -62,26 +71,35 @@ Bugs and limits: [`BUGS.md`](BUGS.md).
   RFID and Ethernet menus are removed from the main menu. Everything else is identical.
   Lite is the default because a bare StickS3 has no external modules.
 
-Current: full **4.86 MB**, lite **4.56 MB** (307 KB smaller).
+Current: full **4.88 MB**, lite **4.57 MB** (308 KB smaller). The Nyx scene is
+drawn from primitives, so the whole cat costs about 13 KB of flash; there are
+no sprite assets in the image. The full app uses 94% of its 5 MB partition and
+the lite app 88%, which is why lite exists.
 
 ## Build from source
 
 ```bash
-source /workspace/.venv-pio/bin/activate   # or install PlatformIO
-pio run -e m5stack-sticks3
-pio run -e m5stack-sticks3 -t upload
+python3 -m venv .venv
+.venv/bin/pip install platformio
+.venv/bin/pio run -e m5stack-sticks3
+.venv/bin/pio run -e m5stack-sticks3 -t upload
 ```
 
-The merged 8 MB image is `DeepKit-M5StickS3-8MB.bin`.
+The merge step writes `Bruce-m5stack-sticks3.bin`; the shipped
+`DeepKit-M5StickS3-8MB.bin` is a copy of that file (the lite build writes
+`Bruce-m5stack-sticks3-lite.bin`, copied to `DeepKit-M5StickS3-8MB-lite.bin`).
 
 ## Tests and previews
 
 ```bash
-python3 tools/test_deepkit_assets.py   # 18 colour frames + 4-bit palette
-python3 tools/deepkit_preview.py       # renders screenshots/deepkit_preview.png
-python3 tools/gen_menu_shots.py        # renders every menu (52 screens) + contact sheet
-python3 tools/gen_deepkit_cat.py       # regenerates the cat assets
+python3 tools/deepkit_preview.py   # Nyx states + category grid -> deepkit_preview.png
+python3 tools/gen_menu_shots.py    # every menu -> deepkit_all_menus.png contact sheet
+python3 tools/test_boot_logo.py    # boot logo RGB565 check
 ```
+
+These need Pillow (`pip install pillow`). The previews draw the same
+primitives and palette as `src/core/deepkit_ui.cpp`; they are a host-side
+render, not proof of on-device output.
 
 ## License
 

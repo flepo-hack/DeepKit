@@ -105,8 +105,12 @@ def main():
 
     specials = [
         ("menu_boot_logo", "Boot logo", dp.screen_boot_logo()),
-        ("menu_home", "Home: clock + snow", dp.screen_home()),
-        ("menu_home_grid", "Categories", dp.screen_home_grid()),
+        ("menu_home", "Nyx: idle", dp.screen_home()),
+        ("menu_nyx_play", "Nyx: yarn ball", dp.screen_nyx_play()),
+        ("menu_nyx_sleep", "Nyx: sleep", dp.screen_nyx_sleep()),
+        ("menu_nyx_groom", "Nyx: licking paw", dp.screen_nyx_groom()),
+        ("menu_nyx_hiss", "Nyx: hiss", dp.screen_nyx_hiss()),
+        ("menu_home_grid", "Category tiles", dp.screen_home_grid()),
         ("menu_epson", "Epson Projector (styled)", dp.screen_epson()),
         ("menu_webui", "Web UI info", dp.screen_webui()),
         ("menu_system", "System (styled)", dp.screen_system()),
@@ -124,7 +128,7 @@ def main():
     rows = (len(shots) + cols - 1) // cols
     sheet = dp.Image.new("RGB", (cols * (dp.W + pad) + pad, rows * (dp.H + pad + cap) + pad), (6, 9, 16))
     sd = dp.ImageDraw.Draw(sheet)
-    capfont = dp.ImageFont.truetype(dp.FONT, 10)
+    capfont = dp.caption_font(10)
     for i, ((name, _), img) in enumerate(zip(shots, saved)):
         c = i % cols
         r = i // cols

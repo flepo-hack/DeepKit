@@ -3,17 +3,16 @@
 
 #include <globals.h>
 
-// Full DeepKit boot sequence: pixel-art cat walks in, plays with a glowing
-// ball, then settles into the glowing logo. No text overlays.
-// Any key skips it.
-
+// Boot screen: the supplied portrait logo for 3 s. Any key skips it.
 void deepkitBootScreen();
 
-// Nyx, the pixel-art cat tamagotchi: walk, play with the ball, sleep.
-// M5 = play, Side = sleep, hold Side = back. Button glyphs, no text.
+// Nyx, the procedural 2.5D cat home screen, also opened by the Nyx tile.
+// Idle (breathing, blinking), yarn-ball chase with bouncing physics, sleep,
+// paw licking and a hiss drawn as a spray of dots, all with speech bubbles.
+// M5 = throw the yarn, Side = next mood, hold either button = open the menu.
 void deepkitCatMenu();
 
-// Home screen: clock + falling snowflakes; any key opens the menu.
+// Home screen at boot; the same Nyx scene, so boot and the Nyx tile match.
 void deepkitHomeScreen();
 
 // Info screen shown before a manual deep sleep, then sleeps.

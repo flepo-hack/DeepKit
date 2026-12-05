@@ -13,8 +13,9 @@ list.
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
 | `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - RF, NRF24, LoRa, FM, GPS, RFID and Ethernet menus are removed from the main menu. Everything else is identical. |
 
-Current images: full **4,863,744 B**, lite **4,556,720 B** (lite is 307,024 B
-smaller).
+Current images: full **4,875,840 B**, lite **4,567,712 B** (lite is 308,128 B
+smaller). The app uses 94% of the 5 MB factory partition (lite: 88%). The Nyx
+cat is drawn from primitives and adds about 13 KB; there are no sprite assets.
 
 `installer.bat` and `flash.sh` ask which image to flash. **Lite is the
 default.** The installer cannot detect modules over USB, so choose lite
@@ -44,7 +45,23 @@ unless you really have the external hardware.
   environment. Build, image and asset checks pass; on-device behaviour still
   needs a real device.
 
-## Main menu (full image)
+## Main menu (six category tiles)
+
+| Tile | Opens | Bare StickS3 |
+| --- | --- | --- |
+| **Wireless** | WiFi, Bluetooth, RF, NRF24, LoRa, FM, Ethernet | WiFi/BT built in; the radios need modules |
+| **IR Remote** | IR: TV-B-Gone, Custom IR, Epson Projector, IR Read, IR Jammer, TX/RX pins | Built in |
+| **Files** | Files (LittleFS/SD, mass storage, WebUI, send/receive) and Scripts (JS) | Built in |
+| **Tools** | Others, Clock, Wire Tools, GPS, RFID | Others/Clock/Wire Tools built in; GPS/RFID need modules |
+| **Nyx** | The cat home screen (idle/play/sleep/groom/hiss) | Built in |
+| **System** | Clock, brightness, Web UI, deep sleep, display/UI, LED, audio, system, power, about | Built in |
+
+A footer under the grid shows `M5 next   Side prev   hold: menu`. Each tile
+opens a one-level submenu and returns to the grid on Back. The **lite** image
+removes RF, NRF24, LoRa, FM, Ethernet, GPS and RFID from the Wireless and
+Tools tiles.
+
+## Module details
 
 | # | Menu | What it does | Bare StickS3 |
 | --- | --- | --- | --- |
@@ -63,10 +80,8 @@ unless you really have the external hardware.
 | 13 | Clock | Clock, timer, back/exit | Built in (no battery RTC) |
 | 14 | Others | BadUSB/HID, USB keyboard/clicker/U2F, Megalodon, microphone, record, spectrum, QR, iButton | Mostly built in |
 | 15 | Wire Tools | I2C, SPI, UART, logic analyzer, JTAG scan, multimeter | Built in (probes) |
-| 16 | Nyx | 18-frame colour cat: purple/pink, autonomous | Built in |
+| 16 | Nyx | Procedural 2.5D cat: idle, yarn ball, sleep, paw licking, hiss, speech bubbles | Built in |
 | 17 | System | Clock, brightness, Web UI, auto sleep, idle CPU, deep sleep, display/UI, LED, audio, power, about | Built in |
-
-The **lite** image removes menus 3, 4, 5, 6, 8, 9 and 10.
 
 ## Category details
 
@@ -286,20 +301,30 @@ Multimeter.
 **Notes:** works with the Grove/pin header; some tools need probes or a
 target board.
 
-### Boot logo, home and categories - built in
+### Boot logo, Nyx home and categories - built in
 
-**What it does:** a boot logo, a clock/snow home screen and the category menu.
+**What it does:** a boot logo, the Nyx cat home scene and the category grid.
 
 - **Boot logo:** the supplied 1792x2400 image, scaled to 135x181 and shown
-  on the 135x240 portrait boot screen. The cat, DeepKit and BOOTING... are
-  the original pixels, not redrawn. Any key skips it.
-- **Home:** black screen with a big clock and falling snowflakes; any key
-  opens the category menu.
-- **Categories:** page 1 is Bluetooth, IR/remote, Files and Scripts; the
-  Settings page has the Gear icon (Clock, Display & UI, Power, About). The
-  pages move sideways with Side/M5, like Bruce.
-- **Battery:** home runs at 80 MHz; the rest of the UI drops to 120 MHz after
-  5 s idle and enters deep sleep after 30 s idle.
+  on the 135x240 portrait boot screen for 3 s. The cat, DeepKit and BOOTING...
+  are the original pixels, not redrawn. Any key skips it.
+- **Nyx (home screen):** a 2.5D cat built only from ellipses, triangles and
+  lines, with a light top shade and a darker underside, over a banded night
+  sky with stars and a moon. She breathes and blinks when idle, runs after a
+  bouncing yarn ball, hisses with an arched back, a puffed tail and a spray of
+  dots, licks her raised paw with sparkles, and curls up with Zzz. A speech
+  bubble shows short lines ("Funny, right?", "Mine!", "HSSS!", "Clean paw.",
+  "zzz..."). The score of caught yarn balls (0-9) lives in RTC memory and
+  survives deep sleep.
+- **Controls:** **M5** throws the yarn (play); **Side** cycles the mood
+  (hiss -> groom -> sleep -> play -> idle); **holding either button** leaves
+  Nyx and opens the menu. The footer shows the same hints.
+- **Categories:** six tiles in a 3x2 grid (Wireless, IR Remote, Files, Tools,
+  Nyx, System). Each tile opens a one-level submenu and returns to the grid on
+  Back. System > Hide/Show Apps can hide a whole category or a single module.
+- **Battery:** Nyx runs at 80 MHz and repaints only the dirty rectangles around
+  the cat, ball and bubble; the idle policy then drops the rest of the UI to
+  120 MHz and enters deep sleep after the configured timeout.
 - **Theme:** dark purple menu, white text, purple selected row.
 - **Icon buttons:** every submenu row is a rounded button with a category
   glyph in a purple badge, a 2px border and a chevron; the selected button
@@ -317,8 +342,9 @@ LED Config, Audio Config, System Config, Power, About, Advanced, Main Menu.
 default 30 s). Power -> **Idle CPU** sets the idle clock (240/160/120/80 MHz,
 default 120 MHz = half). After 5 s without a key the CPU drops to the idle
 clock; any key restores 240 MHz. The configured timeout enters real ESP deep
-sleep, which turns off the display and radios and wakes on M5 or Side
-(GPIO11/12). Charging keeps it awake.
+sleep: backlight and panel off, `esp_wifi_stop()`, Bluetooth controller
+disabled, then `esp_deep_sleep_start()`. It wakes on M5 or Side (GPIO11/12).
+Charging keeps it awake.
 
 ### Web UI - built in
 
@@ -363,7 +389,7 @@ the Bruce base does not have.
 
 | Old feature | In DeepKit now? |
 | --- | --- |
-| Nyx home screen, walk/play/sleep animations | **Yes** (18 colour frames, autonomous) |
+| Nyx home screen, walk/play/sleep animations | **Yes** (procedural 2.5D: idle, play, sleep, groom, hiss, speech bubbles) |
 | Nyx XP / levels / bond / hunger / energy / passport | **No** (animations only) |
 | Command palette (108 commands, search) | **No** |
 | IR "search nearby" smart/step scan | **No** (Bruce has TV-B-Gone, Custom IR, Epson) |
