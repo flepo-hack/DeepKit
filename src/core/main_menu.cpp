@@ -274,7 +274,9 @@ void MainMenu::drawGrid(int index) {
         drawGridScrollBar();
         tft.setTextSize(1);
         tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-        tft.drawCentreString("M5 next   Side prev   hold: menu", tftWidth / 2, tftHeight - 10, 1);
+        // There is no menu above the main grid, so holding a key has no job
+        // here; the hints only describe what the two buttons do.
+        tft.drawCentreString("M5 next   Side prev", tftWidth / 2, tftHeight - 10, 1);
 #if defined(HAS_TOUCH)
         TouchFooter();
 #endif

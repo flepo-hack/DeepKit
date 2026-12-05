@@ -13,9 +13,10 @@ It separates what was fixed from what is a known limitation.
 the first pixel of each byte is the LSB. It also does not reset the run
 state between rows. A plain `drawXBitmap` on a multi-row sprite can mirror
 8-pixel groups and drop the first run of the next row.
-**Fix:** `deepkit_ui.cpp` has its own MSB-first run-length decoder that
-calls `drawFastHLine` only for 1-bits. `tools/test_deepkit_assets.py`
-round-trips every generated frame through that decoder.
+**Fix:** nothing calls `drawXBitmap` any more. The in-app cat is drawn from
+primitives, and the boot logo is a plain 8-bit index array decoded row by row
+into an RGB565 palette. `tools/test_boot_logo.py` checks that header against
+the supplied image.
 
 ### 2. Deep sleep ext1 wake mask
 The StickS3 uses GPIO11/12 for the two buttons, active LOW. The wake mask
@@ -33,7 +34,8 @@ The first version of the autonomous state machine used `CAT_SLEEP`,
 names of the generated sprite arrays, so the compiler saw the enum where a
 `const unsigned char *` was expected.
 **Fix:** enum values are now `ST_IDLE`, `ST_WALK`, `ST_PLAY`, `ST_SLEEP`,
-`ST_GROOM`, `ST_STRETCH`, `ST_YAWN`; sprite names are unchanged.
+`ST_GROOM`, `ST_STRETCH`, `ST_YAWN`. The sprite arrays were later dropped as
+well: the cat is drawn procedurally, so only the enum names remain.
 
 ### 5. Nyx menu full-screen redraw flicker
 The first menu redrew the whole 240x135 screen every 70 ms, which shows a
@@ -74,6 +76,7 @@ menu now has **Web UI (AP)** and **Web UI (WiFi)** at the top.
 The IR menu only had TV-B-Gone, Custom IR, IR Read and IR Jammer.
 **Fix:** **IR -> Epson Projector** with 29 real NECext codes (power, power
 off, HDMI, USB, LAN/screen mirror, menu, arrows, freeze, mute, zoom and more).
+The profile was completed to the full 36-code IRDB set in #17.
 
 ### 12. Nyx burned CPU at 240 MHz and redrew every 70 ms
 The cat menu redrew the 64x64 sprite and the 18x18 ball every 70 ms even when
@@ -102,7 +105,8 @@ The cat was a front blob with no readable face.
 **Fix:** the boot logo now uses the supplied 1792x2400 boot image (front cat
 head, DeepKit, BOOTING...) scaled to 135x181 on the portrait 135x240 boot
 screen. The cat is the original art, not redrawn; it is the only cat image.
-`tools/test_boot_logo.py` checks the RGB565 array against the supplied image.
+`tools/test_boot_logo.py` re-quantises the supplied image and checks the
+palette and the 8-bit index array against it.
 The in-app cat (Nyx) is a separate, fully procedural scene, not a bitmap.
 
 ### 16. Idle sleep only worked on the main menu

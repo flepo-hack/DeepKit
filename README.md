@@ -96,7 +96,7 @@ The merge step writes `Bruce-m5stack-sticks3.bin`; the shipped
 ```bash
 python3 tools/deepkit_preview.py   # Nyx states + category grid -> deepkit_preview.png
 python3 tools/gen_menu_shots.py    # every menu -> deepkit_all_menus.png contact sheet
-python3 tools/test_boot_logo.py    # boot logo RGB565 check
+python3 tools/test_boot_logo.py    # boot logo palette/index check
 ```
 
 These need Pillow (`pip install pillow`). The previews draw the same

@@ -36,5 +36,5 @@ __pycache__/
 .venv/
 
 # PlatformIO build logs and merged images
-.pio-build*.log
+.pio-*.log
 Bruce-*.bin

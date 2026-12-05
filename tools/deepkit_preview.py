@@ -599,7 +599,7 @@ def screen_home_grid():
         col = SEC if idx == sel else PRI
         draw_icon(d, icon, cell_x + cw / 2, cell_y + 19, 10, col)
         text(d, (cell_x + cw / 2, cell_y + ch - 12), label, SEC, 6.5, idx == sel, anchor="ma")
-    text_center(d, H - 10, "M5 next   Side prev   hold: menu", PRI, 7)
+    text_center(d, H - 10, "M5 next   Side prev", PRI, 7)
     return img
 
 
@@ -635,13 +635,14 @@ def screen_system():
 
 
 def screen_sleep_info():
+    """Mirrors deepSleepInfo() in src/core/deepkit_ui.cpp."""
     img, d = new_screen()
-    status_bar(d, "Deep Sleep")
-    draw_icon(d, "sleep", W / 2, 50, 18, SEC)
-    text_center(d, 78, "30 s idle -> deep sleep", SEC, 9, True)
-    text_center(d, 91, "CPU, WiFi and Bluetooth off", SEC, 8)
-    text_center(d, 104, "Nyx keeps her yarn score", SEC, 8)
-    text_center(d, 117, "wake: M5 or Side button", SEC, 8)
+    text_center(d, 18, "Deep Sleep", SEC, 13, True)
+    text_center(d, 48, "30 s idle -> deep sleep", PRI, 8)
+    text_center(d, 62, "CPU, WiFi and Bluetooth off", PRI, 8)
+    text_center(d, 76, "Nyx keeps her yarn score", PRI, 8)
+    text_center(d, 90, "wake: M5 or Side", PRI, 8)
+    text_center(d, 110, "any key sleeps now", SEC, 8)
     return img
 
 

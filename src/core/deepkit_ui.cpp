@@ -523,7 +523,12 @@ void enterState(NyxState s, uint32_t now) {
             break;
         case NYX_SLEEP: speech("zzz...", 2000, now); break;
         case NYX_GROOM: speech("Clean paw.", 2000, now); break;
-        case NYX_HISS: speech("HSSS!", 2000, now); break;
+        case NYX_HISS:
+            // A chase can end with the cat at the right edge; bring her back in
+            // so the spray is not drawn off-screen for the next second.
+            if (catX > 150.0f) catX = 150.0f;
+            speech("HSSS!", 2000, now);
+            break;
         default: speech(random(2) ? "Mrrp?" : "Funny, right?", 2000, now); break;
     }
 }
@@ -618,6 +623,20 @@ void autoBehaviour(uint32_t now) {
 }
 
 void nyxHome() {
+    // The scene is laid out for the landscape panel. If the user picked a
+    // portrait rotation in Flip Screen, draw at the paired landscape rotation
+    // and restore the choice (and the layout globals) before returning.
+    const int savedRot = bruceConfigPins.rotation;
+    const int savedW = tftWidth;
+    const int savedH = tftHeight;
+    const bool portrait = (savedRot & 1) == 0;
+    if (portrait) {
+        const int land = savedRot ^ 3;  // 0 -> 3, 2 -> 1
+        tft.setRotation(land);
+        tft.setRotation(land);  // the S3 sometimes drops the first SPI command
+        tftWidth = tft.width();
+        tftHeight = tft.height();
+    }
     palette();
     uint32_t prevCpu = getCpuFrequencyMhz();
     if (prevCpu > 80) setCpuFrequencyMhz(80);
@@ -694,6 +713,12 @@ void nyxHome() {
     ballAlive = false;
     bubbleText = nullptr;
     tft.fillScreen(bruceConfig.bgColor);
+    if (portrait) {
+        tft.setRotation(savedRot);
+        tft.setRotation(savedRot);
+        tftWidth = savedW;
+        tftHeight = savedH;
+    }
 }
 
 }  // namespace
@@ -704,8 +729,13 @@ void nyxHome() {
 void deepkitBootScreen() {
     palette();
     // The supplied boot logo is portrait; the StickS3 panel is 135x240 in
-    // rotation 0. Show the image unchanged, then switch back to landscape.
-    tft.setRotation(0);
+    // rotation 0. Draw it on the portrait pair of the configured rotation, then
+    // restore that rotation: begin_tft() ran before this screen, and nothing
+    // after it sets the rotation again (the menus inherit whatever we leave).
+    const int rot = bruceConfigPins.rotation;
+    const int splashRot = (rot & 1) ? (rot ^ 3) : rot;  // 3 -> 0, 1 -> 2
+    tft.setRotation(splashRot);
+    tft.setRotation(splashRot);  // the S3 sometimes drops the first SPI command
     tft.fillScreen(TFT_BLACK);
     // The logo is 8-bit indexed (24 KB instead of 49 KB). tft_logger has no
     // palette overload, so expand one row at a time into a small buffer.
@@ -720,7 +750,8 @@ void deepkitBootScreen() {
         if (check(AnyKeyPress)) break;
         delay(30);
     }
-    tft.setRotation(1);
+    tft.setRotation(rot);
+    tft.setRotation(rot);
     tft.fillScreen(bgC);
 }
 
@@ -732,21 +763,21 @@ void deepSleepInfo() {
     palette();
     tft.fillScreen(bgC);
     tft.setTextColor(secC, bgC);
-    tft.setTextSize(2);
+    tft.setTextSize(1);  // Font2 at 1x is 16 px: a title that still leaves room
     tft.drawCentreString("Deep Sleep", tftWidth / 2, 18, 2);
-    tft.setTextSize(1);
     tft.setTextColor(priC, bgC);
     char timeoutLine[40];
     if (bruceConfig.sleepTimeout > 0)
         snprintf(timeoutLine, sizeof(timeoutLine), "%d s idle -> deep sleep", bruceConfig.sleepTimeout);
     else
         snprintf(timeoutLine, sizeof(timeoutLine), "idle sleep is off");
+    // The 16 px title ends at y=34, so the body starts at 48.
     tft.drawCentreString(timeoutLine, tftWidth / 2, 48, 1);
     tft.drawCentreString("CPU, WiFi and Bluetooth off", tftWidth / 2, 62, 1);
     tft.drawCentreString("Nyx keeps her yarn score", tftWidth / 2, 76, 1);
     tft.drawCentreString("wake: M5 or Side", tftWidth / 2, 90, 1);
     tft.setTextColor(secC, bgC);
-    tft.drawCentreString("Press any key", tftWidth / 2, 110, 1);
+    tft.drawCentreString("any key sleeps now", tftWidth / 2, 110, 1);
     unsigned long t0 = millis();
     while (millis() - t0 < 2500) {
         if (check(AnyKeyPress)) break;
