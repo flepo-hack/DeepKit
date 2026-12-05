@@ -511,6 +511,9 @@ void enterState(NyxState s, uint32_t now) {
     // ball simulation, or it keeps bouncing (and expanding the dirty rect)
     // beside a sleeping cat.
     ballAlive = (s == NYX_PLAY);
+    // A chase leaves the cat at the right edge; every other pose draws further
+    // right than PLAY, so bring her back or the tail is clipped for a moment.
+    if (s != NYX_PLAY && catX > 168.0f) catX = 168.0f;
     switch (s) {
         case NYX_PLAY:
             ballAlive = true;
@@ -524,8 +527,7 @@ void enterState(NyxState s, uint32_t now) {
         case NYX_SLEEP: speech("zzz...", 2000, now); break;
         case NYX_GROOM: speech("Clean paw.", 2000, now); break;
         case NYX_HISS:
-            // A chase can end with the cat at the right edge; bring her back in
-            // so the spray is not drawn off-screen for the next second.
+            // The spray starts at the muzzle, further right than the idle pose.
             if (catX > 150.0f) catX = 150.0f;
             speech("HSSS!", 2000, now);
             break;
@@ -626,7 +628,8 @@ void nyxHome() {
     // The scene is laid out for the landscape panel. If the user picked a
     // portrait rotation in Flip Screen, draw at the paired landscape rotation
     // and restore the choice (and the layout globals) before returning.
-    const int savedRot = bruceConfigPins.rotation;
+    // Mask the saved value: a hand-edited config could hold a rotation outside 0..3.
+    const int savedRot = bruceConfigPins.rotation & 3;
     const int savedW = tftWidth;
     const int savedH = tftHeight;
     const bool portrait = (savedRot & 1) == 0;
@@ -732,7 +735,7 @@ void deepkitBootScreen() {
     // rotation 0. Draw it on the portrait pair of the configured rotation, then
     // restore that rotation: begin_tft() ran before this screen, and nothing
     // after it sets the rotation again (the menus inherit whatever we leave).
-    const int rot = bruceConfigPins.rotation;
+    const int rot = bruceConfigPins.rotation & 3;  // a hand-edited config could hold 4..255
     const int splashRot = (rot & 1) ? (rot ^ 3) : rot;  // 3 -> 0, 1 -> 2
     tft.setRotation(splashRot);
     tft.setRotation(splashRot);  // the S3 sometimes drops the first SPI command
