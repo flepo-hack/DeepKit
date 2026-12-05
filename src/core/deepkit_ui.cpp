@@ -547,12 +547,14 @@ void nextMood(uint32_t now) {
 
 void updateCat(uint32_t now) {
     if (state == NYX_PLAY) {
+        // The play pose reaches 58 px right of catX, so 182 is the last column
+        // where the back and tail still fit on the 240 px panel.
         float target = ballX - 16;
         if (target < 44) target = 44;
-        if (target > 196) target = 196;
+        if (target > 182) target = 182;
         catX += (target - catX) * 0.16f;
         if (catX < 40) catX = 40;
-        if (catX > 200) catX = 200;
+        if (catX > 182) catX = 182;
     } else {
         catX += (80.0f - catX) * 0.08f;
     }
