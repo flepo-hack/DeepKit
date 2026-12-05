@@ -707,7 +707,14 @@ void deepkitBootScreen() {
     // rotation 0. Show the image unchanged, then switch back to landscape.
     tft.setRotation(0);
     tft.fillScreen(TFT_BLACK);
-    tft.pushImage(0, BOOT_LOGO_Y, BOOT_LOGO_W, BOOT_LOGO_H, BOOT_LOGO);
+    // The logo is 8-bit indexed (24 KB instead of 49 KB). tft_logger has no
+    // palette overload, so expand one row at a time into a small buffer.
+    static uint16_t row[BOOT_LOGO_W];
+    for (int y = 0; y < BOOT_LOGO_H; y++) {
+        const uint8_t *src = &BOOT_LOGO[y * BOOT_LOGO_W];
+        for (int x = 0; x < BOOT_LOGO_W; x++) row[x] = BOOT_LOGO_PAL[src[x]];
+        tft.pushImage(0, BOOT_LOGO_Y + y, BOOT_LOGO_W, 1, row);
+    }
     unsigned long t0 = millis();
     while (millis() - t0 < 3000) {
         if (check(AnyKeyPress)) break;

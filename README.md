@@ -71,10 +71,12 @@ Bugs and limits: [`BUGS.md`](BUGS.md).
   RFID and Ethernet menus are removed from the main menu. Everything else is identical.
   Lite is the default because a bare StickS3 has no external modules.
 
-Current: full **4.88 MB**, lite **4.57 MB** (308 KB smaller). The Nyx scene is
+Current: full **4.85 MB**, lite **4.54 MB** (308 KB smaller). The Nyx scene is
 drawn from primitives, so the whole cat costs about 13 KB of flash; there are
-no sprite assets in the image. The full app uses 94% of its 5 MB partition and
-the lite app 88%, which is why lite exists.
+no sprite assets in the image. The boot logo keeps the supplied art in a
+256-colour palette (24 KB instead of 49 KB), which is why both images are
+about 24 KB smaller than earlier builds. The full app uses 94% of its 5 MB
+partition and the lite app 88%, which is why lite exists.
 
 ## Build from source
 

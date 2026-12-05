@@ -13,9 +13,11 @@ list.
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
 | `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - RF, NRF24, LoRa, FM, GPS, RFID and Ethernet menus are removed from the main menu. Everything else is identical. |
 
-Current images: full **4,875,920 B**, lite **4,567,792 B** (lite is 308,128 B
+Current images: full **4,852,032 B**, lite **4,544,032 B** (lite is 308,000 B
 smaller). The app uses 94% of the 5 MB factory partition (lite: 88%). The Nyx
 cat is drawn from primitives and adds about 13 KB; there are no sprite assets.
+The boot logo ships as the supplied art in a 256-colour palette (24 KB instead
+of 49 KB), which is why both images are about 24 KB smaller than earlier builds.
 
 `installer.bat` and `flash.sh` ask which image to flash. **Lite is the
 default.** The installer cannot detect modules over USB, so choose lite
