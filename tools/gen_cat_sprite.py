@@ -92,17 +92,17 @@ def draw_cat(blink=False, paw_up=False):
 
     # left (near) arm: reaches the keyboard, or lifts while typing
     if paw_up:
-        line([(16, 42), (12, 47), (8, 49)], "OUTLINE", 7)
-        line([(16, 42), (12, 47), (8, 49)], "FUR", 5)
-        ellipse((3, 45, 14, 53), "CREAM", "OUTLINE")
-        for tx in (6, 9, 12):
-            line([(tx, 48), (tx, 51)], "OUTLINE", 1)
+        line([(21, 42), (18, 47), (15, 49)], "OUTLINE", 7)
+        line([(21, 42), (18, 47), (15, 49)], "FUR", 5)
+        ellipse((10, 47, 20, 55), "CREAM", "OUTLINE")
+        for tx in (12, 15, 18):
+            line([(tx, 50), (tx, 53)], "OUTLINE", 1)
     else:
-        line([(16, 42), (12, 50), (7, 57)], "OUTLINE", 7)
-        line([(16, 42), (12, 50), (7, 57)], "FUR", 5)
-        ellipse((1, 54, 14, 63), "CREAM", "OUTLINE")
+        line([(21, 42), (16, 53), (10, 61)], "OUTLINE", 7)
+        line([(21, 42), (16, 53), (10, 61)], "FUR", 5)
+        ellipse((1, 57, 14, 63), "CREAM", "OUTLINE")
         for tx in (4, 7, 10, 13):
-            line([(tx, 57), (tx, 62)], "OUTLINE", 1)
+            line([(tx, 60), (tx, 62)], "OUTLINE", 1)
 
     # --- ears -------------------------------------------------------------
     poly([(12, 15), (16, 0), (27, 10)], "FUR", "OUTLINE")
@@ -140,14 +140,16 @@ def draw_cat(blink=False, paw_up=False):
     else:
         for ex in (16, 31):
             ellipse((ex, 15, ex + 8, 23), "MINT", "OUTLINE")
-            ellipse((ex + 3, 16, ex + 5, 22), "EYE_DARK")
-            d.point((ex + 2, 16), fill=C["WHITE"])
-            d.point((ex + 2, 17), fill=C["WHITE"])
+            # pupils sit toward the screen, so the cat reads as looking at the code
+            ellipse((ex + 2, 16, ex + 4, 22), "EYE_DARK")
+            d.point((ex + 1, 16), fill=C["WHITE"])
+            d.point((ex + 1, 17), fill=C["WHITE"])
             line([(ex - 1, 14), (ex + 4, 13), (ex + 8, 14)], "OUTLINE", 1)
 
     # whiskers
     for yy, end in ((24, 22), (26, 26), (28, 30)):
-        line([(15, yy), (3, end)], "CREAM", 1)
+        # the left whiskers are foreshortened: the cat is turned toward the screen
+        line([(15, yy), (10, end)], "CREAM", 1)
         line([(37, yy), (49, end)], "CREAM", 1)
 
     # collar and tag
@@ -158,7 +160,7 @@ def draw_cat(blink=False, paw_up=False):
     line([(13, 12), (13, 24)], "MINT_RIM", 1)
     line([(15, 8), (18, 5)], "MINT_RIM", 1)
     line([(13, 39), (14, 52)], "MINT_RIM", 1)
-    line([(3, 58), (9, 51)], "MINT_RIM", 1)
+    line([(10, 58), (14, 51)], "MINT_RIM", 1)
     # a few fur strokes
     line([(19, 7), (22, 6)], "FUR_HI", 1)
     line([(39, 46), (43, 48)], "FUR_HI", 1)

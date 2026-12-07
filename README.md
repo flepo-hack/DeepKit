@@ -97,7 +97,7 @@ Full list: [`FEATURES.md`](FEATURES.md). Bugs and limits: [`BUGS.md`](BUGS.md).
   identical. Lite is the default because a bare StickS3 has no external modules.
 
 Both images share the same UI, cat, icons and flashing tools. Current sizes:
-full **4,834,208 B**, lite **4,524,784 B**. `SHA256SUMS` contains the checksums.
+full **4,834,288 B**, lite **4,525,104 B**. `SHA256SUMS` contains the checksums.
 
 ## Build from source
 

@@ -28,12 +28,12 @@ def main():
         assert all(0 <= r <= 0xFFFF for r in rows), name
 
     ui = read("src/core/deepkit_ui.cpp")
-    for const in ("C_GREEN", "C_CYAN", "C_MAGENTA", "CAT_X", "TERM_COLS"):
+    for const in ("C_GREEN", "C_CYAN", "C_MAGENTA", "CAT_X", "CAT_CLEAR_X", "TERM_COLS"):
         assert const in ui, const
     # The layout constants in the preview must match the firmware.
     preview = read("tools/deepkit_preview.py")
     for pattern in (
-        r"^CAT_X, CAT_Y = 175, 40$",
+        r"^CAT_X, CAT_Y = 165, 40$",
         r"^SCR_X, SCR_Y, SCR_W, SCR_H = 66, 40, 108, 56$",
         r"^TERM_X, TERM_Y, TERM_COLS, TERM_ROWS, TERM_LH = 69, 50, 17, 5, 8$",
     ):

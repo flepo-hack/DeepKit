@@ -61,8 +61,9 @@ constexpr int DESK_Y = 104;
 constexpr int LAP_X = 62, LAP_Y = 36, LAP_W = 116, LAP_H = 64;
 constexpr int SCR_X = 66, SCR_Y = 40, SCR_W = 108, SCR_H = 56;
 constexpr int TERM_X = 69, TERM_Y = 50, TERM_COLS = 17, TERM_ROWS = 5, TERM_LH = 8;
-constexpr int BASE_X = 54, BASE_Y = 96, BASE_W = 136, BASE_H = 8;
-constexpr int CAT_X = 175, CAT_Y = 40;
+constexpr int BASE_X = 54, BASE_Y = 96, BASE_W = 144, BASE_H = 8;
+constexpr int CAT_X = 165, CAT_Y = 40;
+constexpr int CAT_CLEAR_X = 175;
 constexpr int RAIL_W = 132;
 
 // ---------------------------------------------------------------------------
@@ -379,12 +380,14 @@ uint8_t catPixel(uint8_t frame, int x, int y) {
 }
 
 void drawCatBackground() {
-    drawWallRect(CAT_X, CAT_Y, DK_CAT_W, DESK_Y - CAT_Y);
-    tft.fillRect(CAT_X, DESK_Y, DK_CAT_W, FOOT_Y - DESK_Y, C_DESK);
-    tft.fillRect(CAT_X, FOOT_Y - 5, DK_CAT_W, 5, C_DESK2);
-    tft.drawFastHLine(CAT_X, DESK_Y, DK_CAT_W, C_EDGE);
-    tft.drawFastHLine(CAT_X, DESK_Y + 1, DK_CAT_W, C_GREEN_DIM);
+    const int clearW = CAT_X + DK_CAT_W - CAT_CLEAR_X;
+    drawWallRect(CAT_CLEAR_X, CAT_Y, clearW, DESK_Y - CAT_Y);
+    tft.fillRect(CAT_CLEAR_X, DESK_Y, clearW, FOOT_Y - DESK_Y, C_DESK);
+    tft.fillRect(CAT_CLEAR_X, FOOT_Y - 5, clearW, 5, C_DESK2);
+    tft.drawFastHLine(CAT_CLEAR_X, DESK_Y, clearW, C_EDGE);
+    tft.drawFastHLine(CAT_CLEAR_X, DESK_Y + 1, clearW, C_GREEN_DIM);
     drawLaptopBase();
+    tft.fillEllipse(CAT_X + 34, DESK_Y + 1, 22, 2, C_DIM2);
 }
 
 void drawCatFrame(uint8_t frame) {

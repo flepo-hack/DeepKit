@@ -57,8 +57,8 @@ DESK_Y = 104
 LAP_X, LAP_Y, LAP_W, LAP_H = 62, 36, 116, 64
 SCR_X, SCR_Y, SCR_W, SCR_H = 66, 40, 108, 56
 TERM_X, TERM_Y, TERM_COLS, TERM_ROWS, TERM_LH = 69, 50, 17, 5, 8
-BASE_X, BASE_Y, BASE_W, BASE_H = 54, 96, 136, 8
-CAT_X, CAT_Y = 175, 40
+BASE_X, BASE_Y, BASE_W, BASE_H = 54, 96, 144, 8
+CAT_X, CAT_Y = 165, 40
 RAIL_W = 132
 
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
@@ -421,6 +421,7 @@ def home(frame=8, rail=False, rail_sel=0, message=None):
     draw_window(d)
     draw_desk(d)
     draw_laptop(d)
+    d.ellipse([s(CAT_X + 12), s(DESK_Y - 1), s(CAT_X + 56), s(DESK_Y + 3)], fill=DIM2)
     draw_footer(d, rail)
     draw_header(d, message)
     draw_terminal(d, frame)
