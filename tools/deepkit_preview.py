@@ -59,7 +59,6 @@ SCR_X, SCR_Y, SCR_W, SCR_H = 66, 40, 108, 56
 TERM_X, TERM_Y, TERM_COLS, TERM_ROWS, TERM_LH = 69, 50, 17, 5, 8
 BASE_X, BASE_Y, BASE_W, BASE_H = 54, 96, 136, 8
 CAT_X, CAT_Y = 175, 40
-HEAD_X, HEAD_Y = 120, 21
 RAIL_W = 132
 
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
