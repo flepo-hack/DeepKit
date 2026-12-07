@@ -21,7 +21,7 @@ python3 flash.py                 # asks full/lite
 python3 flash.py --mode lite     # bare StickS3 (recommended)
 python3 flash.py --port COM7     # Windows
 python3 flash.py --file my.bin   # flash a local build
-python3 flash.py --check         # verify a local image only
+python3 flash.py --check         # verify lite (add --mode full)
 ```
 
 The script downloads the release image when needed, checks the size and

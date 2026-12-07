@@ -155,11 +155,17 @@ def resolve_image(args):
         return path, None
 
     mode = args.mode
-    if mode == "ask":
+    if mode == "ask" and args.check:
+        mode = "lite"
+        say("Checking the lite image (use --mode full to check the full image).")
+    elif mode == "ask":
         say("Select the firmware:")
         say("  1) Full - every module (RF, NRF24, LoRa, FM, GPS, RFID, Ethernet)")
         say("  2) Lite - bare StickS3, module menus removed (recommended)")
-        choice = input("Choose [1/2] (default 2): ").strip()
+        try:
+            choice = input("Choose [1/2] (default 2): ").strip()
+        except EOFError:
+            choice = ""
         mode = "full" if choice == "1" else "lite"
     name = FILES[mode]
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), name)
