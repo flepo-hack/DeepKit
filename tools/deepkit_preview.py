@@ -37,6 +37,7 @@ GREEN = (90, 255, 150)
 GREEN_DIM = (40, 170, 100)
 CYAN = (80, 230, 255)
 MAGENTA = (255, 70, 150)
+PRI = (189, 0, 255)  # bruceConfig.priColor default 0xB81F
 PINK = (255, 150, 190)
 WHITE = (240, 245, 255)
 DIM = (90, 105, 135)
@@ -588,12 +589,12 @@ def list_menu(title, labels, selected=0, page=0, per=5):
     for i, label in enumerate(chunk):
         sel = (i == selected)
         if sel:
-            rrect(d, box_x + 2, y, box_w - 4, 19, 4, MAGENTA)
+            rrect(d, box_x + 2, y, box_w - 4, 19, 4, PRI)
             rect(d, box_x + 2, y + 1, 2, 17, CYAN)
-            line(d, box_x + 8, y + 1, box_x + box_w - 8, y + 1, (190, 40, 110))
-        border = WHITE if sel else (110, 30, 90)
+            line(d, box_x + 8, y + 1, box_x + box_w - 8, y + 1, (120, 0, 180))
+        border = WHITE if sel else (70, 20, 110)
         rrect(d, box_x + 2, y, box_w - 4, 19, 4, None, False, border)
-        badge_bg = MAGENTA if sel else (26, 32, 52)
+        badge_bg = PRI if sel else (26, 32, 52)
         rrect(d, box_x + 4, y + 2, 14, 14, 3, badge_bg)
         if not sel:
             rrect(d, box_x + 4, y + 2, 14, 14, 3, None, False, border)
@@ -620,15 +621,15 @@ def grid_menu(labels, selected=0):
         r, c = divmod(i, cols)
         x, y = x0 + c * cw, y0 + r * ch
         sel = i == selected
-        bg = MAGENTA if sel else (26, 32, 52)
-        border = WHITE if sel else (110, 30, 90)
+        bg = PRI if sel else (26, 32, 52)
+        border = WHITE if sel else (70, 20, 110)
         rrect(d, x + 1, y + 1, cw - 2, ch - 2, 5, bg)
         rrect(d, x + 1, y + 1, cw - 2, ch - 2, 5, None, False, border)
         if sel:
             rect(d, x + 5, y + 2, cw - 10, 2, CYAN)
         icon_center(d, icon_for_label(label), x + cw // 2, y + 18, 26, WHITE if sel else CYAN)
         text_center(d, x + cw // 2, y + ch - 12, label[:12], WHITE, 5.6)
-    text_center(d, W // 2, H - 9, "M5 next   Side prev", MAGENTA, 5.4)
+    text_center(d, W // 2, H - 9, "M5 next   Side prev", PRI, 5.4)
     return img
 
 
@@ -644,12 +645,12 @@ def carousel(title, labels, selected=0):
     card_w = min(W - 20, sel_w + 22)
     rrect(d, (W - card_w) // 2, mid - 11, card_w, 22, 5, (26, 32, 52))
     rect(d, (W - card_w) // 2 + 2, mid - 8, 2, 16, CYAN)
-    text_center(d, W // 2, mid - 8, label, MAGENTA, 12.0)
-    line(d, W // 2 - sel_w // 2, mid + 11, W // 2 + sel_w // 2, mid + 11, MAGENTA)
+    text_center(d, W // 2, mid - 8, label, PRI, 12.0)
+    line(d, W // 2 - sel_w // 2, mid + 11, W // 2 + sel_w // 2, mid + 11, PRI)
     for k in (1, 2):
         idx = (selected + k) % len(labels)
         text_center(d, W // 2, mid + k * 22 - 4, labels[idx], WHITE, 7.0)
-    rect(d, W - 5, selected * H // len(labels), 5, H // len(labels), MAGENTA)
+    rect(d, W - 5, selected * H // len(labels), 5, H // len(labels), PRI)
     return img
 
 
@@ -661,8 +662,8 @@ def dialog(title, message, buttons=("No", "Yes")):
     bw = W // n - 12
     for i, b in enumerate(buttons):
         x = 6 + i * (W // n)
-        rrect(d, x, 92, bw, 16, 8, MAGENTA if i == n - 1 else None, i == n - 1, WHITE if i == n - 1 else MAGENTA)
-        text_center(d, x + bw // 2, 96, b, INK if i == n - 1 else MAGENTA, 6.2)
+        rrect(d, x, 92, bw, 16, 8, PRI if i == n - 1 else None, i == n - 1, WHITE if i == n - 1 else PRI)
+        text_center(d, x + bw // 2, 96, b, INK if i == n - 1 else PRI, 6.2)
     return img
 
 
@@ -685,7 +686,7 @@ def deep_sleep():
     text_center(d, W // 2, 70, "30 s idle -> deep sleep", GREEN, 5.8)
     text_center(d, W // 2, 84, "WiFi + Bluetooth off   LOC kept", DIM, 5.6)
     text_center(d, W // 2, 96, "wake: M5 or Side", DIM, 5.6)
-    text_center(d, W // 2, 110, "sleeping in 2", MAGENTA, 6.2)
+    text_center(d, W // 2, 110, "sleeping in 2", PRI, 6.2)
     return img
 
 
