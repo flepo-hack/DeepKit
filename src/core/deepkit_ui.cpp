@@ -61,7 +61,7 @@ constexpr int DESK_Y = 104;
 constexpr int LAP_X = 62, LAP_Y = 36, LAP_W = 116, LAP_H = 64;
 constexpr int SCR_X = 66, SCR_Y = 40, SCR_W = 108, SCR_H = 56;
 constexpr int TERM_X = 69, TERM_Y = 50, TERM_COLS = 17, TERM_ROWS = 5, TERM_LH = 8;
-constexpr int BASE_X = 54, BASE_Y = 100, BASE_W = 132, BASE_H = 8;
+constexpr int BASE_X = 54, BASE_Y = 96, BASE_W = 136, BASE_H = 8;
 constexpr int CAT_X = 175, CAT_Y = 40;
 constexpr int RAIL_W = 132;
 
@@ -230,7 +230,7 @@ void drawLaptopBase() {
     tft.fillRoundRect(BASE_X, BASE_Y, BASE_W, BASE_H, 2, C_DESK2);
     tft.drawFastHLine(BASE_X + 2, BASE_Y, BASE_W - 4, C_EDGE);
     for (int row = 0; row < 2; row++) {
-        for (int i = 0; i < 16; i++) {
+        for (int i = 0; i < 20; i++) {
             int kx = BASE_X + 6 + i * 7;
             if (kx + 4 > BASE_X + BASE_W - 4) break;
             tft.fillRect(kx, BASE_Y + 2 + row * 3, 4, 2, C_DIM2);

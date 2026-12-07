@@ -101,6 +101,27 @@ full **4,834,208 B**, lite **4,524,784 B**. `SHA256SUMS` contains the checksums.
 
 ## Build from source
 
+### Windows: lite builder
+
+Double-click **`build-lite.bat`**. It checks Python 3, offers to install
+PlatformIO if it is missing, builds `m5stack-sticks3-lite`, copies the merged
+image to `DeepKit-M5StickS3-8MB-lite.bin` and updates `SHA256SUMS`.
+
+```bat
+build-lite.bat                    :: build + package
+build-lite.bat --check            :: build + verify
+build-lite.bat --flash --port COM7
+build-lite.bat --no-build         :: package an existing build
+```
+
+The same core works on Linux and macOS:
+
+```bash
+python3 tools/build_lite.py --check
+```
+
+### Manual PlatformIO build
+
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install platformio

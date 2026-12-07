@@ -14,6 +14,21 @@ DeepKit is a single image for the **M5StickS3** (ESP32-S3, 8 MB flash,
 | `tools/flash_wifi.py` + M5Launcher | Any device already running M5Launcher | Serves the image over your LAN; install it from the device. |
 | Android phone + USB-OTG | Termux or a serial app | `python flash.py --port /dev/ttyACM0` |
 
+## Build a lite image on Windows
+
+Double-click **`build-lite.bat`** in the repository root. It builds the lite
+environment, copies `DeepKit-M5StickS3-8MB-lite.bin` and updates
+`SHA256SUMS`. Python 3 is required; if PlatformIO is missing the script offers
+to install it with pip.
+
+```bat
+build-lite.bat
+build-lite.bat --check
+build-lite.bat --flash --port COM7
+```
+
+On Linux/macOS use `python3 tools/build_lite.py` with the same flags.
+
 ## USB in one command
 
 ```bash

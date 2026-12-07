@@ -57,7 +57,7 @@ DESK_Y = 104
 LAP_X, LAP_Y, LAP_W, LAP_H = 62, 36, 116, 64
 SCR_X, SCR_Y, SCR_W, SCR_H = 66, 40, 108, 56
 TERM_X, TERM_Y, TERM_COLS, TERM_ROWS, TERM_LH = 69, 50, 17, 5, 8
-BASE_X, BASE_Y, BASE_W, BASE_H = 54, 100, 132, 8
+BASE_X, BASE_Y, BASE_W, BASE_H = 54, 96, 136, 8
 CAT_X, CAT_Y = 175, 40
 HEAD_X, HEAD_Y = 120, 21
 RAIL_W = 132
@@ -285,7 +285,7 @@ def draw_laptop(d):
     rrect(d, BASE_X, BASE_Y, BASE_W, BASE_H, 2, DESK2)
     line(d, BASE_X + 2, BASE_Y, BASE_X + BASE_W - 2, BASE_Y, EDGE)
     for row in range(2):
-        for i in range(16):
+        for i in range(20):
             kx = BASE_X + 6 + i * 7
             if kx + 4 > BASE_X + BASE_W - 4:
                 break
