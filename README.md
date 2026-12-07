@@ -141,7 +141,7 @@ python3 tools/gen_cat_sprite.py    # regenerate the 64x64 Nyx sprite + preview
 python3 tools/deepkit_preview.py   # boot, home, rail, grid, menus, dialog
 python3 tools/gen_home_gif.py      # animated Nyx typing preview (GIF)
 python3 tools/gen_menu_shots.py    # every menu + deepkit_all_menus.png contact sheet
-python3 tools/test_deepkit_assets.py  # icon table + layout constants check
+python3 tools/test_deepkit_assets.py  # icons, cat frames, paw/screen geometry
 ```
 
 These need Pillow (`pip install pillow`). The previews use the same layout,

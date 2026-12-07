@@ -9,6 +9,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_icons
+import gen_cat_sprite
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -50,7 +51,32 @@ def main():
     assert "const uint16_t DK_CAT_PALETTE[16]" in sprite
     for frame in range(4):
         assert "const uint8_t DK_CAT_FRAME_%d[2048]" % frame in sprite, frame
-    print("ok: %d icons, %d-byte rows, 4 cat frames, layout constants match" % (len(gen_icons.ICONS), 16))
+
+    # The cat sits at x=165. Its head, whiskers, arm and rim light must stop at
+    # the screen edge (global x=174), while the near paw must land on the keys.
+    cat_x = 165
+    screen_right = 174
+    down = gen_cat_sprite.draw_cat(blink=False, paw_up=False)
+    up = gen_cat_sprite.draw_cat(blink=False, paw_up=True)
+    for img, label in ((down, "paw down"), (up, "paw up")):
+        for ly in range(0, 57):
+            for lx in range(0, screen_right - cat_x + 1):
+                assert img.getpixel((lx, ly))[3] == 0, (label, lx, ly)
+    cream = (*gen_cat_sprite.C["CREAM"], 255)
+
+    def cream_on_keys(img):
+        return sum(
+            1
+            for ly in range(58, 63)
+            for lx in range(0, 30)
+            if img.getpixel((lx, ly)) == cream
+        )
+
+    down_keys = cream_on_keys(down)
+    up_keys = cream_on_keys(up)
+    assert down_keys > up_keys, (down_keys, up_keys)
+    print("ok: %d icons, %d-byte rows, 4 cat frames, paw on keys (%d/%d), no screen overlap, layout constants match"
+          % (len(gen_icons.ICONS), 16, down_keys, up_keys))
 
 
 if __name__ == "__main__":
