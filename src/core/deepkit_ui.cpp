@@ -77,18 +77,12 @@ constexpr int RAIL_W = 132;
 // ---------------------------------------------------------------------------
 // State
 // ---------------------------------------------------------------------------
-enum CatMode : uint8_t { CAT_TYPING, CAT_BURST, CAT_PET, CAT_SLEEP };
-
 RTC_DATA_ATTR static uint16_t catLines = 0;
 
-CatMode mode = CAT_TYPING;
-uint32_t modeSince = 0;
 uint32_t lastKey = 0;
 uint32_t lastFrame = 0;
 uint32_t lastHead = 0;
 uint32_t lastChar = 0;
-uint32_t burstUntil = 0;
-uint32_t petUntil = 0;
 
 char term[TERM_ROWS][TERM_COLS + 1];
 uint8_t termLen[TERM_ROWS];
@@ -344,15 +338,6 @@ void termDrawAll() {
     }
 }
 
-void termSleepScreen() {
-    tft.fillRect(TERM_X, TERM_Y, SCR_W - 6, TERM_ROWS * TERM_LH, C_SCREEN);
-    tft.setTextSize(1);
-    tft.setTextColor(C_GREEN_DIM, C_SCREEN);
-    tft.drawCentreString("zzz...", SCR_X + SCR_W / 2, TERM_Y + 14, 1);
-    tft.setTextColor(C_DIM, C_SCREEN);
-    tft.drawCentreString("nyx is sleeping", SCR_X + SCR_W / 2, TERM_Y + 26, 1);
-}
-
 void termCursor(bool on) {
     if (termCol >= TERM_COLS) {
         cursorOn = on;
@@ -390,8 +375,6 @@ void termScroll() {
 }
 
 void termTick(uint32_t now) {
-    if (mode == CAT_SLEEP) return;
-
     if (lineDone) {
         if ((int32_t)(now - lineDoneAt) >= 0) {
             lineDone = false;
@@ -423,20 +406,6 @@ void termTick(uint32_t now) {
     termCursor(true);
 }
 
-void termMatrix(uint32_t now) {
-    static const char glyphs[] = "01<>[]{}#$%&*+=/\\|";
-    tft.fillRect(TERM_X, TERM_Y, SCR_W - 6, TERM_ROWS * TERM_LH, C_SCREEN);
-    tft.setTextSize(1);
-    for (int row = 0; row < TERM_ROWS; row++) {
-        for (int col = 0; col < TERM_COLS; col++) {
-            if ((int)((now / 40 + row * 7 + col * 13) % 5) == 0) continue;
-            char g[2] = {glyphs[(row * 13 + col * 7 + (int)(now / 60)) % (int)(sizeof(glyphs) - 1)], 0};
-            tft.setTextColor((row + col) % 4 ? C_GREEN_DIM : C_GREEN, C_SCREEN);
-            tft.drawString(String(g), TERM_X + col * 6, TERM_Y + row * TERM_LH, 1);
-        }
-    }
-}
-
 // ---------------------------------------------------------------------------
 // Nyx
 // ---------------------------------------------------------------------------
@@ -463,12 +432,9 @@ void drawCatHead(uint32_t now, bool blink, int bob, int ear, int pupilDx) {
     for (int side = -1; side <= 1; side += 2) {
         int ex = hx + side * 7;
         int ey = hy - 2;
-        if (blink || mode == CAT_SLEEP) {
+        if (blink) {
             tft.drawLine(ex - 4, ey, ex, ey + 1, C_INK);
             tft.drawLine(ex, ey + 1, ex + 4, ey, C_INK);
-        } else if (mode == CAT_PET) {
-            tft.drawLine(ex - 4, ey + 1, ex, ey - 2, C_INK);
-            tft.drawLine(ex, ey - 2, ex + 4, ey + 1, C_INK);
         } else {
             tft.fillEllipse(ex, ey, 4, 5, C_EYE);
             tft.fillEllipse(ex + pupilDx, ey + 1, 2, 3, C_INK);
@@ -481,14 +447,8 @@ void drawCatHead(uint32_t now, bool blink, int bob, int ear, int pupilDx) {
     tft.fillEllipse(hx + 4, hy + 6, 4, 3, C_CREAM);
     tft.fillEllipse(hx, hy + 7, 5, 3, C_CREAM);
     tft.fillTriangle(hx - 2, hy + 5, hx + 2, hy + 5, hx, hy + 7, C_PINK);
-    if (mode == CAT_BURST) {
-        tft.fillEllipse(hx, hy + 9, 3, 2, C_INK);
-        tft.fillTriangle(hx - 2, hy + 8, hx, hy + 8, hx - 1, hy + 10, C_WHITE);
-        tft.fillTriangle(hx + 2, hy + 8, hx, hy + 8, hx + 1, hy + 10, C_WHITE);
-    } else {
-        tft.drawLine(hx, hy + 7, hx - 2, hy + 9, C_INK);
-        tft.drawLine(hx, hy + 7, hx + 2, hy + 9, C_INK);
-    }
+    tft.drawLine(hx, hy + 7, hx - 2, hy + 9, C_INK);
+    tft.drawLine(hx, hy + 7, hx + 2, hy + 9, C_INK);
 
     tft.drawLine(hx - 8, hy + 5, hx - 20, hy + 2, C_CREAM);
     tft.drawLine(hx - 8, hy + 7, hx - 21, hy + 7, C_CREAM);
@@ -496,11 +456,6 @@ void drawCatHead(uint32_t now, bool blink, int bob, int ear, int pupilDx) {
     tft.drawLine(hx + 8, hy + 5, hx + 20, hy + 2, C_CREAM);
     tft.drawLine(hx + 8, hy + 7, hx + 21, hy + 7, C_CREAM);
     tft.drawLine(hx + 8, hy + 9, hx + 20, hy + 12, C_CREAM);
-
-    if (mode == CAT_PET) {
-        tft.fillEllipse(hx - 12, hy + 6, 4, 2, C_PINK);
-        tft.fillEllipse(hx + 12, hy + 6, 4, 2, C_PINK);
-    }
 
     tft.fillRect(hx - 13, hy + 13, 26, 4, C_MAGENTA);
     tft.fillRect(hx - 13, hy + 13, 26, 1, C_PINK);
@@ -576,33 +531,6 @@ void drawSteam(uint32_t now) {
     }
 }
 
-void drawHearts(uint32_t now) {
-    if (mode != CAT_PET) return;
-    for (int i = 0; i < 3; i++) {
-        int t = (int)((now - modeSince) / 12 + i * 70) % 120;
-        int x = 96 + i * 18 + (int)(sinf((float)t * 0.15f) * 3.0f);
-        int y = 30 - t / 4;
-        if (y < 2) continue;
-        tft.drawPixel(x, y, C_PINK);
-        tft.drawPixel(x - 1, y - 1, C_PINK);
-        tft.drawPixel(x + 1, y - 1, C_PINK);
-        tft.drawPixel(x, y + 1, C_PINK);
-        tft.drawPixel(x - 2, y, C_PINK);
-        tft.drawPixel(x + 2, y, C_PINK);
-    }
-}
-
-void drawZzz(uint32_t now) {
-    if (mode != CAT_SLEEP) return;
-    int off = (int)((now / 300) % 3);
-    tft.setTextSize(1);
-    tft.setTextColor(C_CYAN, C_WALL);
-    tft.drawString("z", 146, 22 - off, 1);
-    tft.drawString("z", 154, 16 - off, 1);
-    tft.setTextColor(C_DIM, C_WALL);
-    tft.drawString("z", 162, 11 - off, 1);
-}
-
 // ---------------------------------------------------------------------------
 // Chrome
 // ---------------------------------------------------------------------------
@@ -647,15 +575,25 @@ void drawHeader(uint32_t now, const char *message, uint32_t messageUntil) {
 void drawFooter() {
     tft.fillRect(0, FOOT_Y, tftWidth, tftHeight - FOOT_Y, C_BG);
     const int y = FOOT_Y + 2;
-    int w1 = keycapWidth("M5") + 4 + 4 * 6;
-    int w2 = keycapWidth("SIDE") + 4 + 3 * 6;
-    int w3 = keycapWidth("HOLD") + 4 + 4 * 6;
-    int gap = 7;
-    int total = w1 + w2 + w3 + gap * 2;
-    int x = (tftWidth - total) / 2;
-    x += drawKeycap(x, y, "M5", "hack", C_GREEN) + gap;
-    x += drawKeycap(x, y, "SIDE", "pet", C_CYAN) + gap;
-    drawKeycap(x, y, "HOLD", "menu", C_MAGENTA);
+    const int gap = 7;
+    int w1, w2, w3 = 0;
+    if (railOpen) {
+        w1 = keycapWidth("M5") + 4 + 4 * 6;
+        w2 = keycapWidth("SIDE") + 4 + 4 * 6;
+        w3 = keycapWidth("HOLD") + 4 + 2 * 6;
+        int total = w1 + w2 + w3 + gap * 2;
+        int x = (tftWidth - total) / 2;
+        x += drawKeycap(x, y, "M5", "next", C_GREEN) + gap;
+        x += drawKeycap(x, y, "SIDE", "prev", C_CYAN) + gap;
+        drawKeycap(x, y, "HOLD", "ok", C_MAGENTA);
+    } else {
+        w1 = keycapWidth("M5") + 4 + 4 * 6;
+        w2 = keycapWidth("SIDE") + 4 + 4 * 6;
+        int total = w1 + w2 + 9;
+        int x = (tftWidth - total) / 2;
+        x += drawKeycap(x, y, "M5", "menu", C_GREEN) + 9;
+        drawKeycap(x, y, "SIDE", "back", C_CYAN);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -669,9 +607,9 @@ void drawRail(int x, int sel) {
     tft.fillRoundRect(x, y0, RAIL_W, 14, 4, C_PANEL2);
     tft.setTextSize(1);
     tft.setTextColor(C_GREEN, C_PANEL2);
-    tft.drawString("MENU", x + 8, y0 + 3, 1);
+    tft.drawString("Categories", x + 8, y0 + 3, 1);
     tft.setTextColor(C_DIM, C_PANEL2);
-    tft.drawRightString("hold", x + RAIL_W - 8, y0 + 3, 1);
+    tft.drawRightString("hold=ok", x + RAIL_W - 8, y0 + 3, 1);
 
     int ry = y0 + 16;
     for (int i = 0; i < RAIL_ROWS; i++) {
@@ -696,7 +634,7 @@ void drawRail(int x, int sel) {
         ry += 10;
     }
     tft.setTextColor(C_DIM, C_PANEL);
-    tft.drawCentreString("M5 open   Side back", x + RAIL_W / 2, y0 + h - 11, 1);
+    tft.drawCentreString("hold Side = close", x + RAIL_W / 2, y0 + h - 11, 1);
 }
 
 void loadCategories() {
@@ -732,14 +670,8 @@ void paintFull(uint32_t now) {
     drawHeader(now, nullptr, 0);
     drawTail(now);
     drawSteam(now);
-    if (mode == CAT_SLEEP) {
-        termSleepScreen();
-        drawCatHead(now, true, 2, 0, 0);
-        drawZzz(now);
-    } else {
-        termDrawAll();
-        drawCatHead(now, false, 0, 0, 0);
-    }
+    termDrawAll();
+    drawCatHead(now, false, 0, 0, 0);
     drawPaws(now, false);
 }
 
@@ -750,38 +682,6 @@ void showMessage(const char *msg, uint32_t now, uint32_t ms) {
     headerMsg = msg;
     headerMsgUntil = now + ms;
     drawHeader(now, msg, headerMsgUntil);
-}
-
-void enterMode(CatMode m, uint32_t now) {
-    CatMode prev = mode;
-    mode = m;
-    modeSince = now;
-    if (prev == CAT_SLEEP && m != CAT_SLEEP) {
-        drawWallRect(144, 0, 28, 30);
-        termDrawAll();
-    }
-    if (m == CAT_SLEEP) {
-        termSleepScreen();
-    } else if (m == CAT_BURST) {
-        burstUntil = now + 1800;
-        showMessage("HACK MODE", now, 1600);
-    } else if (m == CAT_PET) {
-        petUntil = now + 2600;
-        showMessage("purr...", now, 2400);
-    }
-}
-
-void updateIdle(uint32_t now) {
-    if (mode == CAT_TYPING && (now - lastKey) > 15000) enterMode(CAT_SLEEP, now);
-    if (mode == CAT_BURST && (int32_t)(now - burstUntil) >= 0) {
-        mode = CAT_TYPING;
-        modeSince = now;
-        termDrawAll();
-    }
-    if (mode == CAT_PET && (int32_t)(now - petUntil) >= 0) {
-        mode = CAT_TYPING;
-        modeSince = now;
-    }
 }
 
 // ---------------------------------------------------------------------------
@@ -826,17 +726,16 @@ void catHome() {
 
     randomSeed(micros());
     termClear();
-    mode = CAT_TYPING;
-    modeSince = millis();
-    lastKey = modeSince;
-    lastChar = modeSince;
+    const uint32_t startMs = millis();
+    lastKey = startMs;
+    lastChar = startMs;
     lastFrame = 0;
     lastHead = 0;
     railOpen = false;
     railSel = 0;
     headerMsg = nullptr;
 
-    paintFull(modeSince);
+    paintFull(startMs);
 
     Rect headRect = {96, 0, 48, 38};
     Rect winRect = {WIN_X + 1, WIN_Y + 1, WIN_W - 2, WIN_H - 2};
@@ -847,31 +746,28 @@ void catHome() {
         keepSceneClock();
 
         if (!railOpen) {
-            if (check(NextPress)) {
+            // M5 (short or long) opens the category rail; Side leaves the
+            // home screen and lets the normal main menu take over. Read both
+            // events so a short press never leaves the long-press flag behind.
+            bool m5 = check(NextPress);
+            m5 |= check(SelPress);
+            bool side = check(PrevPress);
+            side |= check(EscPress);
+            if (m5) {
                 lastKey = now;
-                enterMode(CAT_BURST, now);
-            } else if (check(PrevPress)) {
-                lastKey = now;
-                enterMode(CAT_PET, now);
-            } else if (check(SelPress) || check(EscPress)) {
-                lastKey = now;
-                if (mode == CAT_SLEEP) enterMode(CAT_TYPING, now);
                 openRail(now);
+            } else if (side) {
+                lastKey = now;
+                break;
             }
         } else {
-            bool moved = false;
-            if (check(NextPress)) {
-                lastKey = now;
-                railSel = (railSel + 1) % RAIL_ROWS;
-                moved = true;
-            } else if (check(PrevPress)) {
-                lastKey = now;
-                railSel = (railSel + RAIL_ROWS - 1) % RAIL_ROWS;
-                moved = true;
-            }
-            if (moved) drawRail(railX(), railSel);
+            // In the rail: M5 down, Side up, hold M5 selects, hold Side closes.
+            bool next = check(NextPress);
+            bool prev = check(PrevPress);
+            bool ok = check(SelPress);
+            bool close = check(EscPress);
 
-            if (check(SelPress)) {
+            if (ok) {
                 lastKey = now;
                 int sel = railSel;
                 closeRail(now);
@@ -889,14 +785,19 @@ void catHome() {
                     loadCategories();
                     now = millis();
                     lastKey = now;
-                    paintFull(now);
-                } else {
-                    paintFull(now);
-                    showMessage("still here", now, 1200);
                 }
+                paintFull(now);
                 continue;
             }
-            if (check(EscPress)) {
+            if (next) {
+                lastKey = now;
+                railSel = (railSel + 1) % RAIL_ROWS;
+                drawRail(railX(), railSel);
+            } else if (prev) {
+                lastKey = now;
+                railSel = (railSel + RAIL_ROWS - 1) % RAIL_ROWS;
+                drawRail(railX(), railSel);
+            } else if (close) {
                 lastKey = now;
                 closeRail(now);
                 continue;
@@ -922,9 +823,7 @@ void catHome() {
             continue;
         }
 
-        updateIdle(now);
-
-        uint32_t frameMs = (mode == CAT_SLEEP) ? 240 : (mode == CAT_BURST ? 45 : 80);
+        const uint32_t frameMs = 80;
         if (now - lastFrame < frameMs) {
             delay(4);
             continue;
@@ -932,29 +831,20 @@ void catHome() {
         lastFrame = now;
         frameNo++;
 
-        if (mode == CAT_BURST) {
-            if (frameNo % 2 == 0) termMatrix(now);
-        } else {
-            termTick(now);
-        }
+        termTick(now);
 
-        bool blink = (mode == CAT_SLEEP) || ((now % 4600) < 110);
-        int bob = (mode == CAT_SLEEP) ? 2 : (int)(sinf((float)now * 0.0022f) * 1.4f);
+        bool blink = (now % 4600) < 110;
+        int bob = (int)(sinf((float)now * 0.0022f) * 1.4f);
         int ear = ((now / 3700) % 2) ? 1 : 0;
         int pupil = (int)(termCol % 3) - 1;
         if (now - lastHead >= 70 || blink) {
             lastHead = now;
             drawWallRect(headRect.x, headRect.y, headRect.w, headRect.h);
             tft.fillRect(headRect.x, 36, headRect.w, 2, C_DESK2);
-            if (mode == CAT_SLEEP) drawWallRect(144, 0, 28, 30);
             drawCatHead(now, blink, bob, ear, pupil);
-            if (mode == CAT_PET) drawHearts(now);
-            if (mode == CAT_SLEEP) drawZzz(now);
         }
 
-        if (mode != CAT_SLEEP && (now - lastChar < 80 || frameNo % 3 == 0)) {
-            drawPaws(now, mode == CAT_TYPING || mode == CAT_BURST);
-        }
+        if (now - lastChar < 80 || frameNo % 3 == 0) { drawPaws(now, true); }
 
         if (frameNo % 2 == 0) drawTail(now);
         if (frameNo % 3 == 0) drawSteam(now);
@@ -965,7 +855,7 @@ void catHome() {
             tft.fillRect(WIN_X + 1, WIN_Y + WIN_H / 2 - 1, WIN_W - 2, 2, C_DESK2);
         }
 
-        if (mode == CAT_TYPING && now - cursorBlink > 500) {
+        if (now - cursorBlink > 500) {
             cursorBlink = now;
             termCursor(!cursorOn);
         }
@@ -1035,8 +925,23 @@ void deepkitBootScreen() {
     tft.fillScreen(bgC);
 }
 
-void deepkitHomeScreen() { catHome(); }
-void deepkitCatMenu() { catHome(); }
+void clearKeyEvents() {
+    SelPress = false;
+    EscPress = false;
+    NextPress = false;
+    PrevPress = false;
+    AnyKeyPress = false;
+}
+
+void deepkitHomeScreen() {
+    // A press that skipped the boot animation must not also act on the scene.
+    clearKeyEvents();
+    catHome();
+}
+void deepkitCatMenu() {
+    clearKeyEvents();
+    catHome();
+}
 
 void deepSleepInfo() {
     palette();

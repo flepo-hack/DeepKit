@@ -15,8 +15,8 @@ screen, in a Momentum-like presentation.
 **Fix:** `src/core/deepkit_ui.cpp` was rewritten. Nyx now sits behind a laptop,
 types continuously, and the terminal scrolls real-looking commands. The scene
 has a rainy window, a shelf, a sticky note, a steaming mug, a swaying tail and
-a blinking cursor. Short M5 = hack burst (matrix rain), short Side = pet
-(happy eyes, blush, hearts), hold either = category rail.
+a blinking cursor. M5 opens the category rail; Side returns to the normal main
+menu. In the rail, M5 next, Side previous, hold M5 selects and hold Side closes.
 
 ### 2. No shared icon language
 The old menus used a 10x10 label-guessed glyph for lists and each module drew
@@ -52,13 +52,12 @@ makes the boot animation match the home screen.
 
 ### 6. Idle power was higher than necessary
 The old default idle clock was 120 MHz and the UI dropped to it after 5 s.
-The home cat also kept typing while the user was away.
 **Fix:** the default idle clock is 80 MHz and the drop happens after 3 s. The
-home scene runs at 80 MHz, repaints only small dirty regions, stops typing
-after 15 s and drops to a 240 ms sleep frame. `System -> Power` adds
-**Battery Saver** (15 s sleep, 80 MHz, 60% brightness, 30 s dimmer) and
-**Balanced** presets. Deep sleep still stops WiFi and the Bluetooth controller
-and puts the panel to sleep.
+home scene runs at 80 MHz and repaints only small dirty regions. `System ->
+Power` adds **Battery Saver** (15 s sleep, 80 MHz, 60% brightness, 30 s dimmer)
+and **Balanced** presets. Deep sleep still stops WiFi and the Bluetooth
+controller and puts the panel to sleep, so the typing scene cannot keep the
+stick awake indefinitely.
 
 ### 7. The `LOC` counter replaces the yarn score
 The old yarn score no longer had a mechanic after the cat was replaced.

@@ -330,7 +330,7 @@ def draw_laptop(d):
 # ---------------------------------------------------------------------------
 # Nyx
 # ---------------------------------------------------------------------------
-def cat_head(d, mode="typing", blink=False, bob=0, pupil=0):
+def cat_head(d, blink=False, bob=0, pupil=0):
     hx, hy = HEAD_X, HEAD_Y + bob
     tri(d, [(hx - 18, hy - 5), (hx - 13, hy - 21), (hx - 2, hy - 9)], FUR3)
     tri(d, [(hx + 18, hy - 5), (hx + 13, hy - 21), (hx + 2, hy - 9)], FUR3)
@@ -348,12 +348,9 @@ def cat_head(d, mode="typing", blink=False, bob=0, pupil=0):
 
     for side in (-1, 1):
         ex, ey = hx + side * 7, hy - 2
-        if blink or mode == "sleep":
+        if blink:
             line(d, ex - 4, ey, ex, ey + 1, INK)
             line(d, ex, ey + 1, ex + 4, ey, INK)
-        elif mode == "pet":
-            line(d, ex - 4, ey + 1, ex, ey - 2, INK)
-            line(d, ex, ey - 2, ex + 4, ey + 1, INK)
         else:
             ellipse(d, ex, ey, 4, 5, EYE)
             ellipse(d, ex + pupil, ey + 1, 2, 3, INK)
@@ -364,13 +361,8 @@ def cat_head(d, mode="typing", blink=False, bob=0, pupil=0):
     ellipse(d, hx + 4, hy + 6, 4, 3, CREAM)
     ellipse(d, hx, hy + 7, 5, 3, CREAM)
     tri(d, [(hx - 2, hy + 5), (hx + 2, hy + 5), (hx, hy + 7)], PINK)
-    if mode == "burst":
-        ellipse(d, hx, hy + 9, 3, 2, INK)
-        tri(d, [(hx - 2, hy + 8), (hx, hy + 8), (hx - 1, hy + 10)], WHITE)
-        tri(d, [(hx + 2, hy + 8), (hx, hy + 8), (hx + 1, hy + 10)], WHITE)
-    else:
-        line(d, hx, hy + 7, hx - 2, hy + 9, INK)
-        line(d, hx, hy + 7, hx + 2, hy + 9, INK)
+    line(d, hx, hy + 7, hx - 2, hy + 9, INK)
+    line(d, hx, hy + 7, hx + 2, hy + 9, INK)
 
     line(d, hx - 8, hy + 5, hx - 20, hy + 2, CREAM)
     line(d, hx - 8, hy + 7, hx - 21, hy + 7, CREAM)
@@ -378,10 +370,6 @@ def cat_head(d, mode="typing", blink=False, bob=0, pupil=0):
     line(d, hx + 8, hy + 5, hx + 20, hy + 2, CREAM)
     line(d, hx + 8, hy + 7, hx + 21, hy + 7, CREAM)
     line(d, hx + 8, hy + 9, hx + 20, hy + 12, CREAM)
-
-    if mode == "pet":
-        ellipse(d, hx - 12, hy + 6, 4, 2, PINK)
-        ellipse(d, hx + 12, hy + 6, 4, 2, PINK)
 
     rect(d, hx - 13, hy + 13, 26, 4, MAGENTA)
     rect(d, hx - 13, hy + 13, 26, 1, PINK)
@@ -399,7 +387,7 @@ def draw_paw(d, x, y, lifted=False):
         rect(d, x + 4, py - 5, 1, 1, GREEN)
 
 
-def draw_paws(d, mode="typing", tap=0):
+def draw_paws(d, tap=0):
     rect(d, 84, BASE_Y - 1, 72, 10, DESK2)
     line(d, 84, BASE_Y - 1, 156, BASE_Y - 1, EDGE)
     for row in range(2):
@@ -442,30 +430,10 @@ def draw_steam(d, now=0):
             rect(d, x, y, 1, 1, DIM if i < 3 else WALL_DOT)
 
 
-def draw_hearts(d, now=0):
-    for i in range(3):
-        t = (int(now / 12) + i * 70) % 120
-        x = 96 + i * 18 + math.sin(t * 0.15) * 3
-        y = 30 - t / 4
-        if y < 2:
-            continue
-        for dx, dy in ((0, 0), (-1, -1), (1, -1), (0, 1), (-2, 0), (2, 0)):
-            rect(d, x + dx, y + dy, 1, 1, PINK)
-
-
-def draw_zzz(d, now=0):
-    off = int(now / 300) % 3
-    text(d, 146, 22 - off, "z", CYAN, 5.6)
-    text(d, 154, 16 - off, "z", CYAN, 5.6)
-    text(d, 162, 11 - off, "z", DIM, 5.6)
-
-
 # ---------------------------------------------------------------------------
 # Terminal
 # ---------------------------------------------------------------------------
-def term_lines_for(mode="typing", frame=0):
-    if mode == "sleep":
-        return []
+def term_lines_for(frame=0):
     # Four finished lines plus the line currently being typed.
     base = (frame // 3) % len(SOURCE)
     lines = []
@@ -489,21 +457,8 @@ def line_color(line):
     return GREEN
 
 
-def draw_terminal(d, mode="typing", frame=0):
-    if mode == "sleep":
-        text_center(d, SCR_X + SCR_W // 2, TERM_Y + 14, "zzz...", GREEN_DIM, 5.6)
-        text_center(d, SCR_X + SCR_W // 2, TERM_Y + 26, "nyx is sleeping", DIM, 5.6)
-        return
-    if mode == "burst":
-        glyphs = "01<>[]{}#$%&*+=/\\|"
-        for row in range(TERM_ROWS):
-            for col in range(TERM_COLS):
-                if (int(frame) + row * 7 + col * 13) % 5 == 0:
-                    continue
-                g = glyphs[(row * 13 + col * 7 + frame) % len(glyphs)]
-                text(d, TERM_X + col * 6, TERM_Y + row * TERM_LH, g, GREEN_DIM if (row + col) % 4 else GREEN, 5.6)
-        return
-    lines = term_lines_for(mode, frame)
+def draw_terminal(d, frame=0):
+    lines = term_lines_for(frame)
     for i, ln in enumerate(lines):
         if not ln:
             continue
@@ -542,17 +497,24 @@ def draw_keycap(d, x, y, key, action, color):
     return kw + 4 + len(action) * 6
 
 
-def draw_footer(d):
+def draw_footer(d, rail=False):
     rect(d, 0, FOOT_Y, W, H - FOOT_Y, BG)
     y = FOOT_Y + 2
+    gap = 7
     w1 = len("M5") * 6 + 8 + 4 + 4 * 6
-    w2 = len("SIDE") * 6 + 8 + 4 + 3 * 6
-    w3 = len("HOLD") * 6 + 8 + 4 + 4 * 6
-    total = w1 + w2 + w3 + 14
-    x = (W - total) // 2
-    x += draw_keycap(d, x, y, "M5", "hack", GREEN) + 7
-    x += draw_keycap(d, x, y, "SIDE", "pet", CYAN) + 7
-    draw_keycap(d, x, y, "HOLD", "menu", MAGENTA)
+    w2 = len("SIDE") * 6 + 8 + 4 + 4 * 6
+    if rail:
+        w3 = len("HOLD") * 6 + 8 + 4 + 2 * 6
+        total = w1 + w2 + w3 + gap * 2
+        x = (W - total) // 2
+        x += draw_keycap(d, x, y, "M5", "next", GREEN) + gap
+        x += draw_keycap(d, x, y, "SIDE", "prev", CYAN) + gap
+        draw_keycap(d, x, y, "HOLD", "ok", MAGENTA)
+    else:
+        total = w1 + w2 + 9
+        x = (W - total) // 2
+        x += draw_keycap(d, x, y, "M5", "menu", GREEN) + 9
+        draw_keycap(d, x, y, "SIDE", "back", CYAN)
 
 
 def draw_rail(d, sel=0, x=W - RAIL_W - 4):
@@ -560,8 +522,8 @@ def draw_rail(d, sel=0, x=W - RAIL_W - 4):
     rrect(d, x, y0, RAIL_W, h, 4, PANEL)
     rrect(d, x, y0, RAIL_W, h, 4, None, False, DIM2)
     rrect(d, x, y0, RAIL_W, 14, 4, PANEL2)
-    text(d, x + 8, y0 + 3, "MENU", GREEN, 5.6)
-    text_right(d, x + RAIL_W - 8, y0 + 3, "hold", DIM, 5.6)
+    text(d, x + 8, y0 + 3, "Categories", GREEN, 5.6)
+    text_right(d, x + RAIL_W - 8, y0 + 3, "hold=ok", DIM, 5.6)
     labels = ["Wireless", "IR Remote", "Files", "Tools", "Nyx", "System", "All apps"]
     ry = y0 + 16
     for i, label in enumerate(labels):
@@ -577,13 +539,13 @@ def draw_rail(d, sel=0, x=W - RAIL_W - 4):
             line(d, x + RAIL_W - 10, ry + 2, x + RAIL_W - 7, ry + 5, INK)
             line(d, x + RAIL_W - 7, ry + 5, x + RAIL_W - 10, ry + 8, INK)
         ry += 10
-    text_center(d, x + RAIL_W // 2, y0 + h - 11, "M5 open   Side back", DIM, 5.6)
+    text_center(d, x + RAIL_W // 2, y0 + h - 11, "hold Side = close", DIM, 5.6)
 
 
 # ---------------------------------------------------------------------------
 # Screens
 # ---------------------------------------------------------------------------
-def home(mode="typing", frame=8, rail=False, rail_sel=0, message=None):
+def home(frame=8, rail=False, rail_sel=0, message=None):
     img, d = new_screen()
     wall_rect(d, 0, HEADER_H, W, FOOT_Y - HEADER_H)
     draw_window(d)
@@ -592,18 +554,14 @@ def home(mode="typing", frame=8, rail=False, rail_sel=0, message=None):
     draw_desk(d)
     draw_mug(d)
     draw_laptop(d)
-    draw_footer(d)
+    draw_footer(d, rail)
     draw_header(d, message)
     draw_tail(d, frame * 80)
     draw_steam(d, frame * 80)
-    draw_terminal(d, mode, frame)
-    bob = 2 if mode == "sleep" else int(math.sin(frame * 0.18) * 1.4)
-    cat_head(d, mode, blink=(mode == "sleep"), bob=bob, pupil=(frame % 3) - 1)
-    draw_paws(d, mode, tap=(frame % 2) if mode == "typing" else 0)
-    if mode == "pet":
-        draw_hearts(d, frame * 80)
-    if mode == "sleep":
-        draw_zzz(d, frame * 80)
+    draw_terminal(d, frame)
+    bob = int(math.sin(frame * 0.18) * 1.4)
+    cat_head(d, blink=False, bob=bob, pupil=(frame % 3) - 1)
+    draw_paws(d, tap=(frame % 2))
     if rail:
         draw_rail(d, rail_sel)
     return img
@@ -735,11 +693,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     shots = [
         ("deepkit_boot", boot()),
-        ("deepkit_home_typing", home("typing", 8)),
-        ("deepkit_home_burst", home("burst", 4, message="HACK MODE")),
-        ("deepkit_home_pet", home("pet", 6, message="purr...")),
-        ("deepkit_home_sleep", home("sleep", 2)),
-        ("deepkit_rail", home("typing", 8, rail=True, rail_sel=4)),
+        ("deepkit_home_typing", home(8)),
+        ("deepkit_rail", home(8, rail=True, rail_sel=4)),
         ("deepkit_grid", grid_menu(["Wireless", "IR Remote", "Files", "Tools", "Nyx", "System"], 4)),
         ("deepkit_list", list_menu("System", ["Clock", "Brightness", "Web UI", "Deep Sleep", "Flip Screen", "Display & UI", "Audio Config", "System Config", "Power"], 4)),
         ("deepkit_carousel", carousel("System", ["Clock", "Brightness", "Web UI", "Deep Sleep", "Flip Screen", "Display & UI", "System Config", "Power"], 2)),

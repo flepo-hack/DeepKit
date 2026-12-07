@@ -78,11 +78,8 @@ def main():
     # Main screens, rendered fresh so the contact sheet is self-contained.
     extras = [
         ("Boot", dp.boot()),
-        ("Home / typing", dp.home("typing", 8)),
-        ("Home / hack burst", dp.home("burst", 4, message="HACK MODE")),
-        ("Home / pet", dp.home("pet", 6, message="purr...")),
-        ("Home / sleep", dp.home("sleep", 2)),
-        ("Category rail", dp.home("typing", 8, rail=True, rail_sel=4)),
+        ("Home / typing", dp.home(8)),
+        ("Category rail", dp.home(8, rail=True, rail_sel=4)),
         ("All apps grid", dp.grid_menu(["Wireless", "IR Remote", "Files", "Tools", "Nyx", "System"], 4)),
         ("List menu", dp.list_menu("System", ["Clock", "Brightness", "Web UI", "Deep Sleep", "Flip Screen", "Display & UI", "Power"], 4)),
         ("Carousel", dp.carousel("System", ["Clock", "Brightness", "Web UI", "Deep Sleep", "Flip Screen", "Display & UI", "Power"], 2)),
@@ -118,7 +115,7 @@ def main():
         f.write("=====================================\n\n")
         for title, count, pages in catalog:
             f.write("%-18s %3d items  %d page(s)\n" % (title, count, pages))
-        f.write("\nMain screens: boot, home typing/burst/pet/sleep, rail, grid,\n")
+        f.write("\nMain screens: boot, home typing, rail, grid,\n")
         f.write("list, carousel, dialog, deep sleep.\n")
     print("wrote", len(screens), "screens + contact sheet")
 

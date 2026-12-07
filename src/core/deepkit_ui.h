@@ -8,10 +8,10 @@
 void deepkitBootScreen();
 
 // Nyx, the hacker cat home screen, also opened by the Nyx tile.
-// She types on a laptop, the terminal scrolls real-looking commands and the
-// scene reacts to the buttons: M5 = hack burst, Side = pet, hold either =
-// category rail. After 15 s without a key she curls up; the configured idle
-// timeout still enters real deep sleep.
+// She types on a laptop and the terminal scrolls real-looking commands.
+// M5 (short or long) opens the category rail; Side leaves the home screen and
+// returns to the normal main menu. The configured idle timeout still enters
+// real deep sleep, so the scene never keeps the stick awake.
 void deepkitCatMenu();
 
 // Home screen at boot; the same scene, so boot and the Nyx tile match.

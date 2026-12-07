@@ -20,5 +20,5 @@ System              58 items  12 page(s)
 WiFi Attacks        22 items  5 page(s)
 Epson Projector     48 items  10 page(s)
 
-Main screens: boot, home typing/burst/pet/sleep, rail, grid,
+Main screens: boot, home typing, rail, grid,
 list, carousel, dialog, deep sleep.

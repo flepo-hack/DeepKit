@@ -13,7 +13,7 @@ list.
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
 | `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - RF, NRF24, LoRa, FM, GPS, RFID and Ethernet menus are removed from the main menu. Everything else is identical. |
 
-Current images: full **4,829,456 B**, lite **4,520,336 B** (lite is 309,120 B
+Current images: full **4,827,808 B**, lite **4,518,688 B** (lite is 309,120 B
 smaller). The app uses 93% of the 5 MB factory partition (lite: 87%). The Nyx
 scene, the boot animation and the 56-icon set are drawn from primitives or
 1-bit data, so the whole visual layer is a few kilobytes; there are no sprite
@@ -319,12 +319,11 @@ category rail/grid.
   sways and the room has a rainy window, a shelf, a sticky note and a steaming
   mug. `LOC` counts completed terminal lines and survives deep sleep in RTC
   memory.
-- **Controls:** **M5** short = hack burst (matrix rain, open mouth, ears up);
-  **Side** short = pet (happy eyes, blush, floating hearts, `purr...`);
-  **holding either button** slides the category rail in from the right. In the
-  rail, M5/Side move, holding M5 opens the selected category, holding Side
-  backs out, and **All apps** opens the classic grid. After 15 s without a key
-  she curls up and the terminal shows `zzz...`; any key wakes her.
+- **Controls:** **M5** (short or long) slides the category rail in from the
+  right; **Side** (short or long) leaves Nyx and opens the normal main menu.
+  In the rail, **M5** next, **Side** previous, **hold M5** selects, **hold Side** closes, and
+  **All apps** opens the classic grid. The scene has no separate sleep state;
+  the configured idle timeout still enters real deep sleep.
 - **Category rail:** Wireless, IR Remote, Files, Tools, Nyx and System, plus
   All apps. It is drawn over the live scene and opens the real menus directly,
   so it is a launcher, not a second copy. **All apps** keeps the six-card 3x2
@@ -332,9 +331,9 @@ category rail/grid.
   category or a single module; a hidden category is dimmed in the rail and does
   not open from it.
 - **Battery:** the scene runs at 80 MHz and repaints only the head, paws, tail,
-  steam, rain and terminal cells that change. After 15 s it stops typing and
-  drops to a 240 ms sleep frame. The idle policy then drops the rest of the UI
-  to 80 MHz after 3 s and enters deep sleep after the configured timeout.
+  steam, rain and terminal cells that change. The idle policy drops the rest
+  of the UI to 80 MHz after 3 s and enters deep sleep after the configured
+  timeout (30 s by default, or 15 s with Battery Saver).
 - **Theme:** near-black navy, mint accent, cyan secondary, white text. One
   generated 16x16 icon set is used by the rail, grid, list rows, status bar and
   cat tile.
@@ -404,7 +403,7 @@ the Bruce base does not have.
 
 | Old feature | In DeepKit now? |
 | --- | --- |
-| Nyx home screen, animations | **Yes** (procedural hacker cat: typing, hack burst, pet, sleep) |
+| Nyx home screen, animations | **Yes** (procedural hacker cat: typing scene + category rail) |
 | Nyx XP / levels / bond / hunger / energy / passport | **No** (animations only) |
 | Command palette (108 commands, search) | **No** |
 | IR "search nearby" smart/step scan | **No** (Bruce has TV-B-Gone, Custom IR, Epson) |

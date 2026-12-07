@@ -5,10 +5,10 @@ built from the real Bruce firmware source (AGPL-3.0) with a hacker-cat home
 screen, a browser Web UI and an Epson projector remote.
 
 DeepKit is the cat: **Nyx** sits behind a small laptop, types on the keyboard
-and the terminal fills with code. Short **M5** starts a hack burst, short
-**Side** pets her, and holding either button opens the category rail. The UI
-uses one 16x16 icon set, a near-black navy palette, a mint accent and a cyan
-secondary, so every menu, status icon and button belongs to the same system.
+and the terminal fills with code. **M5** opens the category rail; **Side**
+leaves the home screen and returns to the normal main menu. The UI uses one
+16x16 icon set, a near-black navy palette, a mint accent and a cyan secondary,
+so every menu, status icon and button belongs to the same system.
 
 ## Quick start (Windows)
 
@@ -47,17 +47,18 @@ Full guide, phone/Termux steps, recovery and the 8 MB partition limit:
   (`ssh nyx@deepkit`, `[ok] wifi DeepKit`, `ACCESS GRANTED`, ...), her pupils
   follow the text, her ears twitch, she blinks and her tail sways. The room
   has a rainy window, a shelf, a sticky note and a steaming mug.
-  - **M5** short: hack burst - matrix rain on the laptop, open mouth, ears up.
-  - **Side** short: pet - happy eyes, blush, floating hearts, `purr...`.
-  - **Hold M5 or Side**: slide the category rail in from the right.
-  - No key for 15 s: she curls up and the terminal shows `zzz...`; any key
-    wakes her. The configured idle timeout still enters real deep sleep.
+  - **M5** short or long: slide the category rail in from the right.
+  - **Side** short or long: leave Nyx and open the normal main menu.
+  - In the rail: **M5** next, **Side** previous, **hold M5** selects, **hold Side** closes.
+  - The configured idle timeout still enters real deep sleep; there is no
+    separate cat sleep state that would hide the screen early.
   - `LOC` counts completed terminal lines and survives deep sleep (RTC memory).
 - **Category rail** - **Wireless** (WiFi, Bluetooth, RF, NRF24, LoRa, FM,
   Ethernet), **IR Remote** (TV-B-Gone, Epson, Custom IR, IR Read, Jammer),
   **Files** (LittleFS/SD, Scripts), **Tools** (Others, Clock, Wire Tools, GPS,
-  RFID), **Nyx**, **System** and **All apps**. M5/Side move, holding M5 opens,
-  holding Side backs out. Each row has its own icon and a clear selected state.
+  RFID), **Nyx**, **System** and **All apps**. M5 next, Side previous, hold M5
+  opens, hold Side backs out. Each row has its own icon and a clear selected
+  state.
 - **All apps grid** - six rounded cards in a 3x2 grid, each with the shared
   icon, a label and a cyan top accent on the selected card. Each tile opens a
   one-level submenu and returns to the grid on Back.
@@ -95,7 +96,7 @@ Full list: [`FEATURES.md`](FEATURES.md). Bugs and limits: [`BUGS.md`](BUGS.md).
   identical. Lite is the default because a bare StickS3 has no external modules.
 
 Both images share the same UI, cat, icons and flashing tools. Current sizes:
-full **4,829,456 B**, lite **4,520,336 B**. `SHA256SUMS` contains the checksums.
+full **4,827,808 B**, lite **4,518,688 B**. `SHA256SUMS` contains the checksums.
 
 ## Build from source
 
@@ -114,7 +115,8 @@ The merge step writes `Bruce-m5stack-sticks3.bin`; the shipped
 
 ```bash
 python3 tools/gen_icons.py         # regenerate the 16x16 icon set + contact sheet
-python3 tools/deepkit_preview.py   # boot, home states, rail, grid, menus, dialog
+python3 tools/deepkit_preview.py   # boot, home, rail, grid, menus, dialog
+python3 tools/gen_home_gif.py      # animated Nyx typing preview (GIF)
 python3 tools/gen_menu_shots.py    # every menu + deepkit_all_menus.png contact sheet
 python3 tools/test_deepkit_assets.py  # icon table + layout constants check
 ```
@@ -125,8 +127,8 @@ device photos.
 
 ## Screenshots
 
-- Home states: `screenshots/deepkit_home_typing.png`,
-  `deepkit_home_burst.png`, `deepkit_home_pet.png`, `deepkit_home_sleep.png`
+- Home: `screenshots/deepkit_home_typing.png` and the animated
+  `screenshots/deepkit_home.gif`
 - Category rail: `screenshots/deepkit_rail.png`
 - All apps grid: `screenshots/deepkit_grid.png`
 - Menus: `screenshots/deepkit_list.png`, `deepkit_carousel.png`, `deepkit_dialog.png`
