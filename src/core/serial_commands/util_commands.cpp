@@ -135,7 +135,9 @@ uint32_t helpCallback(cmd *c) {
         "  wifi on  (Connects to a known Wifi network. if there's no known network, starts in AP Mode)"
     );
     serialDevice->println("  wifi add \"SSID\" \"Password\" (adds a network to the list)");
+#if !defined(DEEPKIT_NO_MODULES)
     serialDevice->println("  arp - Starts Scan Hosts ARP Scanner");
+#endif
     serialDevice->println("  listen   - Starts listening TCP default port");
     serialDevice->println("  sniffer - Starts Raw Sniffer");
     serialDevice->println("\nWebUI Commands:");
@@ -151,6 +153,7 @@ uint32_t helpCallback(cmd *c) {
         "storage. Optionally hide the default UI."
     );
 
+#if !defined(DEEPKIT_NO_MODULES)
     serialDevice->println("\nRF Commands:");
     serialDevice->println(
         "  subghz rx <timeout>       - Read an RF signal and print the dump on serialDevice-> (alias: rf rx)"
@@ -168,6 +171,8 @@ uint32_t helpCallback(cmd *c) {
         "  subghz tx_from_file <sub file path> [hide default UI true/false] - Send an RF signal "
         "saved in storage. Optionally hide the default UI."
     );
+
+#endif
 
     serialDevice->println("\nAudio Commands:");
     serialDevice->println("  music_player <audio file path>  - Play an audio file.");

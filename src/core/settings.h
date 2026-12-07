@@ -60,6 +60,7 @@ void setEvilPasswordMode();
 
 void setEvilGatewayIp();
 
+#if !defined(DEEPKIT_NO_MODULES)
 void setRFModuleMenu();
 
 void setRFFreqMenu();
@@ -67,6 +68,7 @@ void setRFFreqMenu();
 void setRFIDModuleMenu();
 
 void addMifareKeyMenu();
+#endif
 
 void setSleepMode();
 

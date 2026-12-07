@@ -7,8 +7,10 @@
 #include "ir_commands.h"
 #include "led_commands.h"
 #include "power_commands.h"
+#if !defined(DEEPKIT_NO_MODULES)
 #include "rf_commands.h"
 #include "rfid_commands.h"
+#endif
 #include "screen_commands.h"
 #include "settings_commands.h"
 #include "sound_commands.h"
@@ -40,8 +42,10 @@ void SerialCli::setup() {
     createGpioCommands(&_cli);
     createIrCommands(&_cli);
     createPowerCommands(&_cli);
+#if !defined(DEEPKIT_NO_MODULES)
     createRfCommands(&_cli);
     createRfidCommands(&_cli);
+#endif
     createSettingsCommands(&_cli);
     createStorageCommands(&_cli);
     createUtilCommands(&_cli);

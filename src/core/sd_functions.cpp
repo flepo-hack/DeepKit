@@ -3,8 +3,10 @@
 #include "display.h" // using displayRedStripe as error msg
 #include "modules/badusb_ble/ducky_typer.h"
 #include "modules/bjs_interpreter/interpreter.h"
+#if !defined(DEEPKIT_NO_MODULES)
 #include "modules/gps/wdgwars.h"
 #include "modules/gps/wigle.h"
+#endif
 #include "modules/ir/TV-B-Gone.h"
 #include "modules/ir/custom_ir.h"
 #include "modules/others/audio.h"
@@ -12,7 +14,9 @@
 #include "modules/others/audio_player.h"
 #endif
 #include "modules/others/qrcode_menu.h"
+#if !defined(DEEPKIT_NO_MODULES)
 #include "modules/rf/rf_send.h"
+#endif
 #include "mykeyboard.h" // using keyboard when calling rename
 #include "passwords.h"
 #include "scrollableTextArea.h"
@@ -756,6 +760,7 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
                                                      txIrFile(&fs, filepath);
                                                  }});
             }
+#if !defined(DEEPKIT_NO_MODULES)
             if (filepath.endsWith(".sub"))
                 options.insert(options.begin(), {"Subghz Tx", [&]() {
                                                      delay(200);
@@ -785,6 +790,7 @@ String loopSD(FS &fs, bool filePicker, const String &allowed_ext, String rootPat
                                                      wdg.upload_all(&fs, Folder);
                                                  }});
             }
+#endif
 #if !defined(LITE_VERSION) && !defined(DISABLE_INTERPRETER)
             if (filepath.endsWith(".bjs") || filepath.endsWith(".js")) {
                 options.insert(options.begin(), {"JS Script Run", [&]() {

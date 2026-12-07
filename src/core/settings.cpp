@@ -8,7 +8,9 @@
 #endif
 #include "modules/ble_api/ble_api.hpp"
 #include "modules/others/qrcode_menu.h"
+#if !defined(DEEPKIT_NO_MODULES)
 #include "modules/rf/rf_utils.h" // for initRfModule
+#endif
 #include "mykeyboard.h"
 #include "powerSave.h"
 #include "sd_functions.h"
@@ -735,6 +737,7 @@ void setEvilGatewayIp() {
     loopOptions(options, bruceConfig.evilPortalGatewayIp == "192.168.4.1" ? 1 : 0);
 }
 
+#if !defined(DEEPKIT_NO_MODULES)
 /*********************************************************************
 **  Function: setRFModuleMenu
 **  Handles Menu to set the RF module in use
@@ -873,6 +876,7 @@ void addMifareKeyMenu() {
     String key = keyboard("", 12, "MIFARE key");
     if (key != "\x1B") bruceConfig.addMifareKey(key);
 }
+#endif
 
 /*********************************************************************
 **  Function: setClock

@@ -11,10 +11,10 @@ list.
 | Image | Contents |
 | --- | --- |
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
-| `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - RF, NRF24, LoRa, FM, GPS, RFID and Ethernet menus are removed from the main menu. Everything else is identical. |
+| `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - bare-StickS3 build. RF, NRF24, LoRa, FM, GPS, RFID and Ethernet are removed from the menu, pin settings, startup apps, file actions and serial CLI. |
 
-Current images: full **4,834,288 B**, lite **4,525,104 B**. The app uses 93%
-of the 5 MB factory partition (lite: 87%). The Nyx cat is a 64x64 4-bit
+Current images: full **4,834,288 B**, lite **4,346,608 B**. The app uses 93%
+of the 5 MB factory partition (lite: 84%). The Nyx cat is a 64x64 4-bit
 sprite sheet (four frames, about 8 KB), the boot animation is procedural and
 the 56-icon set is 1-bit, so the visual layer stays small.
 
@@ -60,7 +60,8 @@ unless you really have the external hardware.
 A footer under the grid shows `M5 next   Side prev`. Each tile opens a
 one-level submenu and returns to the grid on Back. The **lite** image removes
 RF, NRF24, LoRa, FM, Ethernet, GPS and RFID from the Wireless and Hardware
-tiles.
+tiles, and also hides their pin settings, startup apps, file actions and
+serial CLI commands.
 
 ## Module details
 
@@ -390,6 +391,9 @@ controller disabled, then `esp_deep_sleep_start()`. It wakes on M5 or Side
 | Nyx | yes | yes | yes |
 | System | yes | yes | yes |
 | Web UI | yes | yes | yes |
+
+Lite also hides external-module pin settings, startup apps, `.sub`/Wigle file
+actions and the `rf`, `rfid` and `arp` serial CLI commands.
 
 ## Momentum / old DeepKit parity
 

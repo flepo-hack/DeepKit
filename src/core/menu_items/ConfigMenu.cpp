@@ -327,9 +327,11 @@ void ConfigMenu::pinsMenu() {
     while (true) {
         std::vector<Option> localOptions = {
             {"I2C Finder",     [this]() { find_i2c_addresses(); }                       },
+#if !defined(DEEPKIT_NO_MODULES)
             {"CC1101 Pins",    [this]() { setSPIPinsMenu(bruceConfigPins.CC1101_bus); } },
             {"NRF24  Pins",    [this]() { setSPIPinsMenu(bruceConfigPins.NRF24_bus); }  },
-#if !defined(LITE_VERSION)
+#endif
+#if !defined(LITE_VERSION) && !defined(DEEPKIT_NO_MODULES)
             {"LoRa Pins",      [this]() { setSPIPinsMenu(bruceConfigPins.LoRa_bus); }   },
             {"ST25R3916 Pins", [this]() { setSPIPinsMenu(bruceConfigPins.ST25R_bus); }  },
             {"W5500 Pins",     [this]() { setSPIPinsMenu(bruceConfigPins.W5500_bus); }  },
@@ -337,7 +339,9 @@ void ConfigMenu::pinsMenu() {
             {"SDCard Pins",    [this]() { setSPIPinsMenu(bruceConfigPins.SDCARD_bus); } },
             {"I2C Pins",       [this]() { setI2CPinsMenu(bruceConfigPins.i2c_bus); }    },
             {"UART Pins",      [this]() { setUARTPinsMenu(bruceConfigPins.uart_bus); }  },
+#if !defined(DEEPKIT_NO_MODULES)
             {"GPS Pins",       [this]() { setUARTPinsMenu(bruceConfigPins.gps_bus); }   },
+#endif
             {"BadUSB Pins",    [this]() { setUARTPinsMenu(bruceConfigPins.badusb_bus); }},
 #if defined(HAS_SPEAKER)
             {"Speaker Pins",   []() { setSpeakerPinsMenu(bruceConfigPins.speaker_bus); }},

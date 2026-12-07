@@ -20,7 +20,9 @@
 #include "core/utils.h"
 #include "core/wifi/wifi_common.h"
 #include "fastpair_crypto.h"
+#if !defined(DEEPKIT_NO_MODULES)
 #include "modules/NRF24/nrf_jammer_api.h"
+#endif
 #include <SD.h>
 #include <algorithm>
 #include <functional>
@@ -2474,6 +2476,7 @@ bool MultiConnectionAttack::advertisingSpam(std::vector<NimBLEAddress> targets) 
     return true;
 }
 
+#if !defined(DEEPKIT_NO_MODULES)
 bool MultiConnectionAttack::nrf24JamAttack(int jamMode) {
     AutoCleanup cleanup([]() { BLEStateManager::deinitBLE(true); });
 
@@ -2519,6 +2522,9 @@ bool MultiConnectionAttack::nrf24JamAttack(int jamMode) {
     return false;
 }
 
+#endif
+
+#if !defined(DEEPKIT_NO_MODULES)
 bool MultiConnectionAttack::jamAndConnect(NimBLEAddress target) {
     AutoCleanup cleanup([]() { BLEStateManager::deinitBLE(true); });
 
@@ -2557,6 +2563,8 @@ bool MultiConnectionAttack::jamAndConnect(NimBLEAddress target) {
     showAttackResult(false, "Jam & Connect attack failed");
     return false;
 }
+
+#endif
 
 void MultiConnectionAttack::cleanup() {
     for (auto &client : activeConnections) {
@@ -4722,10 +4730,13 @@ void runForceHIDInjection(NimBLEAddress target) {
     if (!script.isEmpty()) { ducky.forceInjectDuckyScript(target, script, "", 0); }
 }
 
+#if !defined(DEEPKIT_NO_MODULES)
 void runJamConnectAttack(NimBLEAddress target) {
     MultiConnectionAttack multi;
     multi.jamAndConnect(target);
 }
+
+#endif
 
 void runMultiTargetAttack() {
     std::vector<NimBLEAddress> targets;
@@ -5186,21 +5197,32 @@ void showMemorySubMenu(NimBLEAddress target, SelectedDevice deviceInfo) {
 }
 
 void showDoSSubMenu(NimBLEAddress target, SelectedDevice deviceInfo) {
+#if !defined(DEEPKIT_NO_MODULES)
     const char *options[] = {
         "Connection Flood", "Advertising Spam", "Jam & Connect (NRF24)", "Protocol Fuzzer"
     };
 
     int choice = showSubMenu("DoS Attacks", options, 4);
+#else
+    const char *options[] = {"Connection Flood", "Advertising Spam", "Protocol Fuzzer"};
+    int choice = showSubMenu("DoS Attacks", options, 3);
+#endif
     if (choice == -1) return;
 
     DoSAttackServiceClass dos;
+#if !defined(DEEPKIT_NO_MODULES)
     MultiConnectionAttack multi;
+#endif
 
     switch (choice) {
         case 0: dos.connectionFlood(target); break;
         case 1: dos.advertisingSpam(target); break;
+#if !defined(DEEPKIT_NO_MODULES)
         case 2: multi.jamAndConnect(target); break;
         case 3: runProtocolFuzzer(target); break;
+#else
+        case 2: runProtocolFuzzer(target); break;
+#endif
     }
 }
 

@@ -31,6 +31,7 @@ uint32_t settingsCallback(cmd *c) {
         else if (setting_name == "irTxRepeats")
             bruceConfigPins.setIrTxRepeats(static_cast<uint8_t>(setting_value.toInt()));
         else if (setting_name == "irRx") bruceConfigPins.setIrRxPin(setting_value.toInt());
+#if !defined(DEEPKIT_NO_MODULES)
         else if (setting_name == "rfTx") bruceConfigPins.setRfTxPin(setting_value.toInt());
         else if (setting_name == "rfRx") bruceConfigPins.setRfRxPin(setting_value.toInt());
         else if (setting_name == "rfModule")
@@ -40,6 +41,7 @@ uint32_t settingsCallback(cmd *c) {
         else if (setting_name == "rfScanRange") bruceConfigPins.setRfScanRange(setting_value.toInt());
         else if (setting_name == "rfidModule")
             bruceConfigPins.setRfidModule(static_cast<RFIDModules>(setting_value.toInt()));
+#endif
         else isPinField = false;
         if (isPinField) {
             serialDevice->println(setting_name + " = " + setting_value);

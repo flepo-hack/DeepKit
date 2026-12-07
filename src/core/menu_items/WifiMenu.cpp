@@ -7,7 +7,9 @@
 #include "core/wifi/wg.h"
 #include "core/wifi/wifi_common.h"
 #include "core/wifi/wifi_mac.h"
+#if !defined(DEEPKIT_NO_MODULES)
 #include "modules/ethernet/ARPScanner.h"
+#endif
 #include "modules/wifi/ap_info.h"
 #include "modules/wifi/clients.h"
 #include "modules/wifi/evil_portal.h"
@@ -88,6 +90,7 @@ void WifiMenu::optionsMenu() {
 #if defined(CONFIG_IDF_TARGET_ESP32S3) && !defined(BRUCE_NO_SDR_JAMMER)
     options.push_back({"SDR", sdr_menu});
 #endif
+#if !defined(DEEPKIT_NO_MODULES)
     options.push_back({"Scan Hosts", [=]() {
                            bool doScan = true;
                            if (!WiFi.isConnected()) doScan = wifiConnectMenu();
@@ -102,6 +105,7 @@ void WifiMenu::optionsMenu() {
                                ARPScanner{esp_netinterface};
                            }
                        }});
+#endif
     options.push_back({"Wireguard", wg_setup});
     options.push_back({"Responder", responder});
     options.push_back({"Brucegotchi", brucegotchi_start});

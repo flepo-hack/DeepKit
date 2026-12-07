@@ -92,12 +92,14 @@ Full list: [`FEATURES.md`](FEATURES.md). Bugs and limits: [`BUGS.md`](BUGS.md).
 `installer.bat`, `flash.sh`, `flash.py` and the browser flasher let you choose:
 
 - **Full** (`DeepKit-M5StickS3-8MB.bin`) - every menu.
-- **Lite** (`DeepKit-M5StickS3-8MB-lite.bin`) - RF, NRF24, LoRa, FM, GPS,
-  RFID and Ethernet menus are removed from the main menu. Everything else is
-  identical. Lite is the default because a bare StickS3 has no external modules.
+- **Lite** (`DeepKit-M5StickS3-8MB-lite.bin`) - built for a bare StickS3:
+  RF, NRF24, LoRa, FM, GPS, RFID and Ethernet are removed from the main menu,
+  pin settings, startup apps, file actions and serial CLI. Everything the
+  stock hardware supports stays. Lite is the default because a bare StickS3
+  has no external modules.
 
 Both images share the same UI, cat, icons and flashing tools. Current sizes:
-full **4,834,288 B**, lite **4,525,104 B**. `SHA256SUMS` contains the checksums.
+full **4,834,288 B**, lite **4,346,608 B**. `SHA256SUMS` contains the checksums.
 
 ## Build from source
 
@@ -142,6 +144,7 @@ python3 tools/deepkit_preview.py   # boot, home, rail, grid, menus, dialog
 python3 tools/gen_home_gif.py      # animated Nyx typing preview (GIF)
 python3 tools/gen_menu_shots.py    # every menu + deepkit_all_menus.png contact sheet
 python3 tools/test_deepkit_assets.py  # icons, cat frames, paw/screen geometry
+python3 tools/test_lite_scope.py      # lite image has no external-module UI
 ```
 
 These need Pillow (`pip install pillow`). The previews use the same layout,
