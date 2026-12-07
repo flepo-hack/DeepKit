@@ -1,4 +1,5 @@
 #include "display.h"
+#include "deepkit_icons.h"
 #include "hal/power/gauge.h"
 #include "core/wifi/webInterface.h" // for server
 #include "core/wifi/wg.h"           //for isConnectedWireguard to print wireguard lock
@@ -223,8 +224,16 @@ void displayRedStripe(const String &text, uint16_t fgcolor, uint16_t bgcolor) {
     int boxHeight = wrappedLines.size() * lineHeight + 8;
 
     tft.drawPixel(0, 0, 0);
+    const int boxY = tftHeight / 2 - boxHeight / 2;
     tft.fillRoundRect(
-        BORDER_PAD_X, tftHeight / 2 - boxHeight / 2, tftWidth - 2 * BORDER_PAD_X, boxHeight, 7, bgcolor
+        BORDER_PAD_X + 1, boxY + 1, tftWidth - 2 * BORDER_PAD_X, boxHeight, 7,
+        getColorVariation(bruceConfig.bgColor, 10, -1)
+    );
+    tft.fillRoundRect(BORDER_PAD_X, boxY, tftWidth - 2 * BORDER_PAD_X, boxHeight, 7, bgcolor);
+    tft.fillRect(BORDER_PAD_X + 2, boxY + 5, 3, boxHeight - 10, fgcolor);
+    tft.drawFastHLine(
+        BORDER_PAD_X + 9, boxY + 1, tftWidth - 2 * BORDER_PAD_X - 18,
+        getColorVariation(bgcolor, 12, 1)
     );
     tft.setTextColor(fgcolor, bgcolor);
     tft.setTextSize(size);
@@ -239,14 +248,21 @@ void displayRedStripe(const String &text, uint16_t fgcolor, uint16_t bgcolor) {
 void drawButton(
     int32_t x, int32_t y, int32_t w, int32_t h, uint32_t color, const char *text, bool inverted = false
 ) {
+    const int r = h / 2;
+    // One pixel of shadow keeps the pill above the panel even on dark themes.
+    tft.fillRoundRect(x + 1, y + 1, w, h, r, getColorVariation(bruceConfig.bgColor, 10, -1));
     if (inverted) {
-        tft.fillRoundRect(x, y, w, h, 5, color);
+        tft.fillRoundRect(x, y, w, h, r, color);
+        tft.drawRoundRect(x, y, w, h, r, bruceConfig.secColor);
+        tft.drawFastHLine(x + r, y + 1, w - 2 * r, getColorVariation(color, 12, 1));
     } else {
-        tft.fillRoundRect(x, y, w, h, 5, TFT_BLACK);
-        tft.drawRoundRect(x, y, w, h, 5, color);
+        tft.fillRoundRect(x, y, w, h, r, bruceConfig.bgColor);
+        tft.drawRoundRect(x, y, w, h, r, color);
+        tft.drawRoundRect(x + 1, y + 1, w - 2, h - 2, r - 1, getColorVariation(color, 10, -1));
     }
-    tft.setTextColor(inverted ? TFT_BLACK : color);
-    tft.drawString(text, x + w / 2, y + h);
+    tft.setTextSize(FP);
+    tft.setTextColor(inverted ? TFT_BLACK : color, inverted ? color : bruceConfig.bgColor);
+    tft.drawCentreString(text, x + w / 2, y + (h - LH * FP) / 2, 1);
 }
 
 int8_t displayMessage(
@@ -901,9 +917,9 @@ int loopOptions(
         if (interpreter_state > 0 && !interpreter) { break; }
 
 #if defined(DEEPSLEEP_WAKEUP_PIN) && DEEPSLEEP_WAKEUP_PIN >= 0
-        // DeepKit idle policy: 5 s without a key drops to half CPU; the
-        // configured timeout (default 30 s) enters real deep sleep.
-        if (bruceConfig.idleCpuMhz > 0 && !isSleeping && (millis() - previousMillis) >= 5000UL &&
+        // DeepKit idle policy: 3 s without a key drops to the configured idle
+        // clock (80 MHz by default); the configured timeout enters real deep sleep.
+        if (bruceConfig.idleCpuMhz > 0 && !isSleeping && (millis() - previousMillis) >= 3000UL &&
             getCpuFrequencyMhz() > (uint32_t)bruceConfig.idleCpuMhz) {
             setCpuFrequencyMhz(bruceConfig.idleCpuMhz);
         }
@@ -946,121 +962,6 @@ void progressHandler(int progress, size_t total, const String &message) {
     tft.fillRect(2 * BORDER_PAD_X, barY, barWidth, barHeight, bruceConfig.priColor);
 }
 
-static void drawMenuGlyph(int x, int y, const String &label, uint16_t color, uint16_t bg) {
-    String l = label;
-    l.toLowerCase();
-    int cx = x + 5, cy = y + 5;
-    auto gLine = [&](int x0, int y0, int x1, int y1) { tft.drawLine(x0, y0, x1, y1, color); };
-    auto gHLine = [&](int x0, int y0, int w) { tft.drawFastHLine(x0, y0, w, color); };
-    auto gVLine = [&](int x0, int y0, int h) { tft.drawFastVLine(x0, y0, h, color); };
-    auto gCircle = [&](int ox, int oy, int r) { tft.drawCircle(cx + ox, cy + oy, r, color); };
-    auto gFill = [&](int ox, int oy, int r) { tft.fillCircle(cx + ox, cy + oy, r, color); };
-
-    if (l.indexOf("rfid") >= 0) {
-        tft.drawRoundRect(x + 1, y + 2, 8, 6, 1, color);
-        tft.drawRect(x + 3, y + 4, 3, 2, color);
-        gLine(x + 2, y + 8, x + 2, y + 9);
-        gLine(x + 8, y + 8, x + 8, y + 9);
-    } else if (l.indexOf("wifi") >= 0 || l.indexOf("web") >= 0 || l.indexOf("network") >= 0) {
-        gCircle(0, 1, 3);
-        gCircle(0, 1, 1);
-        gFill(0, 1, 1);
-    } else if (l.indexOf("bluetooth") >= 0 || l == "ble" || l.indexOf("ble ") >= 0) {
-        gVLine(cx, y + 1, 9);
-        gLine(cx, y + 1, cx + 3, y + 4);
-        gLine(cx + 3, y + 4, cx - 3, y + 7);
-        gLine(cx, y + 9, cx + 3, y + 6);
-        gLine(cx + 3, y + 6, cx - 3, y + 3);
-    } else if (l.indexOf("epson") >= 0 || l.indexOf("remote") >= 0 || l == "ir" || l.startsWith("ir ") ||
-               l.indexOf("shutdown") >= 0 || l.indexOf("freeze") >= 0 || l.indexOf("mute") >= 0 ||
-               l.indexOf("hdmi") >= 0 || l.indexOf("usb") >= 0 || l.indexOf("video") >= 0) {
-        tft.drawRoundRect(x + 2, y + 1, 6, 9, 1, color);
-        gFill(0, -2, 1);
-        gLine(x + 8, y + 3, x + 9, y + 2);
-        gLine(x + 8, y + 5, x + 9, y + 5);
-        gLine(x + 8, y + 7, x + 9, y + 8);
-    } else if (l.indexOf("file") >= 0 || l.indexOf("littlefs") >= 0 || l.indexOf("sd") >= 0) {
-        tft.drawRect(x + 1, y + 3, 8, 6, color);
-        gLine(x + 1, y + 3, x + 4, y + 3);
-        gLine(x + 4, y + 3, x + 5, y + 4);
-        gLine(x + 5, y + 4, x + 9, y + 4);
-    } else if (l.indexOf("script") >= 0 || l.indexOf("js") >= 0) {
-        gLine(x + 3, y + 2, x + 1, y + 5);
-        gLine(x + 1, y + 5, x + 3, y + 8);
-        gLine(x + 7, y + 2, x + 9, y + 5);
-        gLine(x + 9, y + 5, x + 7, y + 8);
-        gLine(x + 5, y + 1, x + 5, y + 9);
-    } else if (l.indexOf("clock") >= 0 || l.indexOf("time") >= 0) {
-        gCircle(0, 0, 4);
-        gLine(cx, cy, cx, cy - 2);
-        gLine(cx, cy, cx + 2, cy + 1);
-    } else if (l.indexOf("sleep") >= 0 || l.indexOf("idle") >= 0) {
-        gFill(1, 0, 4);
-        gCircle(1, 0, 4);
-        tft.fillCircle(cx + 3, cy - 1, 4, bg);
-    } else if (l.indexOf("power") >= 0) {
-        gCircle(0, 0, 4);
-        tft.fillRect(cx - 1, y + 1, 3, 4, bg);
-        gVLine(cx, y + 1, 4);
-    } else if (l.indexOf("system") >= 0 || l.indexOf("config") >= 0 || l.indexOf("setting") >= 0 ||
-               l.indexOf("display") >= 0 || l.indexOf("bright") >= 0 || l.indexOf("cpu") >= 0) {
-        static const int dx[8] = {0, 3, 4, 3, 0, -3, -4, -3};
-        static const int dy[8] = {-4, -3, 0, 3, 4, 3, 0, -3};
-        for (int i = 0; i < 8; i++) gLine(cx + dx[i] * 2 / 3, cy + dy[i] * 2 / 3, cx + dx[i], cy + dy[i]);
-        gCircle(0, 0, 3);
-        gFill(0, 0, 1);
-    } else if (l.indexOf("about") >= 0 || l.indexOf("info") >= 0) {
-        gCircle(0, 0, 4);
-        gVLine(cx, cy - 1, 4);
-        tft.drawPixel(cx, cy - 3, color);
-    } else if (l.indexOf("back") >= 0 || l.indexOf("exit") >= 0) {
-        gHLine(x + 1, cy, 8);
-        gLine(x + 1, cy, x + 4, cy - 3);
-        gLine(x + 1, cy, x + 4, cy + 3);
-    } else if (l.indexOf("ethernet") >= 0) {
-        tft.drawRect(x + 2, y + 2, 6, 6, color);
-        gVLine(x + 3, y + 8, 2);
-        gVLine(x + 5, y + 8, 2);
-        gVLine(x + 7, y + 8, 2);
-    } else if (l.indexOf("rf") >= 0 || l.indexOf("lora") >= 0 || l.indexOf("nrf") >= 0 || l.indexOf("gps") >= 0) {
-        gVLine(cx, y + 2, 7);
-        gLine(cx, y + 2, cx - 3, y + 5);
-        gLine(cx, y + 2, cx + 3, y + 5);
-        gFill(0, 4, 1);
-    } else if (l.indexOf("volume") >= 0 || l.indexOf("sound") >= 0) {
-        tft.fillRect(x + 1, y + 3, 2, 4, color);
-        tft.fillTriangle(x + 3, y + 2, x + 3, y + 8, x + 7, y + 5, color);
-        gLine(x + 8, y + 3, x + 8, y + 7);
-    } else if (l.indexOf("up") >= 0) {
-        gVLine(cx, y + 1, 8);
-        gLine(cx, y + 1, cx - 3, y + 4);
-        gLine(cx, y + 1, cx + 3, y + 4);
-    } else if (l.indexOf("down") >= 0) {
-        gVLine(cx, y + 1, 8);
-        gLine(cx, y + 9, cx - 3, y + 6);
-        gLine(cx, y + 9, cx + 3, y + 6);
-    } else if (l.indexOf("left") >= 0) {
-        gHLine(x + 1, cy, 8);
-        gLine(x + 1, cy, x + 4, cy - 3);
-        gLine(x + 1, cy, x + 4, cy + 3);
-    } else if (l.indexOf("right") >= 0) {
-        gHLine(x + 1, cy, 8);
-        gLine(x + 9, cy, x + 6, cy - 3);
-        gLine(x + 9, cy, x + 6, cy + 3);
-    } else if (l.indexOf("enter") >= 0 || l.indexOf("ok") >= 0) {
-        gLine(x + 1, y + 5, x + 4, y + 8);
-        gLine(x + 4, y + 8, x + 9, y + 2);
-    } else if (l.indexOf("menu") >= 0) {
-        gHLine(x + 1, y + 3, 8);
-        gHLine(x + 1, y + 5, 8);
-        gHLine(x + 1, y + 7, 8);
-    } else {
-        gFill(0, 1, 2);
-        gFill(-3, -2, 1);
-        gFill(0, -3, 1);
-        gFill(3, -2, 1);
-    }
-}
 
 /***************************************************************************************
 ** Function name: drawOptions
@@ -1149,7 +1050,11 @@ Opt_Coord drawOptions(
     if (totalRows < 1) totalRows = 1;
     int32_t boxX = border ? tftWidth * 0.10 : BORDER_OFFSET_FROM_SCREEN_EDGE;
     int32_t boxW = border ? tftWidth * 0.8 : tftWidth - 2 * BORDER_OFFSET_FROM_SCREEN_EDGE;
-    int32_t contentTopY = border ? tftHeight / 2 - totalRows * rowHeightPx / 2 : margin;
+    // Keep the list clear of the status bar; centre it in the remaining space.
+    int32_t contentTopY =
+        border ? max((int)(BORDER_OFFSET_FROM_SCREEN_EDGE + STATUS_BAR_HEIGHT - 10),
+                     tftHeight / 2 - totalRows * rowHeightPx / 2)
+               : margin;
     int32_t boxTopY = border ? contentTopY - BORDER_OFFSET_FROM_SCREEN_EDGE : BORDER_OFFSET_FROM_SCREEN_EDGE;
     int32_t boxH = border ? rowHeightPx * totalRows + 10 : tftHeight - 2 * BORDER_OFFSET_FROM_SCREEN_EDGE;
 
@@ -1213,22 +1118,26 @@ Opt_Coord drawOptions(
             }
             uint16_t highlightColor = options[i].hasColor ? options[i].color : bruceConfig.priColor;
             if (i == index) {
-                tft.fillRoundRect(boxX + 2, cursorY + 2, boxW - 4, FM * LH + 2, 3, highlightColor);
+                tft.fillRoundRect(boxX + 2, cursorY + 2, boxW - 4, FM * LH + 2, 4, highlightColor);
+                tft.fillRect(boxX + 2, cursorY + 3, 2, FM * LH, TFT_CYAN);
+                tft.drawFastHLine(
+                    boxX + 20, cursorY + 2, boxW - 28, getColorVariation(highlightColor, 12, 1)
+                );
             }
-            uint16_t borderColor = (i == index) ? bruceConfig.secColor : getColorVariation(bruceConfig.priColor);
-            tft.drawRoundRect(boxX + 2, cursorY + 2, boxW - 4, FM * LH + 2, 3, borderColor);
-            tft.drawRoundRect(boxX + 3, cursorY + 3, boxW - 6, FM * LH, 3, borderColor);
+            uint16_t borderColor = (i == index) ? bruceConfig.secColor : getColorVariation(bruceConfig.priColor, 8, -1);
+            tft.drawRoundRect(boxX + 2, cursorY + 2, boxW - 4, FM * LH + 2, 4, borderColor);
 
-            uint16_t badgeBg = (i == index) ? highlightColor : getColorVariation(bruceConfig.priColor);
-            tft.fillRoundRect(boxX + 3, cursorY + 3, 10, 10, 2, badgeBg);
-            uint16_t glyphColor = bruceConfig.secColor;
+            uint16_t badgeBg = (i == index) ? highlightColor : getColorVariation(bgcolor, 12, 1);
+            tft.fillRoundRect(boxX + 4, cursorY + 3, 14, 14, 3, badgeBg);
+            if (i != index) tft.drawRoundRect(boxX + 4, cursorY + 3, 14, 14, 3, borderColor);
+            uint16_t glyphColor = (i == index) ? bruceConfig.secColor : TFT_CYAN;
             if (!options[i].enabled) glyphColor = TFT_DARKGREY;
-            drawMenuGlyph(boxX + 3, cursorY + 3, options[i].label, glyphColor, badgeBg);
+            dkDrawIcon(dkIconForLabel(options[i].label), boxX + 5, cursorY + 4, 12, glyphColor);
 
             if (i == index) {
-                coord.x = boxX + BORDER_OFFSET_FROM_SCREEN_EDGE + 16;
+                coord.x = boxX + BORDER_OFFSET_FROM_SCREEN_EDGE + 22;
                 coord.y = cursorY + 4;
-                coord.size = (boxW - 28) / (LW * FM) - 1;
+                coord.size = (boxW - 34) / (LW * FM) - 1;
                 coord.fgcolor = options[i].hasColor ? options[i].color : textColor;
                 coord.bgcolor = bgcolor;
             }
@@ -1239,9 +1148,9 @@ Opt_Coord drawOptions(
             else tft.setTextColor(textColor, bgcolor);
             if (!options[i].enabled) tft.setTextColor(TFT_DARKGREY, bgcolor);
 
-            int maxChars = (boxW - 28) / (LW * FM) - 1;
+            int maxChars = (boxW - 34) / (LW * FM) - 1;
             if (maxChars < 1) maxChars = 1;
-            tft.setCursor(boxX + BORDER_OFFSET_FROM_SCREEN_EDGE + 16, cursorY + 4);
+            tft.setCursor(boxX + BORDER_OFFSET_FROM_SCREEN_EDGE + 22, cursorY + 4);
             tft.println(String(options[i].label).substring(0, maxChars));
 
             int ax = boxX + boxW - 12;
@@ -1350,9 +1259,9 @@ void drawSubmenu(int index, std::vector<Option> &options, const char *title) {
         tft.drawCentreString(options[idx].label, tftWidth / 2, y, SMOOTH_FONT);
     }
 
-    // Selected item
+    // Selected item: a soft card behind the label, one accent bar and the
+    // underline. The carousel keeps its large focused type.
     tft.setTextSize(selectedTextSize);
-    tft.setTextColor(options[index].enabled ? bruceConfig.priColor : TFT_DARKGREY);
     tft.fillRect(
         BORDER_OFFSET_FROM_SCREEN_EDGE + 1,
         middle - rowClearH / 2,
@@ -1360,11 +1269,20 @@ void drawSubmenu(int index, std::vector<Option> &options, const char *title) {
         rowClearH,
         bruceConfig.bgColor
     );
+    int selW = strlen(options[index].label.c_str()) * selectedTextSize * LW;
+    int cardW = min(tftWidth - 2 * BORDER_OFFSET_FROM_SCREEN_EDGE - 4, selW + 22);
+    int cardX = tftWidth / 2 - cardW / 2;
+    tft.fillRoundRect(
+        cardX, middle - selectedTextH / 2 - 3, cardW, selectedTextH + 6, 5,
+        getColorVariation(bruceConfig.bgColor, 14, 1)
+    );
+    tft.fillRect(cardX + 2, middle - selectedTextH / 2, 2, selectedTextH, TFT_CYAN);
+    tft.setTextColor(options[index].enabled ? bruceConfig.priColor : TFT_DARKGREY);
     tft.drawCentreString(options[index].label, tftWidth / 2, middle - selectedTextH / 2, SMOOTH_FONT);
     tft.drawFastHLine(
-        tftWidth / 2 - strlen(options[index].label.c_str()) * selectedTextSize * LW / 2,
+        tftWidth / 2 - selW / 2,
         middle + selectedTextH / 2 + 1,
-        strlen(options[index].label.c_str()) * selectedTextSize * LW,
+        selW,
         bruceConfig.priColor
     );
 
@@ -1641,52 +1559,29 @@ void drawBatteryStatus(uint8_t bat) {
 
 void drawWireguardStatus(int x, int y) {
     tft.fillRect(x, y, 16, 16, bruceConfig.bgColor);
-    if (isConnectedWireguard) {
-        tft.drawRoundRect(x + 4, y + 2, 8, 8, 3, bruceConfig.priColor);
-        tft.fillRoundRect(x + 3, y + 7, 10, 7, 1, bruceConfig.priColor);
-    } else {
-        tft.drawRoundRect(x + 4, y + 2, 8, 8, 3, bruceConfig.priColor);
-        tft.drawRoundRect(x + 3, y + 7, 10, 7, 1, bruceConfig.priColor);
-    }
+    dkDrawIcon(DK_ICON_SHIELD, x, y, 16, isConnectedWireguard ? bruceConfig.priColor : TFT_DARKGREY);
 }
 
 // desenhos do menu principal, sprite "draw" com 80x80 pixels
 
 void drawSdSmall(int x, int y) {
     tft.fillRect(x, y, 16, 16, bruceConfig.bgColor);
-    tft.drawLine(x + 3, y + 2, x + 3, y + 14, bruceConfig.priColor);
-    tft.drawLine(x + 3, y + 14, x + 13, y + 14, bruceConfig.priColor);
-    tft.drawLine(x + 13, y + 14, x + 13, y + 5, bruceConfig.priColor);
-    tft.drawLine(x + 13, y + 5, x + 10, y + 2, bruceConfig.priColor);
-    tft.drawLine(x + 10, y + 2, x + 3, y + 2, bruceConfig.priColor);
-
-    tft.drawLine(x + 5, y + 4, x + 5, y + 6, bruceConfig.priColor);
-    tft.drawLine(x + 7, y + 4, x + 7, y + 6, bruceConfig.priColor);
-    tft.drawLine(x + 9, y + 4, x + 9, y + 6, bruceConfig.priColor);
-    tft.drawLine(x + 11, y + 5, x + 11, y + 6, bruceConfig.priColor);
+    dkDrawIcon(DK_ICON_SD, x, y, 16, bruceConfig.priColor);
 }
 
 void drawWifiSmall(int x, int y) {
     tft.fillRect(x, y, 16, 16, bruceConfig.bgColor);
-    tft.fillCircle(x + 8, y + 13, 1, bruceConfig.priColor);
-    tft.drawArc(x + 8, y + 13, 4, 6, 135, 225, bruceConfig.priColor, bruceConfig.bgColor);
-    tft.drawArc(x + 8, y + 13, 9, 11, 135, 225, bruceConfig.priColor, bruceConfig.bgColor);
+    dkDrawIcon(DK_ICON_WIFI, x, y, 16, bruceConfig.priColor);
 }
 
 void drawWebUISmall(int x, int y) {
     tft.fillRect(x, y, 16, 16, bruceConfig.bgColor);
-    tft.drawCircle(x + 8, y + 8, 6, bruceConfig.priColor);
-    tft.drawLine(x + 3, y + 4, x + 13, y + 4, bruceConfig.priColor);
-    tft.drawLine(x + 2, y + 8, x + 14, y + 8, bruceConfig.priColor);
-    tft.drawLine(x + 3, y + 12, x + 13, y + 12, bruceConfig.priColor);
+    dkDrawIcon(DK_ICON_WEB, x, y, 16, bruceConfig.priColor);
 }
 
 void drawBLESmall(int x, int y) {
     tft.fillRect(x, y, 16, 16, bruceConfig.bgColor);
-    tft.drawWideLine(x + 8, y + 8, x + 4, y + 4, 2, bruceConfig.priColor, bruceConfig.bgColor);
-    tft.drawWideLine(x + 8, y + 8, x + 4, y + 12, 2, bruceConfig.priColor, bruceConfig.bgColor);
-    tft.drawTriangle(x + 8, y + 8, x + 8, y + 2, x + 12, y + 5, bruceConfig.priColor);
-    tft.drawTriangle(x + 8, y + 8, x + 8, y + 14, x + 12, y + 11, bruceConfig.priColor);
+    dkDrawIcon(DK_ICON_BLUETOOTH, x, y, 16, bruceConfig.priColor);
 }
 
 void drawBLE_beacon(int x, int y, uint16_t color) {
@@ -1709,9 +1604,7 @@ void drawGPS(int x, int y) {
 
 void drawGpsSmall(int x, int y) {
     tft.fillRect(x, y, 16, 16, bruceConfig.bgColor);
-    tft.drawEllipse(x + 8, y + 13, 4, 3, bruceConfig.priColor);
-    tft.drawArc(x + 8, y + 5, 5, 2, 0, 360, bruceConfig.priColor, bruceConfig.bgColor);
-    tft.fillTriangle(x + 8, y + 14, x + 4, y + 8, x + 12, y + 8, bruceConfig.priColor);
+    dkDrawIcon(DK_ICON_GPS, x, y, 16, bruceConfig.priColor);
 }
 
 void drawCreditCard(int x, int y) {

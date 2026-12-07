@@ -248,10 +248,30 @@ void ConfigMenu::advancedMenu() {
 void ConfigMenu::powerMenu() {
     while (true) {
         std::vector<Option> localOptions = {
-            {"Auto Sleep", setSleepTimeoutMenu    },
-            {"Idle CPU",   setIdleCpuMenu         },
-            {"Deep Sleep", deepSleepInfo           },
-            {"Sleep",      setSleepMode           },
+            {"Auto Sleep",   setSleepTimeoutMenu},
+            {"Idle CPU",     setIdleCpuMenu},
+            {"Battery Saver",
+             []() {
+                 bruceConfig.sleepTimeout = 15;
+                 bruceConfig.idleCpuMhz = 80;
+                 bruceConfig.bright = 60;
+                 bruceConfig.dimmerSet = 30;
+                 bruceConfig.saveFile();
+                 setBrightness(bruceConfig.bright, false);
+                 displaySuccess("Battery saver on", true);
+             }},
+            {"Balanced",
+             []() {
+                 bruceConfig.sleepTimeout = 30;
+                 bruceConfig.idleCpuMhz = 80;
+                 bruceConfig.bright = 100;
+                 bruceConfig.dimmerSet = 60;
+                 bruceConfig.saveFile();
+                 setBrightness(bruceConfig.bright, false);
+                 displaySuccess("Balanced profile", true);
+             }},
+            {"Deep Sleep", deepSleepInfo},
+            {"Sleep",      setSleepMode},
             {"Restart",    []() { ESP.restart(); }},
             {"Power Off",
              []() {

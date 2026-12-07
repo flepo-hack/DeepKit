@@ -3,17 +3,18 @@
 
 #include <globals.h>
 
-// Boot screen: the supplied portrait logo for 3 s. Any key skips it.
+// Boot screen: the DeepKit wordmark types itself in, the cat mark pulses and a
+// progress bar fills. Any key skips it.
 void deepkitBootScreen();
 
-// Nyx, the procedural 2.5D cat home screen, also opened by the Nyx tile.
-// Idle (breathing, blinking, random lines), yarn-ball chase with bouncing
-// physics, sleep, paw licking and a hiss drawn as a spray of dots, all with
-// speech bubbles. M5 = throw the yarn, Side = next mood, hold either button =
-// slide in the side category rail (M5 open, Side back, All apps = grid).
+// Nyx, the hacker cat home screen, also opened by the Nyx tile.
+// She types on a laptop, the terminal scrolls real-looking commands and the
+// scene reacts to the buttons: M5 = hack burst, Side = pet, hold either =
+// category rail. After 15 s without a key she curls up; the configured idle
+// timeout still enters real deep sleep.
 void deepkitCatMenu();
 
-// Home screen at boot; the same Nyx scene, so boot and the Nyx tile match.
+// Home screen at boot; the same scene, so boot and the Nyx tile match.
 void deepkitHomeScreen();
 
 // Info screen shown before a manual deep sleep, then sleeps.

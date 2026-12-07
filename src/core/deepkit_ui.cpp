@@ -1,118 +1,137 @@
 #include "deepkit_ui.h"
 
-#include "deepkit_boot_logo.h"
+#include "deepkit_icons.h"
 #include "display.h"
 #include "main_menu.h"
 #include "mykeyboard.h"
 
-#include <M5Unified.h>
 #include <algorithm>
 #include <esp_attr.h>
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
+#include <vector>
 
-// Survives deep sleep: Nyx remembers how many yarn balls she caught.
-RTC_DATA_ATTR static uint16_t nyxScore = 0;
+// ---------------------------------------------------------------------------
+// DeepKit "hacker cat" home screen.
+//
+// Nyx sits behind a small laptop, types on the keyboard and the terminal fills
+// with code. Everything is drawn from primitives and the shared 16x16 icon
+// set, so the whole scene costs a few kilobytes of flash and repaints only the
+// small regions that move. The look is deliberately close to Momentum:
+// near-black navy, one mint accent, one cyan secondary, no decoration that
+// does not carry information.
+// ---------------------------------------------------------------------------
 
 namespace {
 
 uint16_t priC, secC, bgC;
 
+// Palette (RGB565)
+constexpr uint16_t C_BG = 0x0042;        // near-black navy
+constexpr uint16_t C_WALL = 0x0884;      // wall
+constexpr uint16_t C_WALL_DOT = 0x10E6;
+constexpr uint16_t C_PANEL = 0x08A4;
+constexpr uint16_t C_PANEL2 = 0x10E6;
+constexpr uint16_t C_DESK = 0x18A4;
+constexpr uint16_t C_DESK2 = 0x2907;
+constexpr uint16_t C_EDGE = 0x5B50;
+constexpr uint16_t C_SCREEN = 0x0041;
+constexpr uint16_t C_SCREEN_BAR = 0x10E6;
+constexpr uint16_t C_GREEN = 0x5FF2;
+constexpr uint16_t C_GREEN_DIM = 0x2D4C;
+constexpr uint16_t C_CYAN = 0x573F;
+constexpr uint16_t C_MAGENTA = 0xFA32;
+constexpr uint16_t C_PINK = 0xFCB7;
+constexpr uint16_t C_WHITE = 0xF7BF;
+constexpr uint16_t C_DIM = 0x5B50;
+constexpr uint16_t C_DIM2 = 0x320B;
+constexpr uint16_t C_ORANGE = 0xFD48;
+constexpr uint16_t C_YELLOW = 0xFEED;
+constexpr uint16_t C_RED = 0xFA8A;
+constexpr uint16_t C_FUR = 0xD5BF;
+constexpr uint16_t C_FUR_LIGHT = 0xE6FF;
+constexpr uint16_t C_FUR2 = 0xA41B;
+constexpr uint16_t C_FUR3 = 0x7AD6;
+constexpr uint16_t C_CREAM = 0xFF9B;
+constexpr uint16_t C_INK = 0x0841;
+constexpr uint16_t C_EYE = 0x5FF2;
+constexpr uint16_t C_WINDOW = 0x0884;
+constexpr uint16_t C_CITY = 0x10C6;
+constexpr uint16_t C_MOON = 0xFFDB;
+constexpr uint16_t C_WOOD = 0x3946;
+
+constexpr int HEADER_H = 18;
+constexpr int FOOT_Y = 120;
+constexpr int STAGE_TOP = HEADER_H;
+
+constexpr int WIN_X = 8, WIN_Y = 28, WIN_W = 42, WIN_H = 58;
+constexpr int DESK_Y = 104;
+constexpr int LAP_X = 62, LAP_Y = 36, LAP_W = 116, LAP_H = 64;
+constexpr int SCR_X = 66, SCR_Y = 40, SCR_W = 108, SCR_H = 56;
+constexpr int TERM_X = 69, TERM_Y = 50, TERM_COLS = 17, TERM_ROWS = 5, TERM_LH = 8;
+constexpr int BASE_X = 54, BASE_Y = 100, BASE_W = 132, BASE_H = 8;
+constexpr int HEAD_X = 120, HEAD_Y = 21;
+constexpr int RAIL_W = 132;
+
 // ---------------------------------------------------------------------------
-// Nyx palette (RGB565). Everything is drawn from primitives so the scene needs
-// no sprites or image assets: a few hundred bytes of flash instead of the old
-// 18-frame cat bitmap.
+// State
 // ---------------------------------------------------------------------------
-constexpr uint16_t NYX_BG0 = 0x0823;    // deep night sky
-constexpr uint16_t NYX_SKY2 = 0x0844;   // first light band
-constexpr uint16_t NYX_BG1 = 0x1087;    // sky band
-constexpr uint16_t NYX_SKY3 = 0x18A9;   // low glow
-constexpr uint16_t NYX_BG2 = 0x20CA;    // horizon
-constexpr uint16_t NYX_FLOOR = 0x290C;  // moonlit floor
-constexpr uint16_t NYX_FLOOR_EDGE = 0x49D2;
-constexpr uint16_t NYX_FUR = 0xBD3A;
-constexpr uint16_t NYX_FUR_MID = 0x8BD5;
-constexpr uint16_t NYX_FUR_LIGHT = 0xDE7D;
-constexpr uint16_t NYX_CREAM = 0xFF9B;
-constexpr uint16_t NYX_PINK = 0xF4F6;
-constexpr uint16_t NYX_EYE = 0x57F5;
-constexpr uint16_t NYX_GOLD = 0xFE49;
-constexpr uint16_t NYX_GOLD_DARK = 0xC2A0;
-constexpr uint16_t NYX_SHADOW = 0x1886;
-constexpr uint16_t NYX_BUBBLE = 0xFFBC;
-constexpr uint16_t NYX_INK = 0x1085;
-constexpr uint16_t NYX_MOON = 0xFFF0;
-constexpr uint16_t NYX_PANEL = 0x10A7;
-constexpr uint16_t NYX_GLOW = 0x10C9;
+enum CatMode : uint8_t { CAT_TYPING, CAT_BURST, CAT_PET, CAT_SLEEP };
 
-constexpr int STAGE_TOP = 20;  // status strip above the scene
-constexpr int FLOOR_Y = 108;   // where the cat's paws land
-constexpr int BODY_Y = 94;     // body centre in the idle pose
-constexpr int FOOT_Y = 122;    // footer strip
-constexpr int DRAWER_W = 132;  // side category rail
+RTC_DATA_ATTR static uint16_t catLines = 0;
 
-constexpr int N_STARS = 40;
-int16_t starX[N_STARS];
-int16_t starY[N_STARS];
+CatMode mode = CAT_TYPING;
+uint32_t modeSince = 0;
+uint32_t lastKey = 0;
+uint32_t lastFrame = 0;
+uint32_t lastHead = 0;
+uint32_t lastChar = 0;
+uint32_t burstUntil = 0;
+uint32_t petUntil = 0;
 
-enum NyxState : uint8_t { NYX_IDLE, NYX_PLAY, NYX_SLEEP, NYX_GROOM, NYX_HISS };
-enum EyeMode : uint8_t { EYES_OPEN, EYES_CLOSED, EYES_HAPPY, EYES_SLIT };
+char term[TERM_ROWS][TERM_COLS + 1];
+uint8_t termLen[TERM_ROWS];
+uint16_t termColor[TERM_ROWS];
+uint8_t termRow = 0;
+uint8_t termCol = 0;
+uint8_t srcIndex = 0;
+const char *srcLine = nullptr;
+uint8_t srcLen = 0;
+bool lineDone = false;
+uint32_t lineDoneAt = 0;
+uint32_t cursorBlink = 0;
+bool cursorOn = false;
+uint16_t drawnLines = 0xFFFF;
 
-struct Rect {
-    int16_t x, y, w, h;
+const char *headerMsg = nullptr;
+uint32_t headerMsgUntil = 0;
+
+const char *const SOURCE[] = {
+    "$ ssh nyx@deepkit",   "> ./hack --cat",    "[ok] wifi DeepKit", "[ok] bt nyx-0x1f",
+    "[ok] ir 8355",        "loading payload",   "####------ 42%",    "########-- 84%",
+    "########## 100%",     "ACCESS GRANTED",    "$ echo purr",       "purr",
+    "$ cat secrets",       "nyan nyan nyan",    "$ ./nyx --type",    "typing...",
+    "$ git commit -m",     "[main 0xcat] meow", "$ exit",            "connection closed",
 };
+constexpr int SOURCE_COUNT = sizeof(SOURCE) / sizeof(SOURCE[0]);
 
-Rect unite(const Rect &a, const Rect &b) {
-    if (a.w <= 0) return b;
-    if (b.w <= 0) return a;
-    int x0 = min((int)a.x, (int)b.x);
-    int y0 = min((int)a.y, (int)b.y);
-    int x1 = max((int)a.x + a.w, (int)b.x + b.w);
-    int y1 = max((int)a.y + a.h, (int)b.y + b.h);
-    return {(int16_t)x0, (int16_t)y0, (int16_t)(x1 - x0), (int16_t)(y1 - y0)};
-}
-
-uint16_t bandColor(int y) {
-    if (y < 40) return NYX_BG0;
-    if (y < 56) return NYX_SKY2;
-    if (y < 72) return NYX_BG1;
-    if (y < 90) return NYX_SKY3;
-    if (y < FLOOR_Y) return NYX_BG2;
-    return NYX_FLOOR;
-}
-
-// ---------------------------------------------------------------------------
-// Scene state
-// ---------------------------------------------------------------------------
-NyxState state = NYX_IDLE;
-uint32_t stateSince = 0;
-uint32_t idleSince = 0;
-uint32_t nextChatter = 0;
-
-float catX = 80.0f;
-
-bool ballAlive = false;
-float ballX = 160.0f, ballY = 80.0f;
-float ballVX = 1.8f, ballVY = -3.6f;
-
-const char *bubbleText = nullptr;
-uint32_t bubbleUntil = 0;
-
-uint16_t drawnScore = 0xFFFF;
-
-// Side category rail. The six first main-menu entries are the categories; the
-// seventh row opens the classic grid.
-bool drawerOpen = false;
-int drawerSel = 0;
+// Rail
+bool railOpen = false;
+int railSel = 0;
 MenuItemInterface *catEntries[6] = {};
 String catNames[6];
 bool catEnabled[6] = {};
-const char *const IDLE_LINES[] = {"Mrrp?", "Nice night.", "Yarn?", "Purr...", "Boop.", "Feed me?", "Funny, right?"};
-constexpr int IDLE_COUNT = sizeof(IDLE_LINES) / sizeof(IDLE_LINES[0]);
 
-constexpr int DRAWER_ROWS = 7;
+constexpr int RAIL_ROWS = 7;
+int railX() { return tftWidth - RAIL_W - 4; }
 
-int drawerX() { return tftWidth - DRAWER_W - 5; }
+// ---------------------------------------------------------------------------
+// Small helpers
+// ---------------------------------------------------------------------------
+struct Rect {
+    int16_t x, y, w, h;
+};
 
 void palette() {
     priC = bruceConfig.priColor;
@@ -120,9 +139,9 @@ void palette() {
     bgC = bruceConfig.bgColor;
 }
 
-// Rotation helpers: the scene is laid out for the landscape panel. The menus
-// read tftWidth/tftHeight, so keep those in sync when switching for a menu that
-// changed the configured rotation (Flip Screen / Orientation).
+// Rotation helpers: the scene is laid out for the landscape panel, exactly
+// like the rest of the menus. Keep tftWidth/tftHeight in sync when the user
+// picked a portrait orientation in Flip Screen.
 void applyRotation(int rot) {
     tft.setRotation(rot);
     tft.setRotation(rot);  // the S3 sometimes drops the first SPI command
@@ -138,739 +157,548 @@ void applyRotation(int rot) {
 #endif
 }
 
-void seedStars() {
-    for (int i = 0; i < N_STARS; i++) {
-        starX[i] = (int16_t)random(3, tftWidth - 3);
-        starY[i] = (int16_t)random(STAGE_TOP + 3, 86);
-    }
-}
-
-void speech(const char *txt, uint32_t ms, uint32_t now) {
-    bubbleText = txt;
-    bubbleUntil = now + ms;
-}
-
-const char *drawerLabel(int i) {
-    if (i >= 0 && i < 6) return catNames[i].c_str();
-    return "All apps";
-}
-
-// ---------------------------------------------------------------------------
-// Backdrop: banded night sky, stars, moon and a lit floor edge. Only the dirty
-// rectangle is cleared and repainted, so the per-frame cost stays around one
-// cat-sized fill instead of a full 240x135 repaint.
-// ---------------------------------------------------------------------------
-void drawBackdrop(const Rect &r) {
-    int x0 = max(0, (int)r.x);
-    int y0 = max(STAGE_TOP, (int)r.y);
-    int x1 = min((int)tftWidth - 1, (int)r.x + r.w - 1);
-    int y1 = min(FOOT_Y - 1, (int)r.y + r.h - 1);
-    if (x1 < x0 || y1 < y0) return;
-
-    int y = y0;
-    while (y <= y1) {
-        uint16_t c = bandColor(y);
-        int end = y;
-        while (end + 1 <= y1 && bandColor(end + 1) == c) end++;
-        tft.fillRect(x0, y, x1 - x0 + 1, end - y + 1, c);
-        y = end + 1;
-    }
-
-    for (int i = 0; i < N_STARS; i++) {
-        int sx = starX[i], sy = starY[i];
-        if (sx < x0 - 1 || sx > x1 + 1 || sy < y0 - 1 || sy > y1 + 1) continue;
-        uint16_t c = (i % 6 == 0) ? NYX_MOON : ((i % 4 == 0) ? NYX_CREAM : NYX_FUR_LIGHT);
-        if (i % 11 == 0) {
-            if (sx >= x0 && sx <= x1 && sy - 1 >= y0 && sy - 1 <= y1) tft.drawPixel(sx, sy - 1, c);
-            if (sx - 1 >= x0 && sx - 1 <= x1 && sy >= y0 && sy <= y1) tft.drawPixel(sx - 1, sy, c);
-            if (sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1) tft.drawPixel(sx, sy, NYX_MOON);
-            if (sx + 1 >= x0 && sx + 1 <= x1 && sy >= y0 && sy <= y1) tft.drawPixel(sx + 1, sy, c);
-            if (sx >= x0 && sx <= x1 && sy + 1 >= y0 && sy + 1 <= y1) tft.drawPixel(sx, sy + 1, c);
-        } else if (sx >= x0 && sx <= x1 && sy >= y0 && sy <= y1) {
-            tft.drawPixel(sx, sy, c);
-        }
-    }
-
-    // One short meteor trail, fixed so the scene stays calm rather than busy.
-    static const int8_t meteor[3][2] = {{34, 27}, {37, 29}, {40, 31}};
-    for (int i = 0; i < 3; i++) {
-        int mx = meteor[i][0], my = meteor[i][1];
-        if (mx >= x0 && mx <= x1 && my >= y0 && my <= y1)
-            tft.drawPixel(mx, my, i == 0 ? NYX_MOON : NYX_CREAM);
-    }
-
-    const int mx = 210, my = 35;
-    if (mx + 10 >= x0 && mx - 10 <= x1 && my + 10 >= y0 && my - 10 <= y1) {
-        tft.fillCircle(mx, my, 10, NYX_MOON);
-        tft.fillCircle(mx + 4, my - 2, 8, bandColor(my));
-        tft.drawPixel(mx - 6, my - 2, 0xEECB);
-        tft.drawPixel(mx - 4, my + 3, 0xEECB);
-        tft.drawPixel(mx - 8, my + 1, 0xF6E8);
-        tft.drawPixel(mx - 2, my + 6, 0xF6E8);
-    }
-
-    if (FLOOR_Y >= y0 && FLOOR_Y <= y1) tft.fillRect(x0, FLOOR_Y, x1 - x0 + 1, 1, NYX_FLOOR_EDGE);
-}
-
-// ---------------------------------------------------------------------------
-// Cat body parts
-// ---------------------------------------------------------------------------
-void drawTail(int x, int y, int dir, int sway, uint16_t col) {
-    for (int i = 0; i < 9; i++) {
-        int px = x + dir * (i * 2 + (i * i) / 7);
-        int py = y - (i * i) / 4 + (sway * i) / 8;
-        int rad = 4 - i / 4;
-        tft.fillEllipse(px, py, rad + 1, rad, (i >= 6) ? NYX_FUR_LIGHT : col);
-    }
-}
-
-void drawHead(int hx, int hy, EyeMode eyes, bool openMouth = false, bool tongue = false) {
-    // Upright ears sit behind the skull so their bases disappear into the fur.
-    tft.fillTriangle(hx - 11, hy - 6, hx - 8, hy - 20, hx - 1, hy - 9, NYX_FUR);
-    tft.fillTriangle(hx + 11, hy - 6, hx + 8, hy - 20, hx + 1, hy - 9, NYX_FUR);
-    tft.fillTriangle(hx - 9, hy - 8, hx - 8, hy - 16, hx - 4, hy - 9, NYX_PINK);
-    tft.fillTriangle(hx + 9, hy - 8, hx + 8, hy - 16, hx + 4, hy - 9, NYX_PINK);
-
-    tft.fillCircle(hx, hy, 11, NYX_FUR);
-    tft.fillEllipse(hx - 3, hy - 5, 6, 4, NYX_FUR_LIGHT);  // 2.5D top light
-    tft.fillEllipse(hx, hy + 7, 8, 3, NYX_FUR_MID);        // chin shade
-
-    tft.fillEllipse(hx - 3, hy + 4, 4, 3, NYX_CREAM);
-    tft.fillEllipse(hx + 4, hy + 4, 4, 3, NYX_CREAM);
-    // Rounded muzzle, so the mouth does not sit on a square edge.
-    tft.fillEllipse(hx + 1, hy + 6, 5, 3, NYX_CREAM);
-
-    tft.fillTriangle(hx, hy + 2, hx + 4, hy + 2, hx + 2, hy + 4, NYX_PINK);
-
-    switch (eyes) {
-        case EYES_OPEN:
-            for (int side = -1; side <= 1; side += 2) {
-                int ex = hx + side * 4;
-                tft.fillEllipse(ex, hy - 1, 3, 4, NYX_EYE);
-                tft.fillRect(ex - 1, hy - 3, 2, 5, NYX_INK);
-                tft.drawPixel(ex - 2, hy - 3, NYX_MOON);
-            }
-            break;
-        case EYES_CLOSED:
-            tft.drawLine(hx - 7, hy, hx - 4, hy + 1, NYX_INK);
-            tft.drawLine(hx - 4, hy + 1, hx - 1, hy, NYX_INK);
-            tft.drawLine(hx + 1, hy, hx + 4, hy + 1, NYX_INK);
-            tft.drawLine(hx + 4, hy + 1, hx + 7, hy, NYX_INK);
-            break;
-        case EYES_HAPPY:
-            tft.drawLine(hx - 7, hy, hx - 4, hy - 3, NYX_INK);
-            tft.drawLine(hx - 4, hy - 3, hx - 1, hy, NYX_INK);
-            tft.drawLine(hx + 1, hy, hx + 4, hy - 3, NYX_INK);
-            tft.drawLine(hx + 4, hy - 3, hx + 7, hy, NYX_INK);
-            break;
-        case EYES_SLIT:
-            tft.fillRect(hx - 8, hy - 1, 6, 2, NYX_EYE);
-            tft.fillRect(hx + 2, hy - 1, 6, 2, NYX_EYE);
-            tft.drawLine(hx - 8, hy, hx - 3, hy, NYX_INK);
-            tft.drawLine(hx + 3, hy, hx + 8, hy, NYX_INK);
-            tft.drawPixel(hx - 5, hy - 1, NYX_INK);
-            tft.drawPixel(hx + 5, hy - 1, NYX_INK);
-            break;
-    }
-
-    if (openMouth) {
-        tft.fillEllipse(hx + 2, hy + 7, 4, 3, 0x0861);
-        tft.fillTriangle(hx - 1, hy + 5, hx + 1, hy + 5, hx, hy + 8, NYX_MOON);
-        tft.fillTriangle(hx + 3, hy + 5, hx + 5, hy + 5, hx + 4, hy + 8, NYX_MOON);
-        tft.fillEllipse(hx + 2, hy + 9, 2, 2, NYX_PINK);
-    } else if (tongue) {
-        tft.fillEllipse(hx + 2, hy + 8, 3, 3, NYX_PINK);
-        tft.drawPixel(hx + 2, hy + 7, 0xD2AA);
-    } else {
-        tft.drawLine(hx + 2, hy + 5, hx + 2, hy + 6, NYX_INK);
-        tft.drawLine(hx + 2, hy + 6, hx - 1, hy + 7, NYX_INK);
-        tft.drawLine(hx + 2, hy + 6, hx + 5, hy + 7, NYX_INK);
-    }
-
-    // Three short whiskers a side: whiskers, not wires.
-    tft.drawLine(hx - 6, hy + 3, hx - 15, hy + 1, NYX_CREAM);
-    tft.drawLine(hx - 6, hy + 4, hx - 16, hy + 4, NYX_CREAM);
-    tft.drawLine(hx - 6, hy + 5, hx - 15, hy + 7, NYX_CREAM);
-    tft.drawLine(hx + 8, hy + 3, hx + 17, hy + 1, NYX_CREAM);
-    tft.drawLine(hx + 8, hy + 4, hx + 18, hy + 4, NYX_CREAM);
-    tft.drawLine(hx + 8, hy + 5, hx + 17, hy + 7, NYX_CREAM);
-}
-
-void drawCollar(int cx, int by) {
-    for (int k = 0; k < 2; k++) {
-        tft.drawLine(cx + 5, by - 1 + k, cx + 9, by + 3 + k, NYX_PINK);
-        tft.drawLine(cx + 17, by - 2 + k, cx + 13, by + 3 + k, NYX_PINK);
-    }
-    tft.fillCircle(cx + 11, by + 4, 2, NYX_GOLD);
-    tft.drawPixel(cx + 11, by + 4, NYX_INK);
-}
-
-void drawBody(int cx, int by, int breath, bool legs = true) {
-    tft.fillEllipse(cx - 10, by + 3, 9, 8, NYX_FUR_MID);
-    tft.fillEllipse(cx, by, 20, 12 + breath, NYX_FUR);
-    tft.fillEllipse(cx - 5, by - 5, 10, 4, NYX_FUR_LIGHT);
-    tft.fillEllipse(cx + 2, by + 7, 14, 4, NYX_FUR_MID);
-    tft.fillEllipse(cx + 8, by + 4, 6, 6, NYX_FUR_LIGHT);
-    if (legs) {
-        tft.fillEllipse(cx - 12, FLOOR_Y - 5, 5, 3, NYX_FUR_MID);
-        tft.fillEllipse(cx + 13, FLOOR_Y - 5, 5, 3, NYX_FUR_MID);
-    }
-}
-
-// Zzz from strokes instead of font glyphs: no background block on the sky.
-void drawZ(int x, int y, int size, uint16_t col) {
-    tft.drawLine(x, y, x + size, y, col);
-    tft.drawLine(x + size, y, x, y + size, col);
-    tft.drawLine(x, y + size, x + size, y + size, col);
-}
-
-void drawNyxIdle(uint32_t now) {
-    int breath = (int)(sinf((float)now * 0.0021f) * 1.5f);
-    int sway = (int)(sinf((float)now * 0.0014f) * 5.0f);
-    int cx = (int)catX;
-    int by = BODY_Y + breath / 2;
-
-    tft.fillEllipse(cx, FLOOR_Y + 1, 24, 3, NYX_SHADOW);
-    drawTail(cx - 15, 99, -1, sway, NYX_FUR);
-
-    // Four legs, so the cat stands on the floor instead of floating.
-    tft.fillEllipse(cx - 11, 101, 4, 6, NYX_FUR_MID);
-    tft.fillEllipse(cx - 11, 106, 5, 3, NYX_FUR_MID);
-    tft.fillEllipse(cx + 11, 101, 4, 6, NYX_FUR_MID);
-    tft.fillEllipse(cx + 11, 106, 5, 3, NYX_FUR_MID);
-
-    drawBody(cx, by, breath, false);
-    drawCollar(cx, by);
-
-    bool blink = (now % 4200) < 130;
-    drawHead(cx + 16, by - 14, blink ? EYES_CLOSED : EYES_OPEN);
-}
-
-void drawNyxPlay(uint32_t now) {
-    int cx = (int)catX;
-    int hop = (int)(fabsf(sinf((float)now * 0.012f)) * 5.0f);
-    int by = BODY_Y - hop;
-
-    tft.fillEllipse(cx, FLOOR_Y + 1, 20, 3, NYX_SHADOW);
-
-    // tail streams out behind while running
-    int sway = (int)(sinf((float)now * 0.02f) * 4.0f);
-    drawTail(cx - 17, by, -1, sway - 4, NYX_FUR);
-
-    // four legs in a run cycle
-    int phase = (int)(now / 90) & 1;
-    int frontX = cx + 12, backX = cx - 12;
-    if (phase) {
-        tft.fillEllipse(frontX, FLOOR_Y - 4, 5, 4, NYX_FUR_MID);
-        tft.fillEllipse(frontX + 6, FLOOR_Y - 9, 4, 6, NYX_FUR);
-        tft.fillEllipse(backX, FLOOR_Y - 4, 5, 4, NYX_FUR_MID);
-        tft.fillEllipse(backX + 6, FLOOR_Y - 9, 4, 6, NYX_FUR);
-    } else {
-        tft.fillEllipse(frontX + 5, FLOOR_Y - 9, 4, 6, NYX_FUR_MID);
-        tft.fillEllipse(frontX - 3, FLOOR_Y - 4, 5, 4, NYX_FUR);
-        tft.fillEllipse(backX + 5, FLOOR_Y - 9, 4, 6, NYX_FUR_MID);
-        tft.fillEllipse(backX - 3, FLOOR_Y - 4, 5, 4, NYX_FUR);
-    }
-
-    drawBody(cx, by, 0, false);
-    drawCollar(cx, by);
-    drawHead(cx + 18, by - 10, EYES_OPEN);
-
-    // speed lines
-    for (int i = 0; i < 3; i++) {
-        int yy = by - 6 + i * 6;
-        tft.drawLine(cx - 30 - i * 3, yy, cx - 22 - i * 3, yy, NYX_FUR_MID);
-    }
-}
-
-void drawNyxSleep(uint32_t now) {
-    int cx = (int)catX + 2;
-    int breath = (int)(sinf((float)now * 0.0013f) * 1.5f);
-
-    tft.fillEllipse(cx, FLOOR_Y + 1, 26, 3, NYX_SHADOW);
-
-    // curled body
-    tft.fillEllipse(cx + 3, FLOOR_Y - 10, 20, 11 + breath, NYX_FUR);
-    tft.fillEllipse(cx, FLOOR_Y - 15, 11, 5, NYX_FUR_LIGHT);
-    tft.fillEllipse(cx + 4, FLOOR_Y - 3, 15, 4, NYX_FUR_MID);
-    tft.fillEllipse(cx + 21, FLOOR_Y - 8, 6, 5, NYX_FUR_MID);
-    tft.fillEllipse(cx + 12, FLOOR_Y - 4, 6, 4, NYX_FUR);
-    tft.fillEllipse(cx + 2, FLOOR_Y - 3, 5, 4, NYX_FUR_LIGHT);
-
-    drawHead(cx - 13, FLOOR_Y - 15, EYES_CLOSED);
-
-    // Zzz rising to the right, away from the curled head.
-    drawZ(cx + 12, FLOOR_Y - 30, 5, NYX_GOLD);
-    drawZ(cx + 20, FLOOR_Y - 42, 7, NYX_FUR_LIGHT);
-    drawZ(cx + 29, FLOOR_Y - 57, 9, NYX_GOLD);
-}
-
-void drawNyxGroom(uint32_t now) {
-    int cx = (int)catX;
-    int by = BODY_Y + 1;
-    int sway = (int)(sinf((float)now * 0.0025f) * 4.0f);
-
-    tft.fillEllipse(cx, FLOOR_Y + 1, 20, 3, NYX_SHADOW);
-    drawTail(cx + 14, FLOOR_Y - 6, 1, sway, NYX_FUR_MID);
-
-    // sitting body
-    tft.fillEllipse(cx, by + 2, 16, 15, NYX_FUR);
-    tft.fillEllipse(cx - 4, by - 2, 8, 8, NYX_FUR_LIGHT);
-    tft.fillEllipse(cx + 4, by + 9, 10, 4, NYX_FUR_MID);
-    tft.fillEllipse(cx - 10, FLOOR_Y - 3, 6, 4, NYX_FUR_MID);
-    tft.fillEllipse(cx + 10, FLOOR_Y - 3, 6, 4, NYX_FUR_MID);
-
-    int hx = cx + 5, hy = by - 15;
-    drawHead(hx, hy, EYES_HAPPY, false, true);
-
-    int lick = (int)(sinf((float)now * 0.011f) * 2.0f);
-    // Raised foreleg, built from overlapping ellipses so it joins the body.
-    for (int k = 0; k < 4; k++) {
-        float t = (float)k / 3.0f;
-        tft.fillEllipse((int)(cx + 7 + t * 9), (int)(by + 1 - t * 8), 4, 4, NYX_FUR_MID);
-    }
-    tft.fillEllipse(hx + 11, hy + 7 + lick, 5, 7, NYX_FUR);
-    tft.fillEllipse(hx + 11, hy + 6 + lick, 3, 4, NYX_FUR_LIGHT);
-    tft.fillEllipse(hx + 11, hy + 11 + lick, 2, 2, NYX_PINK);
-
-    // clean-paw sparkles
-    for (int i = 0; i < 3; i++) {
-        int sx = hx + 16 + i * 4;
-        int sy = hy + 2 - i * 5 + (int)(sinf((float)now * 0.006f + i) * 2.0f);
-        tft.drawPixel(sx, sy, NYX_GOLD);
-        tft.drawPixel(sx + 1, sy, NYX_MOON);
-        tft.drawPixel(sx, sy + 1, NYX_MOON);
-    }
-}
-
-// The hiss is drawn as a spray of dots, the way the user asked for it.
-void drawNyxHiss(uint32_t now) {
-    int cx = (int)catX;
-    int by = BODY_Y - 2;
-
-    tft.fillEllipse(cx, FLOOR_Y + 1, 24, 3, NYX_SHADOW);
-
-    // puffed-up tail, bristling upward
-    for (int i = 0; i < 5; i++) {
-        int px = cx - 18 - i * 2;
-        int py = by - 2 - i * 7;
-        tft.fillEllipse(px, py, 6 - i / 3, 5 - i / 3, (i >= 3) ? NYX_FUR_LIGHT : NYX_FUR);
-    }
-
-    // arched back: body plus a raised spine of fur spikes
-    tft.fillEllipse(cx, by + 2, 22, 13, NYX_FUR);
-    for (int i = 0; i < 5; i++) {
-        int bx = cx - 14 + i * 7;
-        int spike = 4 + (i % 2) * 2;
-        tft.fillTriangle(bx - 3, by - 10, bx + 3, by - 10, bx, by - 10 - spike, NYX_FUR_LIGHT);
-    }
-    tft.fillEllipse(cx - 6, by - 1, 11, 5, NYX_FUR_LIGHT);
-    tft.fillEllipse(cx + 2, by + 9, 15, 4, NYX_FUR_MID);
-
-    // stiff legs
-    tft.fillEllipse(cx - 13, FLOOR_Y - 5, 5, 6, NYX_FUR_MID);
-    tft.fillEllipse(cx + 11, FLOOR_Y - 5, 5, 6, NYX_FUR_MID);
-
-    int hx = cx + 18, hy = by - 10;
-    drawHead(hx, hy, EYES_SLIT, true);
-
-    // dot spray: deterministic offsets, drifting outward each frame
-    static const int8_t dx[14] = {8, 11, 10, 14, 13, 17, 12, 16, 20, 15, 19, 23, 22, 26};
-    static const int8_t dy[14] = {-2, -6, 2, -1, 5, -4, 8, 3, -7, 10, 6, -2, 4, -5};
-    int drift = (int)((now / 110) % 3);
-    for (int i = 0; i < 14; i++) {
-        int px = hx + 16 + dx[i] + drift;
-        int py = hy + dy[i] - drift;
-        uint16_t c = (i % 3 == 0) ? NYX_MOON : ((i % 2 == 0) ? NYX_FUR_LIGHT : NYX_PINK);
-        tft.fillRect(px, py, 2, 2, c);
-    }
-}
-
-void drawCat(uint32_t now) {
-    switch (state) {
-        case NYX_PLAY: drawNyxPlay(now); break;
-        case NYX_SLEEP: drawNyxSleep(now); break;
-        case NYX_GROOM: drawNyxGroom(now); break;
-        case NYX_HISS: drawNyxHiss(now); break;
-        default: drawNyxIdle(now); break;
-    }
-}
-
-void drawBall() {
-    if (!ballAlive) return;
-    int x = (int)ballX, y = (int)ballY;
-    tft.fillEllipse(x, y, 11, 11, NYX_GLOW);  // soft halo, then the yarn ball
-    tft.fillCircle(x, y, 6, NYX_GOLD);
-    tft.fillEllipse(x - 2, y - 2, 3, 2, NYX_CREAM);
-    tft.drawLine(x - 4, y - 1, x + 2, y + 4, NYX_GOLD_DARK);
-    tft.drawLine(x - 2, y - 4, x + 4, y + 1, NYX_GOLD_DARK);
-    tft.drawLine(x - 4, y + 3, x + 3, y - 3, NYX_CREAM);
-    // loose thread, so it reads as yarn and not as a coin
-    tft.drawLine(x + 6, y + 3, x + 10, y + 7, NYX_GOLD_DARK);
-    tft.drawLine(x + 10, y + 7, x + 13, y + 5, NYX_GOLD_DARK);
-}
-
-// Bounds of everything the current pose paints, whiskers and effect dots
-// included. The hiss spray is the widest (cx+62) and its tail the tallest, so
-// each state gets its own box instead of one optimistic shared rectangle.
-Rect catBounds() {
-    int cx = (int)catX;
-    switch (state) {
-        case NYX_HISS: return {(int16_t)(cx - 40), 50, 112, 64};
-        case NYX_PLAY: return {(int16_t)(cx - 48), 52, 106, 63};
-        case NYX_SLEEP: return {(int16_t)(cx - 40), 46, 98, 68};
-        // The idle tail paints its tip to cx-43 and the groom tail to cx-45.
-        default: return {(int16_t)(cx - 46), 56, 98, 58};
-    }
-}
-
-Rect ballBounds() {
-    if (!ballAlive) return {0, 0, 0, 0};
-    return {(int16_t)((int)ballX - 13), (int16_t)((int)ballY - 13), 26, 26};
-}
-
-int bubbleX = 0, bubbleY = 0, bubbleW = 0;
-
-void layoutBubble() {
-    int n = bubbleText ? (int)strlen(bubbleText) : 0;
-    bubbleW = n * 6 + 14;
-    if (bubbleW > tftWidth - 10) bubbleW = tftWidth - 10;
-    bubbleX = (int)catX + 15 - bubbleW / 2;
-    if (bubbleX < 5) bubbleX = 5;
-    if (bubbleX + bubbleW > tftWidth - 5) bubbleX = tftWidth - 5 - bubbleW;
-    bubbleY = 22;
-}
-
-void drawBubble() {
-    if (!bubbleText) return;
-    tft.fillRoundRect(bubbleX, bubbleY, bubbleW, 18, 6, NYX_BUBBLE);
-    tft.drawRoundRect(bubbleX, bubbleY, bubbleW, 18, 6, NYX_INK);
-    tft.fillTriangle(
-        bubbleX + bubbleW / 2 - 4,
-        bubbleY + 17,
-        bubbleX + bubbleW / 2 + 4,
-        bubbleY + 17,
-        bubbleX + bubbleW / 2 - 1,
-        bubbleY + 24,
-        NYX_BUBBLE
-    );
-    tft.drawLine(bubbleX + bubbleW / 2 - 4, bubbleY + 18, bubbleX + bubbleW / 2 - 1, bubbleY + 24, NYX_INK);
-    tft.drawLine(bubbleX + bubbleW / 2 + 4, bubbleY + 18, bubbleX + bubbleW / 2 - 1, bubbleY + 24, NYX_INK);
-    tft.setTextSize(1);
-    tft.setTextColor(NYX_INK, NYX_BUBBLE);
-    tft.drawCentreString(bubbleText, bubbleX + bubbleW / 2, bubbleY + 5, 1);
-}
-
-Rect bubbleBounds() {
-    if (!bubbleText) return {0, 0, 0, 0};
-    return {(int16_t)(bubbleX - 2), (int16_t)(bubbleY - 2), (int16_t)(bubbleW + 4), 30};
-}
-
-// ---------------------------------------------------------------------------
-// Chrome: title strip, yarn score and the footer key hints.
-// ---------------------------------------------------------------------------
-void drawChrome(bool scoreOnly = false) {
-    if (!scoreOnly) {
-        tft.fillRect(0, 0, tftWidth, STAGE_TOP, NYX_BG0);
-        tft.setTextSize(2);
-        tft.setTextColor(NYX_FUR_LIGHT, NYX_BG0);
-        tft.drawString("NYX", 8, 1, 1);
-
-        tft.setTextSize(1);
-        tft.setTextColor(NYX_FUR_MID, NYX_BG0);
-        tft.drawString("the yarn cat", 48, 6, 1);
-
-        tft.fillRect(0, FOOT_Y, tftWidth, tftHeight - FOOT_Y, NYX_BG0);
-        tft.setTextColor(NYX_FUR_MID, NYX_BG0);
-        tft.drawCentreString("M5 yarn  Side mood  hold: menu", tftWidth / 2, FOOT_Y + 3, 1);
-    }
-
-    int sx = tftWidth - 64;
-    tft.fillRect(sx, 2, 60, 16, NYX_BG0);
-    tft.fillCircle(sx + 7, 9, 5, NYX_GOLD);
-    tft.drawLine(sx + 4, 7, sx + 9, 10, NYX_GOLD_DARK);
-    tft.drawLine(sx + 5, 11, sx + 10, 7, NYX_GOLD_DARK);
-    tft.setTextSize(2);
-    tft.setTextColor(NYX_GOLD, NYX_BG0);
-    char buf[8];
-    snprintf(buf, sizeof(buf), "%u/9", (unsigned)nyxScore);
-    tft.drawString(buf, sx + 16, 1, 1);
-    drawnScore = nyxScore;
-}
-
-// ---------------------------------------------------------------------------
-// Side category rail: six categories plus the classic grid, sliding in from
-// the right over the live scene. M5 opens, Side backs out.
-// ---------------------------------------------------------------------------
-void drawPanelIcon(int i, int x, int cy, uint16_t fg, uint16_t bg) {
-    switch (i) {
-        case 0:  // Wireless
-            for (int k = 0; k < 3; k++) {
-                int r = 4 - k;
-                tft.drawArc(x, cy + 3, r + 1, r, 225, 315, fg, bg, true);
-            }
-            tft.drawPixel(x, cy + 3, fg);
-            break;
-        case 1:  // IR Remote
-            tft.drawRoundRect(x - 4, cy - 4, 7, 9, 1, fg);
-            tft.fillRect(x - 2, cy - 2, 2, 1, fg);
-            tft.fillRect(x - 2, cy + 1, 2, 1, fg);
-            tft.drawPixel(x + 4, cy - 1, fg);
-            tft.drawPixel(x + 6, cy - 1, fg);
-            break;
-        case 2:  // Files
-            tft.fillRect(x - 4, cy - 4, 4, 2, fg);
-            tft.fillRoundRect(x - 4, cy - 2, 9, 7, 1, fg);
-            break;
-        case 3:  // Tools
-            tft.drawWideLine(x - 3, cy + 3, x + 2, cy - 2, 2, fg, bg);
-            tft.drawCircle(x + 3, cy - 2, 2, fg);
-            tft.fillRect(x + 2, cy - 2, 2, 2, bg);
-            break;
-        case 4:  // Nyx
-            tft.fillTriangle(x - 4, cy - 2, x - 3, cy - 5, x - 1, cy - 3, fg);
-            tft.fillTriangle(x + 4, cy - 2, x + 3, cy - 5, x + 1, cy - 3, fg);
-            tft.fillCircle(x, cy + 1, 4, fg);
-            tft.fillRect(x - 2, cy, 1, 2, bg);
-            tft.fillRect(x + 1, cy, 1, 2, bg);
-            break;
-        case 5:  // System
-            tft.drawCircle(x, cy, 3, fg);
-            tft.fillRect(x - 1, cy - 5, 2, 2, fg);
-            tft.fillRect(x - 1, cy + 3, 2, 2, fg);
-            tft.fillRect(x - 5, cy - 1, 2, 2, fg);
-            tft.fillRect(x + 3, cy - 1, 2, 2, fg);
-            tft.fillCircle(x, cy, 1, bg);
-            break;
-        default:  // All apps
-            for (int ox = -4; ox <= 1; ox += 5)
-                for (int oy = -4; oy <= 1; oy += 5) tft.fillRect(x + ox, cy + oy, 4, 4, fg);
-            break;
-    }
-}
-
-// Every button event runs through wakeUpScreen(), which boosts the CPU to
-// 240 MHz. All Nyx paints stay on the 80 MHz budget, including the first
-// frame after a press and the rail's slide-in/out frames.
-inline void keepNyxClock() {
+void keepSceneClock() {
     if (getCpuFrequencyMhz() != 80) setCpuFrequencyMhz(80);
 }
 
-void drawDrawer(int x, int sel) {
-    keepNyxClock();
-    const int y0 = STAGE_TOP;
-    const int h = FOOT_Y - STAGE_TOP;
-    tft.fillRoundRect(x, y0, DRAWER_W, h, 6, NYX_PANEL);
-    tft.drawRoundRect(x, y0, DRAWER_W, h, 6, NYX_FUR_MID);
+// Keycap: one small rounded box plus the action word. This replaces the old
+// "M5 yarn  Side mood" sentence with something that reads at a glance.
+int keycapWidth(const char *key) { return (int)strlen(key) * 6 + 8; }
+
+int drawKeycap(int x, int y, const char *key, const char *action, uint16_t fg) {
+    int kw = keycapWidth(key);
+    tft.fillRoundRect(x, y, kw, 10, 2, C_PANEL);
+    tft.drawRoundRect(x, y, kw, 10, 2, C_DIM2);
+    tft.setTextSize(1);
+    tft.setTextColor(fg, C_PANEL);
+    tft.drawString(key, x + 4, y + 1, 1);
+    tft.setTextColor(C_DIM, C_BG);
+    tft.drawString(action, x + kw + 4, y + 1, 1);
+    return kw + 4 + (int)strlen(action) * 6;
+}
+
+void drawWallRect(int x, int y, int w, int h) {
+    if (w <= 0 || h <= 0) return;
+    tft.fillRect(x, y, w, h, C_WALL);
+    int startY = ((y + 3) / 8) * 8 + 4;
+    for (int yy = startY; yy < y + h; yy += 8) {
+        if (yy < y) continue;
+        int startX = ((x + 3) / 8) * 8 + 4;
+        for (int xx = startX; xx < x + w; xx += 8) {
+            if (xx < x) continue;
+            tft.drawPixel(xx, yy, C_WALL_DOT);
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Room: window, shelf, note, desk, laptop, mug
+// ---------------------------------------------------------------------------
+void drawWindowInner(uint32_t now) {
+    const int ix = WIN_X + 3, iy = WIN_Y + 3, iw = WIN_W - 6, ih = WIN_H - 6;
+    tft.fillRect(ix, iy, iw, ih, C_WINDOW);
+
+    // Moon and stars
+    tft.fillCircle(ix + iw - 11, iy + 13, 5, C_MOON);
+    tft.fillCircle(ix + iw - 8, iy + 11, 4, C_WINDOW);
+    tft.drawPixel(ix + 7, iy + 9, C_CREAM);
+    tft.drawPixel(ix + 15, iy + 18, C_CREAM);
+    tft.drawPixel(ix + 24, iy + 7, C_CREAM);
+
+    // City silhouette
+    static const uint8_t skyline[9] = {8, 14, 6, 18, 11, 16, 7, 13, 9};
+    for (int i = 0; i < 9; i++) {
+        int bx = ix + 2 + i * 4;
+        int bh = skyline[i];
+        tft.fillRect(bx, iy + ih - bh, 4, bh, C_CITY);
+        tft.drawPixel(bx + 1, iy + ih - bh + 3, C_YELLOW);
+        tft.drawPixel(bx + 3, iy + ih - bh + 7, C_YELLOW);
+    }
+
+    // Rain: four drops, deterministic positions, drifting with time.
+    for (int i = 0; i < 4; i++) {
+        int rx = ix + 4 + (i * 9 + (int)(now / 90) + i * 3) % (iw - 6);
+        int ry = iy + 4 + ((int)(now / 70) + i * 17) % (ih - 16);
+        tft.drawFastVLine(rx, ry, 4, C_CYAN);
+        tft.drawPixel(rx - 1, ry + 4, C_GREEN_DIM);
+    }
+}
+
+void drawWindowStatic() {
+    tft.fillRoundRect(WIN_X - 1, WIN_Y - 1, WIN_W + 2, WIN_H + 2, 3, C_DESK2);
+    tft.fillRect(WIN_X + 1, WIN_Y + 1, WIN_W - 2, WIN_H - 2, C_WINDOW);
+    drawWindowInner(millis());
+    tft.fillRect(WIN_X + WIN_W / 2 - 1, WIN_Y + 1, 2, WIN_H - 2, C_DESK2);
+    tft.fillRect(WIN_X + 1, WIN_Y + WIN_H / 2 - 1, WIN_W - 2, 2, C_DESK2);
+    tft.drawRoundRect(WIN_X - 1, WIN_Y - 1, WIN_W + 2, WIN_H + 2, 3, C_EDGE);
+}
+
+void drawShelf() {
+    const int x = 196, y = 30, w = 40;
+    tft.fillRect(x, y, w, 2, C_DESK2);
+    static const uint16_t cols[4] = {C_MAGENTA, C_CYAN, C_ORANGE, C_FUR2};
+    for (int i = 0; i < 4; i++) {
+        tft.fillRect(x + 2 + i * 6, y - 9, 4, 9, cols[i]);
+        tft.drawFastVLine(x + 2 + i * 6, y - 9, 9, C_INK);
+    }
+    tft.fillRect(x + 30, y - 6, 6, 6, C_WOOD);
+    tft.drawLine(x + 33, y - 6, x + 33, y - 12, C_GREEN_DIM);
+    tft.drawLine(x + 33, y - 9, x + 30, y - 11, C_GREEN);
+    tft.drawLine(x + 33, y - 8, x + 36, y - 10, C_GREEN);
+}
+
+void drawNote() {
+    const int x = 8, y = 90, w = 28, h = 14;
+    tft.fillRect(x, y, w, h, C_CREAM);
+    tft.drawRect(x, y, w, h, C_DIM);
+    tft.fillRect(x + w - 6, y, 6, 3, C_DESK2);
+    tft.setTextSize(1);
+    tft.setTextColor(C_INK, C_CREAM);
+    tft.drawString("TODO", x + 3, y + 2, 1);
+    tft.drawFastHLine(x + 3, y + 10, 20, C_DIM);
+    tft.drawRect(x + 3, y + 6, 3, 3, C_INK);
+}
+
+void drawDeskStatic() {
+    tft.fillRect(0, DESK_Y, tftWidth, FOOT_Y - DESK_Y, C_DESK);
+    tft.drawFastHLine(0, DESK_Y, tftWidth, C_EDGE);
+    tft.fillRect(0, FOOT_Y - 5, tftWidth, 5, C_DESK2);
+    tft.drawFastHLine(0, DESK_Y + 1, tftWidth, C_GREEN_DIM);
+}
+
+void drawMugStatic() {
+    const int x = 220, y = 98, w = 12, h = 12;
+    tft.fillRoundRect(x, y, w, h, 2, C_WOOD);
+    tft.drawCircle(x + w + 2, y + 6, 3, C_WOOD);
+    tft.fillRect(x + 1, y + 2, w - 2, 2, C_DESK2);
+    tft.drawFastVLine(x + 1, y + 1, h - 2, C_EDGE);
+}
+
+void drawLaptopStatic() {
+    tft.fillRoundRect(BASE_X, BASE_Y, BASE_W, BASE_H, 2, C_DESK2);
+    tft.drawFastHLine(BASE_X + 2, BASE_Y, BASE_W - 4, C_EDGE);
+    for (int row = 0; row < 2; row++) {
+        for (int i = 0; i < 16; i++) {
+            int kx = BASE_X + 6 + i * 7;
+            if (kx + 4 > BASE_X + BASE_W - 4) break;
+            tft.fillRect(kx, BASE_Y + 2 + row * 3, 4, 2, C_DIM2);
+        }
+    }
+    tft.fillRoundRect(LAP_X, LAP_Y, LAP_W, LAP_H, 4, C_DESK2);
+    tft.drawRoundRect(LAP_X, LAP_Y, LAP_W, LAP_H, 4, C_EDGE);
+    tft.fillRect(SCR_X, SCR_Y, SCR_W, SCR_H, C_SCREEN);
+    tft.drawRect(SCR_X - 1, SCR_Y - 1, SCR_W + 2, SCR_H + 2, C_GREEN_DIM);
+    tft.fillRect(SCR_X, SCR_Y, SCR_W, 8, C_SCREEN_BAR);
+    tft.fillCircle(SCR_X + 4, SCR_Y + 4, 1, C_RED);
+    tft.fillCircle(SCR_X + 8, SCR_Y + 4, 1, C_YELLOW);
+    tft.fillCircle(SCR_X + 12, SCR_Y + 4, 1, C_GREEN);
+    tft.setTextSize(1);
+    tft.setTextColor(C_DIM, C_SCREEN_BAR);
+    tft.drawString("nyx@deepkit", SCR_X + 18, SCR_Y + 1, 1);
+    tft.drawPixel(LAP_X + LAP_W / 2, LAP_Y + 2, C_DIM);
+}
+
+// ---------------------------------------------------------------------------
+// Terminal
+// ---------------------------------------------------------------------------
+uint16_t lineColorFor(const char *s) {
+    if (s[0] == '$' || s[0] == '>') return C_CYAN;
+    if (strncmp(s, "[ok]", 4) == 0) return C_GREEN;
+    if (strncmp(s, "ACCESS", 6) == 0) return C_YELLOW;
+    if (strncmp(s, "loading", 7) == 0) return C_GREEN_DIM;
+    if (s[0] == '#') return C_GREEN_DIM;
+    return C_GREEN;
+}
+
+void termClear() {
+    for (int i = 0; i < TERM_ROWS; i++) {
+        termLen[i] = 0;
+        termColor[i] = C_GREEN;
+        term[i][0] = 0;
+    }
+    termRow = 0;
+    termCol = 0;
+    srcIndex = 0;
+    srcLine = SOURCE[0];
+    srcLen = strlen(srcLine);
+    lineDone = false;
+    lineDoneAt = 0;
+}
+
+void termDrawRow(int row) {
+    int y = TERM_Y + row * TERM_LH;
+    tft.fillRect(TERM_X, y, SCR_W - 6, TERM_LH, C_SCREEN);
+    if (termLen[row] == 0) return;
+    tft.setTextSize(1);
+    tft.setTextColor(termColor[row], C_SCREEN);
+    tft.drawString(String(term[row]), TERM_X, y, 1);
+}
+
+void termDrawAll() {
+    tft.fillRect(TERM_X, TERM_Y, SCR_W - 6, TERM_ROWS * TERM_LH, C_SCREEN);
+    for (int i = 0; i < TERM_ROWS; i++) termDrawRow(i);
+    cursorOn = true;
+    cursorBlink = millis();
+    if (termCol < TERM_COLS) {
+        tft.fillRect(TERM_X + termCol * 6, TERM_Y + termRow * TERM_LH, 5, 7, C_GREEN);
+    }
+}
+
+void termSleepScreen() {
+    tft.fillRect(TERM_X, TERM_Y, SCR_W - 6, TERM_ROWS * TERM_LH, C_SCREEN);
+    tft.setTextSize(1);
+    tft.setTextColor(C_GREEN_DIM, C_SCREEN);
+    tft.drawCentreString("zzz...", SCR_X + SCR_W / 2, TERM_Y + 14, 1);
+    tft.setTextColor(C_DIM, C_SCREEN);
+    tft.drawCentreString("nyx is sleeping", SCR_X + SCR_W / 2, TERM_Y + 26, 1);
+}
+
+void termCursor(bool on) {
+    if (termCol >= TERM_COLS) {
+        cursorOn = on;
+        return;
+    }
+    if (on == cursorOn) return;
+    cursorOn = on;
+    int x = TERM_X + termCol * 6;
+    int y = TERM_Y + termRow * TERM_LH;
+    if (on) tft.fillRect(x, y, 5, 7, C_GREEN);
+    else tft.fillRect(x, y, 5, 7, C_SCREEN);
+}
+
+void termNextSource() {
+    srcIndex = (srcIndex + 1) % SOURCE_COUNT;
+    srcLine = SOURCE[srcIndex];
+    srcLen = strlen(srcLine);
+    termCol = 0;
+}
+
+void termScroll() {
+    for (int i = 0; i < TERM_ROWS - 1; i++) {
+        memcpy(term[i], term[i + 1], TERM_COLS + 1);
+        termLen[i] = termLen[i + 1];
+        termColor[i] = termColor[i + 1];
+    }
+    termLen[TERM_ROWS - 1] = 0;
+    term[TERM_ROWS - 1][0] = 0;
+    termColor[TERM_ROWS - 1] = C_GREEN;
+    termRow = TERM_ROWS - 1;
+    termCol = 0;
+    termDrawAll();
+    termNextSource();
+    if (catLines < 9999) catLines++;
+}
+
+void termTick(uint32_t now) {
+    if (mode == CAT_SLEEP) return;
+
+    if (lineDone) {
+        if ((int32_t)(now - lineDoneAt) >= 0) {
+            lineDone = false;
+            termScroll();
+            lastChar = now;
+        }
+        return;
+    }
+
+    if (now - lastChar < 58) return;
+    lastChar = now;
+
+    if (termCol >= srcLen) {
+        lineDone = true;
+        lineDoneAt = now + 260;
+        return;
+    }
+
+    char ch = srcLine[termCol];
+    term[termRow][termCol] = ch;
+    term[termRow][termCol + 1] = 0;
+    termLen[termRow] = termCol + 1;
+    termColor[termRow] = lineColorFor(srcLine);
+    tft.setTextSize(1);
+    tft.setTextColor(termColor[termRow], C_SCREEN);
+    tft.drawString(String(ch), TERM_X + termCol * 6, TERM_Y + termRow * TERM_LH, 1);
+    termCol++;
+    termCursor(false);
+    termCursor(true);
+}
+
+void termMatrix(uint32_t now) {
+    static const char glyphs[] = "01<>[]{}#$%&*+=/\\|";
+    tft.fillRect(TERM_X, TERM_Y, SCR_W - 6, TERM_ROWS * TERM_LH, C_SCREEN);
+    tft.setTextSize(1);
+    for (int row = 0; row < TERM_ROWS; row++) {
+        for (int col = 0; col < TERM_COLS; col++) {
+            if ((int)((now / 40 + row * 7 + col * 13) % 5) == 0) continue;
+            char g[2] = {glyphs[(row * 13 + col * 7 + (int)(now / 60)) % (int)(sizeof(glyphs) - 1)], 0};
+            tft.setTextColor((row + col) % 4 ? C_GREEN_DIM : C_GREEN, C_SCREEN);
+            tft.drawString(String(g), TERM_X + col * 6, TERM_Y + row * TERM_LH, 1);
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Nyx
+// ---------------------------------------------------------------------------
+void drawCatHead(uint32_t now, bool blink, int bob, int ear, int pupilDx) {
+    (void)now;
+    const int hx = HEAD_X;
+    const int hy = HEAD_Y + bob;
+
+    tft.fillTriangle(hx - 18, hy - 5, hx - 13 + ear, hy - 21, hx - 2, hy - 9, C_FUR3);
+    tft.fillTriangle(hx + 18, hy - 5, hx + 13 - ear, hy - 21, hx + 2, hy - 9, C_FUR3);
+    tft.fillTriangle(hx - 16, hy - 7, hx - 13 + ear, hy - 19, hx - 4, hy - 10, C_FUR);
+    tft.fillTriangle(hx + 16, hy - 7, hx + 13 - ear, hy - 19, hx + 4, hy - 10, C_FUR);
+    tft.fillTriangle(hx - 13, hy - 9, hx - 12 + ear, hy - 16, hx - 7, hy - 11, C_PINK);
+    tft.fillTriangle(hx + 13, hy - 9, hx + 12 - ear, hy - 16, hx + 7, hy - 11, C_PINK);
+
+    tft.fillEllipse(hx, hy, 17, 16, C_FUR3);
+    tft.fillEllipse(hx, hy, 16, 15, C_FUR);
+    tft.fillEllipse(hx - 5, hy - 7, 10, 5, C_FUR_LIGHT);
+    tft.fillTriangle(hx - 16, hy + 4, hx - 22, hy + 7, hx - 15, hy + 9, C_FUR2);
+    tft.fillTriangle(hx + 16, hy + 4, hx + 22, hy + 7, hx + 15, hy + 9, C_FUR2);
+    tft.drawLine(hx - 2, hy - 15, hx - 4, hy - 19, C_FUR_LIGHT);
+    tft.drawLine(hx + 2, hy - 15, hx + 4, hy - 19, C_FUR_LIGHT);
+
+    for (int side = -1; side <= 1; side += 2) {
+        int ex = hx + side * 7;
+        int ey = hy - 2;
+        if (blink || mode == CAT_SLEEP) {
+            tft.drawLine(ex - 4, ey, ex, ey + 1, C_INK);
+            tft.drawLine(ex, ey + 1, ex + 4, ey, C_INK);
+        } else if (mode == CAT_PET) {
+            tft.drawLine(ex - 4, ey + 1, ex, ey - 2, C_INK);
+            tft.drawLine(ex, ey - 2, ex + 4, ey + 1, C_INK);
+        } else {
+            tft.fillEllipse(ex, ey, 4, 5, C_EYE);
+            tft.fillEllipse(ex + pupilDx, ey + 1, 2, 3, C_INK);
+            tft.drawPixel(ex + pupilDx - 1, ey - 2, C_WHITE);
+            tft.drawPixel(ex + pupilDx + 1, ey + 3, C_GREEN_DIM);
+        }
+    }
+
+    tft.fillEllipse(hx - 4, hy + 6, 4, 3, C_CREAM);
+    tft.fillEllipse(hx + 4, hy + 6, 4, 3, C_CREAM);
+    tft.fillEllipse(hx, hy + 7, 5, 3, C_CREAM);
+    tft.fillTriangle(hx - 2, hy + 5, hx + 2, hy + 5, hx, hy + 7, C_PINK);
+    if (mode == CAT_BURST) {
+        tft.fillEllipse(hx, hy + 9, 3, 2, C_INK);
+        tft.fillTriangle(hx - 2, hy + 8, hx, hy + 8, hx - 1, hy + 10, C_WHITE);
+        tft.fillTriangle(hx + 2, hy + 8, hx, hy + 8, hx + 1, hy + 10, C_WHITE);
+    } else {
+        tft.drawLine(hx, hy + 7, hx - 2, hy + 9, C_INK);
+        tft.drawLine(hx, hy + 7, hx + 2, hy + 9, C_INK);
+    }
+
+    tft.drawLine(hx - 8, hy + 5, hx - 20, hy + 2, C_CREAM);
+    tft.drawLine(hx - 8, hy + 7, hx - 21, hy + 7, C_CREAM);
+    tft.drawLine(hx - 8, hy + 9, hx - 20, hy + 12, C_CREAM);
+    tft.drawLine(hx + 8, hy + 5, hx + 20, hy + 2, C_CREAM);
+    tft.drawLine(hx + 8, hy + 7, hx + 21, hy + 7, C_CREAM);
+    tft.drawLine(hx + 8, hy + 9, hx + 20, hy + 12, C_CREAM);
+
+    if (mode == CAT_PET) {
+        tft.fillEllipse(hx - 12, hy + 6, 4, 2, C_PINK);
+        tft.fillEllipse(hx + 12, hy + 6, 4, 2, C_PINK);
+    }
+
+    tft.fillRect(hx - 13, hy + 13, 26, 4, C_MAGENTA);
+    tft.fillRect(hx - 13, hy + 13, 26, 1, C_PINK);
+    tft.fillCircle(hx, hy + 15, 1, C_YELLOW);
+    tft.drawPixel(hx, hy + 15, C_INK);
+}
+
+void drawPaw(int x, int y, bool lifted) {
+    int py = y - (lifted ? 2 : 0);
+    tft.fillEllipse(x, py, 6, 4, C_FUR3);
+    tft.fillEllipse(x, py, 5, 3, C_FUR);
+    tft.drawLine(x - 3, py + 1, x - 3, py + 3, C_FUR2);
+    tft.drawLine(x, py + 2, x, py + 4, C_FUR2);
+    tft.drawLine(x + 3, py + 1, x + 3, py + 3, C_FUR2);
+    if (lifted) {
+        tft.drawPixel(x - 4, py - 4, C_CYAN);
+        tft.drawPixel(x + 4, py - 5, C_GREEN);
+    }
+}
+
+void drawPaws(uint32_t now, bool typing) {
+    tft.fillRect(84, BASE_Y - 1, 72, 10, C_DESK2);
+    tft.drawFastHLine(84, BASE_Y, 72, C_EDGE);
+    for (int row = 0; row < 2; row++) {
+        for (int i = 0; i < 16; i++) {
+            int kx = BASE_X + 6 + i * 7;
+            if (kx < 84 || kx + 4 > 156) continue;
+            tft.fillRect(kx, BASE_Y + 2 + row * 3, 4, 2, C_DIM2);
+        }
+    }
+    bool tap = typing && (now - lastChar) < 70;
+    bool left = tap && ((termCol + termRow) & 1) == 0;
+    bool right = tap && !left;
+    drawPaw(98, BASE_Y + 3, left);
+    drawPaw(142, BASE_Y + 3, right);
+}
+
+void drawTail(uint32_t now) {
+    tft.fillRect(187, 84, 29, DESK_Y - 84, C_WALL);
+    for (int yy = 88; yy < DESK_Y; yy += 8) tft.drawPixel(189, yy, C_WALL_DOT);
+    tft.fillRect(187, DESK_Y, 29, 8, C_DESK);
+    tft.drawFastHLine(187, DESK_Y, 29, C_GREEN_DIM);
+
+    int sway = (int)(sinf((float)now * 0.0031f) * 4.0f);
+    int px[4] = {188, 196, 204, 211};
+    int py[4] = {106, 101 + sway / 2, 94 - sway / 2, 89 + sway};
+    for (int i = 0; i < 3; i++) {
+        for (int s = 0; s <= 8; s++) {
+            int x = px[i] + (px[i + 1] - px[i]) * s / 8;
+            int y = py[i] + (py[i + 1] - py[i]) * s / 8;
+            tft.fillCircle(x, y, 3, C_FUR3);
+        }
+    }
+    for (int i = 0; i < 3; i++) {
+        for (int s = 0; s <= 8; s++) {
+            int x = px[i] + (px[i + 1] - px[i]) * s / 8;
+            int y = py[i] + (py[i + 1] - py[i]) * s / 8;
+            tft.fillCircle(x, y, 2, C_FUR2);
+        }
+    }
+    tft.fillCircle(px[3], py[3], 3, C_FUR);
+    tft.fillCircle(px[3] - 1, py[3] - 1, 1, C_FUR_LIGHT);
+}
+
+void drawSteam(uint32_t now) {
+    tft.fillRect(219, 82, 20, 15, C_WALL);
+    for (int k = 0; k < 2; k++) {
+        for (int i = 0; i < 8; i++) {
+            int y = 95 - i * 2;
+            int x = 224 + k * 5 + (int)(sinf((float)now * 0.004f + i * 0.8f + k) * 2.0f);
+            tft.drawPixel(x, y, i < 3 ? C_DIM : C_WALL_DOT);
+        }
+    }
+}
+
+void drawHearts(uint32_t now) {
+    if (mode != CAT_PET) return;
+    for (int i = 0; i < 3; i++) {
+        int t = (int)((now - modeSince) / 12 + i * 70) % 120;
+        int x = 96 + i * 18 + (int)(sinf((float)t * 0.15f) * 3.0f);
+        int y = 30 - t / 4;
+        if (y < 2) continue;
+        tft.drawPixel(x, y, C_PINK);
+        tft.drawPixel(x - 1, y - 1, C_PINK);
+        tft.drawPixel(x + 1, y - 1, C_PINK);
+        tft.drawPixel(x, y + 1, C_PINK);
+        tft.drawPixel(x - 2, y, C_PINK);
+        tft.drawPixel(x + 2, y, C_PINK);
+    }
+}
+
+void drawZzz(uint32_t now) {
+    if (mode != CAT_SLEEP) return;
+    int off = (int)((now / 300) % 3);
+    tft.setTextSize(1);
+    tft.setTextColor(C_CYAN, C_WALL);
+    tft.drawString("z", 146, 22 - off, 1);
+    tft.drawString("z", 154, 16 - off, 1);
+    tft.setTextColor(C_DIM, C_WALL);
+    tft.drawString("z", 162, 11 - off, 1);
+}
+
+// ---------------------------------------------------------------------------
+// Chrome
+// ---------------------------------------------------------------------------
+void drawLoc() {
+    char buf[8];
+    snprintf(buf, sizeof(buf), "%04u", (unsigned)catLines);
+    tft.fillRect(tftWidth - 48, 9, 46, 8, C_BG);
+    tft.setTextSize(1);
+    tft.setTextColor(C_DIM, C_BG);
+    tft.drawString("LOC", tftWidth - 48, 9, 1);
+    tft.setTextColor(C_GREEN, C_BG);
+    tft.drawString(buf, tftWidth - 26, 9, 1);
+    drawnLines = catLines;
+}
+
+void drawHeader(uint32_t now, const char *message, uint32_t messageUntil) {
+    tft.fillRect(0, 0, tftWidth, HEADER_H, C_BG);
+    dkDrawIcon(DK_ICON_CAT, 5, 2, 14, C_MAGENTA);
+    tft.setTextSize(2);
+    tft.setTextColor(C_WHITE, C_BG);
+    tft.drawString("NYX", 23, 1, 1);
 
     tft.setTextSize(1);
-    tft.setTextColor(NYX_GOLD, NYX_PANEL);
-    tft.drawString("CATEGORIES", x + 6, y0 + 2, 1);
-    tft.drawFastHLine(x + 5, y0 + 12, DRAWER_W - 10, NYX_FUR_MID);
-
-    int ry = y0 + 14;
-    for (int i = 0; i < DRAWER_ROWS; i++) {
-        bool chosen = (i == sel);
-        if (chosen) tft.fillRoundRect(x + 3, ry - 1, DRAWER_W - 6, 9, 3, NYX_GOLD);
-        // Row 6 is All apps; it is never a category and must not index the
-        // six-entry catEnabled array.
-        bool enabledRow = (i >= 6) || catEnabled[i];
-        uint16_t fg = chosen ? NYX_INK : (enabledRow ? NYX_CREAM : NYX_FUR_MID);
-        uint16_t rowBg = chosen ? NYX_GOLD : NYX_PANEL;
-        drawPanelIcon(i, x + 10, ry + 4, fg, rowBg);
-        tft.setTextColor(fg, rowBg);
-        tft.drawString(drawerLabel(i), x + 19, ry, 1);
-        ry += 9;
-    }
-
-    // Taps move the highlight; a hold is what opens and backs out.
-    tft.setTextColor(NYX_FUR_LIGHT, NYX_PANEL);
-    tft.drawCentreString("hold M5 = open", x + DRAWER_W / 2, y0 + h - 18, 1);
-    tft.drawCentreString("hold Side = back", x + DRAWER_W / 2, y0 + h - 10, 1);
-}
-
-// Full repaint: used when the rail slides and after a menu returns.
-void paintScene(uint32_t now) {
-    keepNyxClock();
-    tft.fillScreen(NYX_BG0);
-    drawBackdrop({0, STAGE_TOP, (int16_t)tftWidth, (int16_t)(FOOT_Y - STAGE_TOP)});
-    drawChrome(false);
-    drawBall();
-    drawCat(now);
-    layoutBubble();
-    drawBubble();
-}
-
-void openDrawer(uint32_t now) {
-    drawerOpen = true;
-    drawerSel = 0;
-    bubbleText = nullptr;
-    // Slide the cat left as the rail arrives, so the whole pose stays visible.
-    // This must also happen in PLAY: the chase can leave her at x=182, fully
-    // under the 132 px panel, which is exactly when the rail is opened.
-    const float startX = catX;
-    const float targetCat = catX > 58.0f ? 58.0f : catX;
-
-    const int target = drawerX();
-    for (int step = 1; step <= 5; step++) {
-        int x = tftWidth - (tftWidth - target) * step / 5;
-        catX = startX + (targetCat - startX) * step / 5;
-        paintScene(now);
-        drawDrawer(x, drawerSel);
-        delay(12);
-    }
-    catX = targetCat;
-    drawDrawer(target, drawerSel);
-}
-
-void closeDrawer(uint32_t now) {
-    const int target = drawerX();
-    for (int step = 4; step >= 0; step--) {
-        int x = tftWidth - (tftWidth - target) * step / 5;
-        paintScene(now);
-        drawDrawer(x, drawerSel);
-        delay(10);
-    }
-    drawerOpen = false;
-    speech("Okay.", 1200, now);
-    paintScene(now);
-}
-
-// ---------------------------------------------------------------------------
-// Behaviour
-// ---------------------------------------------------------------------------
-void enterState(NyxState s, uint32_t now) {
-    state = s;
-    stateSince = now;
-    idleSince = now;
-    nextChatter = now + random(6000, 12000);
-    // Only a chase owns the yarn; leaving PLAY for any other mood must stop the
-    // ball simulation, or it keeps bouncing (and expanding the dirty rect)
-    // beside a sleeping cat.
-    ballAlive = (s == NYX_PLAY);
-    // A chase leaves the cat at the right edge; every other pose draws further
-    // right than PLAY, so bring her back or the tail is clipped for a moment.
-    if (s != NYX_PLAY && catX > 168.0f) catX = 168.0f;
-    switch (s) {
-        case NYX_PLAY:
-            ballAlive = true;
-            ballX = catX + 42;
-            if (ballX > tftWidth - 20) ballX = catX - 42;
-            ballY = 78;
-            ballVX = (ballX > catX) ? 1.6f : -1.6f;
-            ballVY = -4.2f;
-            speech(random(2) ? "Mine!" : "Yarn!", 1600, now);
-            break;
-        case NYX_SLEEP: speech("zzz...", 2000, now); break;
-        case NYX_GROOM: speech("Clean paw.", 2000, now); break;
-        case NYX_HISS:
-            // The spray starts at the muzzle, further right than the idle pose.
-            if (catX > 150.0f) catX = 150.0f;
-            speech("HSSS!", 2000, now);
-            break;
-        default:
-            speech(IDLE_LINES[random(IDLE_COUNT)], 2000, now);
-            break;
-    }
-}
-
-void nextMood(uint32_t now) {
-    switch (state) {
-        case NYX_IDLE: enterState(NYX_HISS, now); break;
-        case NYX_HISS: enterState(NYX_GROOM, now); break;
-        case NYX_GROOM: enterState(NYX_SLEEP, now); break;
-        case NYX_SLEEP: enterState(NYX_PLAY, now); break;
-        default: enterState(NYX_IDLE, now); break;
-    }
-}
-
-void updateCat(uint32_t now) {
-    (void)now;
-    if (state == NYX_PLAY) {
-        // The play pose reaches 58 px right of catX, so 182 is the last column
-        // where the back and tail still fit on the 240 px panel.
-        float target = ballX - 16;
-        if (target < 44) target = 44;
-        if (target > 182) target = 182;
-        catX += (target - catX) * 0.16f;
-        if (catX < 40) catX = 40;
-        if (catX > 182) catX = 182;
+    bool msg = message && (int32_t)(now - messageUntil) < 0;
+    if (msg) {
+        tft.setTextColor(C_GREEN, C_BG);
+        tft.drawString(message, 62, 6, 1);
     } else {
-        catX += (80.0f - catX) * 0.08f;
+        tft.setTextColor(C_DIM, C_BG);
+        tft.drawString("// DEEPKIT", 62, 6, 1);
     }
+
+    bool on = (now % 1600) < 1100;
+    if (on) tft.fillRect(tftWidth - 58, 2, 3, 3, C_GREEN);
+    tft.setTextColor(C_GREEN_DIM, C_BG);
+    tft.drawString("ONLINE", tftWidth - 52, 1, 1);
+    drawLoc();
+
+    tft.drawFastHLine(0, HEADER_H - 1, tftWidth, C_DIM2);
 }
 
-void updateBall(uint32_t now) {
-    if (!ballAlive) return;
-    ballVY += 0.32f;
-    ballX += ballVX;
-    ballY += ballVY;
+void drawFooter() {
+    tft.fillRect(0, FOOT_Y, tftWidth, tftHeight - FOOT_Y, C_BG);
+    const int y = FOOT_Y + 2;
+    int w1 = keycapWidth("M5") + 4 + 4 * 6;
+    int w2 = keycapWidth("SIDE") + 4 + 3 * 6;
+    int w3 = keycapWidth("HOLD") + 4 + 4 * 6;
+    int gap = 7;
+    int total = w1 + w2 + w3 + gap * 2;
+    int x = (tftWidth - total) / 2;
+    x += drawKeycap(x, y, "M5", "hack", C_GREEN) + gap;
+    x += drawKeycap(x, y, "SIDE", "pet", C_CYAN) + gap;
+    drawKeycap(x, y, "HOLD", "menu", C_MAGENTA);
+}
 
-    if (ballY > FLOOR_Y - 6) {
-        ballY = FLOOR_Y - 6;
-        ballVY = -ballVY * 0.62f;
-        ballVX *= 0.86f;
-        if (fabsf(ballVY) < 0.9f) ballVY = -3.0f;
-    }
-    if (ballX < 14) {
-        ballX = 14;
-        ballVX = fabsf(ballVX);
-    }
-    if (ballX > tftWidth - 14) {
-        ballX = tftWidth - 14;
-        ballVX = -fabsf(ballVX);
-    }
+// ---------------------------------------------------------------------------
+// Category rail
+// ---------------------------------------------------------------------------
+void drawRail(int x, int sel) {
+    const int y0 = STAGE_TOP;
+    const int h = FOOT_Y - STAGE_TOP;
+    tft.fillRoundRect(x, y0, RAIL_W, h, 4, C_PANEL);
+    tft.drawRoundRect(x, y0, RAIL_W, h, 4, C_DIM2);
+    tft.fillRoundRect(x, y0, RAIL_W, 14, 4, C_PANEL2);
+    tft.setTextSize(1);
+    tft.setTextColor(C_GREEN, C_PANEL2);
+    tft.drawString("MENU", x + 8, y0 + 3, 1);
+    tft.setTextColor(C_DIM, C_PANEL2);
+    tft.drawRightString("hold", x + RAIL_W - 8, y0 + 3, 1);
 
-    if (state == NYX_PLAY && fabsf(ballX - (catX + 15)) < 18 && ballY > FLOOR_Y - 22) {
-        nyxScore = (nyxScore >= 9) ? 0 : nyxScore + 1;
-        drawChrome(true);
-        speech(nyxScore == 0 ? "New round!" : (nyxScore == 9 ? "I win!" : "Got it!"), 1200, now);
-        if (nyxScore == 9) {
-            ballAlive = false;
-            enterState(NYX_IDLE, now);
-            speech("I win!", 1800, now);  // enterState() sets its own line
-            return;
+    int ry = y0 + 16;
+    for (int i = 0; i < RAIL_ROWS; i++) {
+        bool chosen = (i == sel);
+        bool enabledRow = (i >= 6) || catEnabled[i];
+        if (chosen) {
+            tft.fillRoundRect(x + 3, ry - 1, RAIL_W - 6, 10, 3, C_GREEN);
+            tft.fillRect(x + 1, ry - 1, 2, 10, C_CYAN);
         }
-        ballX = catX + ((random(2)) ? 38 : -38);
-        if (ballX < 20) ballX = 20;
-        if (ballX > tftWidth - 20) ballX = tftWidth - 20;
-        ballY = 76;
-        ballVX = (ballX > catX) ? 1.8f : -1.8f;
-        ballVY = -4.4f;
+        uint16_t fg = chosen ? C_INK : (enabledRow ? C_WHITE : C_DIM);
+        uint16_t iconFg = chosen ? C_INK : (enabledRow ? C_CYAN : C_DIM);
+        DKIconId id = (i >= 6) ? DK_ICON_GRID : dkIconForLabel(catNames[i]);
+        dkDrawIcon(id, x + 6, ry, 10, iconFg);
+        tft.setTextSize(1);
+        tft.setTextColor(fg, chosen ? C_GREEN : C_PANEL);
+        String label = (i >= 6) ? String("All apps") : catNames[i];
+        tft.drawString(label.substring(0, 17), x + 20, ry + 1, 1);
+        if (chosen) {
+            tft.drawLine(x + RAIL_W - 10, ry + 2, x + RAIL_W - 7, ry + 5, C_INK);
+            tft.drawLine(x + RAIL_W - 7, ry + 5, x + RAIL_W - 10, ry + 8, C_INK);
+        }
+        ry += 10;
     }
+    tft.setTextColor(C_DIM, C_PANEL);
+    tft.drawCentreString("M5 open   Side back", x + RAIL_W / 2, y0 + h - 11, 1);
 }
 
-void autoBehaviour(uint32_t now) {
-    uint32_t inState = now - stateSince;
-    switch (state) {
-        case NYX_IDLE:
-            if (inState > 9000 + (uint32_t)random(4000)) {
-                enterState(random(10) < 6 ? NYX_SLEEP : NYX_GROOM, now);
-            } else if ((int32_t)(now - nextChatter) >= 0) {
-                speech(IDLE_LINES[random(IDLE_COUNT)], 1600, now);
-                nextChatter = now + random(6000, 12000);
-            }
-            break;
-        case NYX_SLEEP:
-            if (inState > 14000) enterState(NYX_IDLE, now);
-            break;
-        case NYX_GROOM:
-            if (inState > 4500) enterState(NYX_IDLE, now);
-            break;
-        case NYX_HISS:
-            if (inState > 2600) enterState(NYX_IDLE, now);
-            break;
-        case NYX_PLAY:
-            if (inState > 9000) {
-                ballAlive = false;
-                enterState(NYX_IDLE, now);
-            }
-            break;
-    }
-}
-
-// The six rail slots are the first main-menu categories. Re-read them on
-// entry and after a menu returns, so System > Hide/Show Apps is reflected.
 void loadCategories() {
     std::vector<MenuItemInterface *> items = mainMenu.getItems();
     for (int i = 0; i < 6; i++) {
@@ -883,181 +711,270 @@ void loadCategories() {
     }
 }
 
-void nyxHome() {
-    // The scene is laid out for the landscape panel. If the user picked a
-    // portrait rotation in Flip Screen, draw at the paired landscape rotation
-    // and restore the choice (and the layout globals) before returning.
-    // Mask the saved value: a hand-edited config could hold a rotation outside 0..3.
+// ---------------------------------------------------------------------------
+// Scene painting
+// ---------------------------------------------------------------------------
+void paintStatic() {
+    tft.fillScreen(C_BG);
+    drawWallRect(0, STAGE_TOP, tftWidth, FOOT_Y - STAGE_TOP);
+    drawWindowStatic();
+    drawShelf();
+    drawNote();
+    drawDeskStatic();
+    drawMugStatic();
+    drawLaptopStatic();
+    drawFooter();
+}
+
+void paintFull(uint32_t now) {
+    keepSceneClock();
+    paintStatic();
+    drawHeader(now, nullptr, 0);
+    drawTail(now);
+    drawSteam(now);
+    if (mode == CAT_SLEEP) {
+        termSleepScreen();
+        drawCatHead(now, true, 2, 0, 0);
+        drawZzz(now);
+    } else {
+        termDrawAll();
+        drawCatHead(now, false, 0, 0, 0);
+    }
+    drawPaws(now, false);
+}
+
+// ---------------------------------------------------------------------------
+// Behaviour
+// ---------------------------------------------------------------------------
+void showMessage(const char *msg, uint32_t now, uint32_t ms) {
+    headerMsg = msg;
+    headerMsgUntil = now + ms;
+    drawHeader(now, msg, headerMsgUntil);
+}
+
+void enterMode(CatMode m, uint32_t now) {
+    CatMode prev = mode;
+    mode = m;
+    modeSince = now;
+    if (prev == CAT_SLEEP && m != CAT_SLEEP) {
+        drawWallRect(144, 0, 28, 30);
+        termDrawAll();
+    }
+    if (m == CAT_SLEEP) {
+        termSleepScreen();
+    } else if (m == CAT_BURST) {
+        burstUntil = now + 1800;
+        showMessage("HACK MODE", now, 1600);
+    } else if (m == CAT_PET) {
+        petUntil = now + 2600;
+        showMessage("purr...", now, 2400);
+    }
+}
+
+void updateIdle(uint32_t now) {
+    if (mode == CAT_TYPING && (now - lastKey) > 15000) enterMode(CAT_SLEEP, now);
+    if (mode == CAT_BURST && (int32_t)(now - burstUntil) >= 0) {
+        mode = CAT_TYPING;
+        modeSince = now;
+        termDrawAll();
+    }
+    if (mode == CAT_PET && (int32_t)(now - petUntil) >= 0) {
+        mode = CAT_TYPING;
+        modeSince = now;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Home loop
+// ---------------------------------------------------------------------------
+void openRail(uint32_t now) {
+    railOpen = true;
+    railSel = 0;
+    const int target = railX();
+    for (int step = 1; step <= 4; step++) {
+        int x = tftWidth - (tftWidth - target) * step / 4;
+        paintFull(now);
+        drawRail(x, railSel);
+        delay(10);
+    }
+    drawRail(target, railSel);
+}
+
+void closeRail(uint32_t now) {
+    const int target = railX();
+    for (int step = 3; step >= 0; step--) {
+        int x = tftWidth - (tftWidth - target) * step / 4;
+        paintFull(now);
+        drawRail(x, railSel);
+        delay(8);
+    }
+    railOpen = false;
+    paintFull(now);
+}
+
+void catHome() {
     const int savedRot = bruceConfigPins.rotation & 3;
     const bool portrait = (savedRot & 1) == 0;
-    if (portrait) applyRotation(savedRot ^ 3);  // 0 -> 3, 2 -> 1
+    if (portrait) applyRotation(savedRot ^ 3);
 
     palette();
     uint32_t prevCpu = getCpuFrequencyMhz();
     if (prevCpu > 80) setCpuFrequencyMhz(80);
 
     loadCategories();
+    if (catLines > 9999) catLines = 0;
 
-    // RTC memory is only cleared by a power cycle and an older image could
-    // have left a value above the 0-9 range this build draws.
-    if (nyxScore > 9) nyxScore = 0;
+    randomSeed(micros());
+    termClear();
+    mode = CAT_TYPING;
+    modeSince = millis();
+    lastKey = modeSince;
+    lastChar = modeSince;
+    lastFrame = 0;
+    lastHead = 0;
+    railOpen = false;
+    railSel = 0;
+    headerMsg = nullptr;
 
-    seedStars();
-    tft.fillScreen(NYX_BG0);
-    drawChrome(false);
+    paintFull(modeSince);
 
-    state = NYX_IDLE;
-    stateSince = millis();
-    idleSince = stateSince;
-    nextChatter = stateSince + 9000;
-    catX = 80.0f;
-    ballAlive = false;
-    drawerOpen = false;
-    drawerSel = 0;
-    bubbleText = nullptr;
-    bubbleUntil = 0;
-    // First-run hint: the category rail opens by holding either button.
-    speech("Hi! Hold = menu", 3200, stateSince);
-
-    Rect prev = {0, 0, 0, 0};
-    uint32_t lastFrame = 0;
-    bool first = true;
+    Rect headRect = {96, 0, 48, 38};
+    Rect winRect = {WIN_X + 1, WIN_Y + 1, WIN_W - 2, WIN_H - 2};
+    uint32_t frameNo = 0;
 
     while (true) {
         uint32_t now = millis();
-        keepNyxClock();
-        bool dirty = false;
+        keepSceneClock();
 
-        if (!drawerOpen) {
+        if (!railOpen) {
             if (check(NextPress)) {
-                idleSince = now;
-                enterState(NYX_PLAY, now);
-                dirty = true;
+                lastKey = now;
+                enterMode(CAT_BURST, now);
             } else if (check(PrevPress)) {
-                idleSince = now;
-                nextMood(now);
-                dirty = true;
+                lastKey = now;
+                enterMode(CAT_PET, now);
             } else if (check(SelPress) || check(EscPress)) {
-                idleSince = now;
-                openDrawer(now);
-                prev = {0, 0, 0, 0};
-                first = true;
-                continue;
+                lastKey = now;
+                if (mode == CAT_SLEEP) enterMode(CAT_TYPING, now);
+                openRail(now);
             }
         } else {
             bool moved = false;
             if (check(NextPress)) {
-                idleSince = now;
-                drawerSel = (drawerSel + 1) % DRAWER_ROWS;
+                lastKey = now;
+                railSel = (railSel + 1) % RAIL_ROWS;
                 moved = true;
             } else if (check(PrevPress)) {
-                idleSince = now;
-                drawerSel = (drawerSel + DRAWER_ROWS - 1) % DRAWER_ROWS;
+                lastKey = now;
+                railSel = (railSel + RAIL_ROWS - 1) % RAIL_ROWS;
                 moved = true;
             }
-            if (moved) drawDrawer(drawerX(), drawerSel);
+            if (moved) drawRail(railX(), railSel);
 
             if (check(SelPress)) {
-                idleSince = now;
-                int sel = drawerSel;
-                closeDrawer(now);
-                if (sel == 6) break;  // classic grid
+                lastKey = now;
+                int sel = railSel;
+                closeRail(now);
+                if (sel == 6) break;  // classic All apps grid
                 if (!catEnabled[sel]) {
-                    // The grid hides it through System > Hide/Show Apps; the
-                    // rail keeps the slot but must not open it.
-                    speech("Hidden app.", 1400, now);
-                    paintScene(now);
-                    prev = {0, 0, 0, 0};
-                    first = true;
-                    lastFrame = 0;
+                    showMessage("hidden app", now, 1400);
                     continue;
                 }
                 if (sel != 4 && catEntries[sel]) {
                     catEntries[sel]->optionsMenu();
-                    // Flip Screen sets this while returning; the cat screen is
-                    // the main menu now, so do not hand it on to the next menu.
                     returnToMenu = false;
                     int rot = bruceConfigPins.rotation & 3;
                     applyRotation((rot & 1) ? rot : (rot ^ 3));
                     palette();
-                    seedStars();
                     loadCategories();
                     now = millis();
-                    paintScene(now);
-                    speech("Back!", 1400, now);
-                    prev = {0, 0, 0, 0};
-                    first = true;
-                    lastFrame = 0;
-                } else {  // Nyx: already here
-                    paintScene(now);
-                    speech("Still here.", 1200, now);
-                    prev = {0, 0, 0, 0};
-                    first = true;
-                    lastFrame = 0;
+                    lastKey = now;
+                    paintFull(now);
+                } else {
+                    paintFull(now);
+                    showMessage("still here", now, 1200);
                 }
                 continue;
             }
             if (check(EscPress)) {
-                idleSince = now;
-                closeDrawer(now);
-                prev = {0, 0, 0, 0};
-                first = true;
-                lastFrame = 0;
+                lastKey = now;
+                closeRail(now);
                 continue;
             }
         }
 
-        // A callback can boost the CPU after the loop-top check; drop back
-        // before the dirty-rect frame is painted.
-        keepNyxClock();
-        if (check(AnyKeyPress)) idleSince = now;
+        keepSceneClock();
+        if (check(AnyKeyPress)) lastKey = now;
+
+        if (headerMsg && (int32_t)(now - headerMsgUntil) >= 0) {
+            headerMsg = nullptr;
+            drawHeader(now, nullptr, 0);
+        }
 
         if (bruceConfig.sleepTimeout > 0 &&
-            (now - idleSince) >= (uint32_t)bruceConfig.sleepTimeout * 1000UL && !isCharging()) {
-            // Same idle policy as the menus: the cat curls up and the device sleeps.
+            (now - lastKey) >= (uint32_t)bruceConfig.sleepTimeout * 1000UL && !isCharging()) {
             goToDeepSleep();
             break;
         }
 
-        // The rail is opaque; keep the scene frozen behind it instead of
-        // repainting the cat underneath and erasing the rail.
-        if (drawerOpen) {
+        if (railOpen) {
             delay(10);
             continue;
         }
 
-        if (now - lastFrame < 33 && !dirty) {
+        updateIdle(now);
+
+        uint32_t frameMs = (mode == CAT_SLEEP) ? 240 : (mode == CAT_BURST ? 45 : 80);
+        if (now - lastFrame < frameMs) {
             delay(4);
             continue;
         }
         lastFrame = now;
+        frameNo++;
 
-        autoBehaviour(now);
-        updateCat(now);
-        updateBall(now);
-        if (bubbleText && (int32_t)(now - bubbleUntil) >= 0) bubbleText = nullptr;
-        layoutBubble();
+        if (mode == CAT_BURST) {
+            if (frameNo % 2 == 0) termMatrix(now);
+        } else {
+            termTick(now);
+        }
 
-        Rect cur = unite(catBounds(), ballBounds());
-        cur = unite(cur, bubbleBounds());
-        Rect area = first ? Rect{0, STAGE_TOP, (int16_t)tftWidth, (int16_t)(FOOT_Y - STAGE_TOP)}
-                          : unite(prev, cur);
-        first = false;
+        bool blink = (mode == CAT_SLEEP) || ((now % 4600) < 110);
+        int bob = (mode == CAT_SLEEP) ? 2 : (int)(sinf((float)now * 0.0022f) * 1.4f);
+        int ear = ((now / 3700) % 2) ? 1 : 0;
+        int pupil = (int)(termCol % 3) - 1;
+        if (now - lastHead >= 70 || blink) {
+            lastHead = now;
+            drawWallRect(headRect.x, headRect.y, headRect.w, headRect.h);
+            tft.fillRect(headRect.x, 36, headRect.w, 2, C_DESK2);
+            if (mode == CAT_SLEEP) drawWallRect(144, 0, 28, 30);
+            drawCatHead(now, blink, bob, ear, pupil);
+            if (mode == CAT_PET) drawHearts(now);
+            if (mode == CAT_SLEEP) drawZzz(now);
+        }
 
-        drawBackdrop(area);
-        drawBall();
-        drawCat(now);
-        drawBubble();
-        prev = cur;
+        if (mode != CAT_SLEEP && (now - lastChar < 80 || frameNo % 3 == 0)) {
+            drawPaws(now, mode == CAT_TYPING || mode == CAT_BURST);
+        }
 
-        if (drawnScore != nyxScore) drawChrome(true);
+        if (frameNo % 2 == 0) drawTail(now);
+        if (frameNo % 3 == 0) drawSteam(now);
+        if (frameNo % 4 == 0) {
+            tft.fillRect(winRect.x, winRect.y, winRect.w, winRect.h, C_WINDOW);
+            drawWindowInner(now);
+            tft.fillRect(WIN_X + WIN_W / 2 - 1, WIN_Y + 1, 2, WIN_H - 2, C_DESK2);
+            tft.fillRect(WIN_X + 1, WIN_Y + WIN_H / 2 - 1, WIN_W - 2, 2, C_DESK2);
+        }
+
+        if (mode == CAT_TYPING && now - cursorBlink > 500) {
+            cursorBlink = now;
+            termCursor(!cursorOn);
+        }
+
+        if (drawnLines != catLines) drawLoc();
     }
 
     if (prevCpu > 80) setCpuFrequencyMhz(prevCpu);
-    ballAlive = false;
-    bubbleText = nullptr;
-    drawerOpen = false;
-    // A menu may have changed the configured rotation while it was open.
+    railOpen = false;
     applyRotation(bruceConfigPins.rotation & 3);
     tft.fillScreen(bruceConfig.bgColor);
 }
@@ -1069,60 +986,91 @@ void nyxHome() {
 // ---------------------------------------------------------------------------
 void deepkitBootScreen() {
     palette();
-    // The supplied boot logo is portrait; the StickS3 panel is 135x240 in
-    // rotation 0. Draw it on the portrait pair of the configured rotation, then
-    // restore that rotation: begin_tft() ran before this screen, and nothing
-    // after it sets the rotation again (the menus inherit whatever we leave).
-    const int rot = bruceConfigPins.rotation & 3;  // a hand-edited config could hold 4..255
-    const int splashRot = (rot & 1) ? (rot ^ 3) : rot;  // 3 -> 0, 1 -> 2
+    const int rot = bruceConfigPins.rotation & 3;
+    const int splashRot = (rot & 1) ? (rot ^ 3) : rot;
     tft.setRotation(splashRot);
-    tft.setRotation(splashRot);  // the S3 sometimes drops the first SPI command
-    tft.fillScreen(TFT_BLACK);
-    // The logo is 8-bit indexed (24 KB instead of 49 KB). tft_logger has no
-    // palette overload, so expand one row at a time into a small buffer.
-    static uint16_t row[BOOT_LOGO_W];
-    for (int y = 0; y < BOOT_LOGO_H; y++) {
-        const uint8_t *src = &BOOT_LOGO[y * BOOT_LOGO_W];
-        for (int x = 0; x < BOOT_LOGO_W; x++) row[x] = BOOT_LOGO_PAL[src[x]];
-        tft.pushImage(0, BOOT_LOGO_Y + y, BOOT_LOGO_W, 1, row);
+    tft.setRotation(splashRot);
+    if (splashRot & 1) {
+        tftWidth = TFT_HEIGHT;
+        tftHeight = TFT_WIDTH;
+    } else {
+        tftWidth = TFT_WIDTH;
+        tftHeight = TFT_HEIGHT;
     }
+    tft.fillScreen(C_BG);
+
+    dkDrawIconCentered(DK_ICON_CAT, tftWidth / 2, 50, 76, C_PANEL);
+    dkDrawIconCentered(DK_ICON_CAT, tftWidth / 2, 50, 64, C_MAGENTA);
+
+    const char *title = "DEEPKIT";
+    int tx = tftWidth / 2 - (int)strlen(title) * 8;
+    tft.setTextSize(2);
+    tft.setTextColor(C_WHITE, C_BG);
     unsigned long t0 = millis();
-    while (millis() - t0 < 3000) {
+    for (int i = 0; title[i]; i++) {
+        tft.drawString(String(title[i]), tx + i * 16, 90, 1);
+        tft.fillRect(tx + (i + 1) * 16, 90, 8, 16, C_GREEN);
+        delay(45);
+        tft.fillRect(tx + (i + 1) * 16, 90, 8, 16, C_BG);
+        if (check(AnyKeyPress)) break;
+    }
+    tft.setTextSize(1);
+    tft.setTextColor(C_DIM, C_BG);
+    tft.drawCentreString("hacker cat firmware", tftWidth / 2, 108, 1);
+
+    const int barX = 34, barY = 126, barW = tftWidth - 68, barH = 4;
+    tft.drawRect(barX, barY, barW, barH, C_DIM2);
+    while (millis() - t0 < 2300) {
+        int p = (int)((millis() - t0) * (barW - 2) / 2300);
+        tft.fillRect(barX + 1, barY + 1, p, barH - 2, C_GREEN);
         if (check(AnyKeyPress)) break;
         delay(30);
     }
+    tft.setTextColor(C_GREEN_DIM, C_BG);
+    tft.drawCentreString("booting nyx...", tftWidth / 2, 118, 1);
+    delay(180);
+
     tft.setRotation(rot);
     tft.setRotation(rot);
     tft.fillScreen(bgC);
 }
 
-// Boot home screen and the Nyx menu tile both open the same cat scene.
-void deepkitHomeScreen() { nyxHome(); }
-void deepkitCatMenu() { nyxHome(); }
+void deepkitHomeScreen() { catHome(); }
+void deepkitCatMenu() { catHome(); }
 
 void deepSleepInfo() {
     palette();
-    tft.fillScreen(bgC);
-    tft.setTextColor(secC, bgC);
-    tft.setTextSize(1);  // Font2 at 1x is 16 px: a title that still leaves room
-    tft.drawCentreString("Deep Sleep", tftWidth / 2, 18, 2);
-    tft.setTextColor(priC, bgC);
-    char timeoutLine[40];
+    tft.fillScreen(C_BG);
+    dkDrawIconCentered(DK_ICON_SLEEP, tftWidth / 2, 30, 32, C_CYAN);
+    tft.setTextSize(2);
+    tft.setTextColor(C_WHITE, C_BG);
+    tft.drawCentreString("Deep Sleep", tftWidth / 2, 48, 1);
+
+    char line[48];
+    tft.setTextSize(1);
+    tft.setTextColor(C_GREEN, C_BG);
     if (bruceConfig.sleepTimeout > 0)
-        snprintf(timeoutLine, sizeof(timeoutLine), "%d s idle -> deep sleep", bruceConfig.sleepTimeout);
+        snprintf(line, sizeof(line), "%d s idle -> deep sleep", bruceConfig.sleepTimeout);
     else
-        snprintf(timeoutLine, sizeof(timeoutLine), "idle sleep is off");
-    // The 16 px title ends at y=34, so the body starts at 48.
-    tft.drawCentreString(timeoutLine, tftWidth / 2, 48, 1);
-    tft.drawCentreString("CPU, WiFi and Bluetooth off", tftWidth / 2, 62, 1);
-    tft.drawCentreString("Nyx keeps her yarn score", tftWidth / 2, 76, 1);
-    tft.drawCentreString("wake: M5 or Side", tftWidth / 2, 90, 1);
-    tft.setTextColor(secC, bgC);
-    tft.drawCentreString("any key sleeps now", tftWidth / 2, 110, 1);
-    unsigned long t0 = millis();
-    while (millis() - t0 < 2500) {
-        if (check(AnyKeyPress)) break;
-        delay(20);
+        snprintf(line, sizeof(line), "idle sleep is off");
+    tft.drawCentreString(line, tftWidth / 2, 70, 1);
+    tft.setTextColor(C_DIM, C_BG);
+    tft.drawCentreString("WiFi + Bluetooth off   LOC kept", tftWidth / 2, 84, 1);
+    tft.drawCentreString("wake: M5 or Side", tftWidth / 2, 96, 1);
+
+    for (int i = 3; i > 0; i--) {
+        snprintf(line, sizeof(line), "sleeping in %d", i);
+        tft.fillRect(60, 110, tftWidth - 120, 12, C_BG);
+        tft.setTextColor(C_MAGENTA, C_BG);
+        tft.drawCentreString(line, tftWidth / 2, 110, 1);
+        unsigned long t = millis();
+        while (millis() - t < 700) {
+            if (check(AnyKeyPress)) {
+                goToDeepSleep();
+                return;
+            }
+            delay(20);
+        }
     }
     goToDeepSleep();
 }

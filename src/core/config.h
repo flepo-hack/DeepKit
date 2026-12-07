@@ -48,7 +48,7 @@ public:
     //  Settings
     int dimmerSet = 60;
     int sleepTimeout = 30; // seconds; 0 = never
-    int idleCpuMhz = 120;  // 240 = full, 120 = half, 80 = low
+    int idleCpuMhz = 80;   // 240 = full, 120 = half, 80 = low
     int bright = 100;
     bool automaticTimeUpdateViaNTP = true;
     float tmz = 0;

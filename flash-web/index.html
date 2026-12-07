@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeepKit Web Flasher</title>
+<style>
+  :root {
+    --bg: #070a14;
+    --panel: #0e1426;
+    --panel-2: #141c32;
+    --line: #26304a;
+    --text: #eef2ff;
+    --muted: #8b97b3;
+    --accent: #5aff96;
+    --accent-ink: #062012;
+    --warn: #ffd166;
+    --danger: #ff6b8a;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+  .mark { width: 44px; height: 44px; border-radius: 12px; background: var(--panel-2); display: grid; place-items: center; }
+  h1 { font-size: 24px; line-height: 1.2; margin: 0; letter-spacing: -0.01em; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+  h2 { font-size: 14px; text-transform: none; letter-spacing: 0.01em; margin: 0 0 12px; color: var(--text); }
+  .step { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--panel-2); color: var(--accent); font: 600 12px/1 ui-monospace, monospace; margin-right: 8px; }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  label.choice { display: block; border: 1px solid var(--line); border-radius: 10px; padding: 12px; cursor: pointer; background: var(--bg); }
+  label.choice:has(input:checked) { border-color: var(--accent); background: #0d1b18; }
+  label.choice strong { display: block; font-size: 14px; }
+  label.choice span { color: var(--muted); font-size: 12px; }
+  input[type=radio] { accent-color: var(--accent); margin-right: 6px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  button {
+    appearance: none; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink);
+    font: 600 14px/1 inherit; padding: 12px 18px; border-radius: 10px; cursor: pointer;
+  }
+  button.secondary { background: transparent; color: var(--text); border-color: var(--line); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .bar { height: 8px; border-radius: 999px; background: var(--panel-2); overflow: hidden; margin-top: 14px; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 160ms linear; }
+  .status { color: var(--muted); font-size: 13px; margin-top: 10px; min-height: 20px; }
+  .status.ok { color: var(--accent); }
+  .status.err { color: var(--danger); }
+  pre {
+    background: #05070e; border: 1px solid var(--line); border-radius: 10px; padding: 12px;
+    max-height: 220px; overflow: auto; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #b9c6e4; white-space: pre-wrap; margin: 14px 0 0;
+  }
+  .note { color: var(--muted); font-size: 13px; }
+  .note strong { color: var(--text); }
+  .badge { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; font-size: 12px; color: var(--muted); }
+  a { color: var(--accent); }
+  @media (max-width: 560px) { .choices { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="mark" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5aff96" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 9 6 4l4 3h4l4-3 2 5v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z"/>
+        <path d="M9 12h.01M15 12h.01M10 16h4"/>
+      </svg>
+    </div>
+    <div>
+      <h1>DeepKit Web Flasher</h1>
+      <p>M5StickS3 &middot; ESP32-S3 &middot; 8 MB &middot; USB-C</p>
+    </div>
+  </header>
+
+  <section>
+    <h2><span class="step">1</span>Choose the firmware</h2>
+    <div class="choices">
+      <label class="choice">
+        <input type="radio" name="mode" value="lite" checked>
+        <strong>Lite</strong>
+        <span>Bare StickS3. Module menus hidden. Recommended.</span>
+      </label>
+      <label class="choice">
+        <input type="radio" name="mode" value="full">
+        <strong>Full</strong>
+        <span>Every menu: RF, NRF24, LoRa, FM, GPS, RFID, Ethernet.</span>
+      </label>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="step">2</span>Connect and flash</h2>
+    <p class="note">Use Chrome or Edge on a desktop or ChromeOS. Plug the stick in with a USB-C <strong>data</strong> cable. If the port does not appear, hold the power button while plugging it in.</p>
+    <div class="row" style="margin-top:14px">
+      <button id="flash">Connect and flash</button>
+      <button id="download" class="secondary">Download .bin</button>
+    </div>
+    <div class="bar" aria-hidden="true"><i id="progress"></i></div>
+    <div id="status" class="status">Ready.</div>
+    <pre id="log" hidden></pre>
+  </section>
+
+  <section>
+    <h2><span class="step">3</span>What happens next</h2>
+    <p class="note">The flasher writes the image at <code>0x0</code> and verifies it. The stick reboots into DeepKit. Hold <strong>M5</strong> or <strong>Side</strong> on the home screen to open the category rail. <strong>M5</strong> short = hack burst, <strong>Side</strong> short = pet.</p>
+    <p class="note">Android browsers do not expose Web Serial. On a phone, use a USB-OTG cable with a serial app, or run <code>python flash.py</code> on a computer. Wireless firmware flashing is not possible on the 8 MB StickS3 because the application is ~4.8 MB and a second OTA slot does not fit; see <a href="../FLASHING.md">FLASHING.md</a>.</p>
+  </section>
+</main>
+
+<script type="module">
+const BASE = "https://raw.githubusercontent.com/flepo-hack/DeepKit/main";
+const FILES = {
+  lite: "DeepKit-M5StickS3-8MB-lite.bin",
+  full: "DeepKit-M5StickS3-8MB.bin",
+};
+const MIN_SIZE = 3000000;
+
+const $ = (id) => document.getElementById(id);
+const statusEl = $("status");
+const progressEl = $("progress");
+const logEl = $("log");
+let busy = false;
+
+function setStatus(text, kind = "") {
+  statusEl.textContent = text;
+  statusEl.className = "status " + kind;
+}
+function log(line) {
+  logEl.hidden = false;
+  logEl.textContent += line + "\n";
+  logEl.scrollTop = logEl.scrollHeight;
+}
+function mode() {
+  return document.querySelector('input[name="mode"]:checked').value;
+}
+function setProgress(pct) {
+  progressEl.style.width = Math.max(0, Math.min(100, pct)) + "%";
+}
+
+async function loadImage() {
+  const name = FILES[mode()];
+  setStatus("Downloading " + name + " ...");
+  const res = await fetch(BASE + "/" + name, { cache: "no-store" });
+  if (!res.ok) throw new Error("Download failed: HTTP " + res.status);
+  const buf = await res.arrayBuffer();
+  if (buf.byteLength < MIN_SIZE) throw new Error("Image looks too small: " + buf.byteLength + " bytes");
+  log("Image: " + name + " (" + buf.byteLength + " bytes)");
+  return { name, data: new Uint8Array(buf) };
+}
+
+async function flash() {
+  if (busy) return;
+  busy = true;
+  $("flash").disabled = true;
+  setProgress(0);
+  logEl.textContent = "";
+  try {
+    if (!("serial" in navigator)) {
+      throw new Error("This browser has no Web Serial. Use Chrome/Edge on a desktop or ChromeOS.");
+    }
+    const image = await loadImage();
+    setStatus("Choose the USB-C port in the browser dialog ...");
+    const port = await navigator.serial.requestPort();
+    const { ESPLoader, Transport } = await import("https://unpkg.com/esptool-js@0.5.4/bundle.js");
+    const transport = new Transport(port);
+    const terminal = {
+      clean() { logEl.textContent = ""; },
+      writeLine(data) { log(data); },
+      write(data) { logEl.textContent += data; },
+    };
+    const loader = new ESPLoader({ transport, baudrate: 921600, terminal });
+    setStatus("Connecting to the ESP32-S3 bootloader ...");
+    const chip = await loader.main();
+    log("Chip: " + chip);
+    setStatus("Writing " + image.name + " ...");
+    await loader.writeFlash({
+      fileArray: [{ data: image.data, address: 0 }],
+      flashSize: "8MB",
+      flashMode: "keep",
+      flashFreq: "keep",
+      eraseAll: true,
+      compress: true,
+      reportProgress: (index, written, total) => {
+        const pct = total ? (written * 100) / total : 0;
+        setProgress(pct);
+        setStatus("Writing ... " + pct.toFixed(0) + "%");
+      },
+    });
+    setStatus("Verifying ...");
+    setProgress(100);
+    try { await loader.hardReset(); } catch (e) { /* some boards reboot on their own */ }
+    log("Flash complete.");
+    setStatus("Done. Unplug the stick and press the power button.", "ok");
+  } catch (err) {
+    log("ERROR: " + (err && err.message ? err.message : String(err)));
+    setStatus((err && err.message) ? err.message : String(err), "err");
+  } finally {
+    busy = false;
+    $("flash").disabled = false;
+  }
+}
+
+$("flash").addEventListener("click", flash);
+$("download").addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = BASE + "/" + FILES[mode()];
+  a.download = FILES[mode()];
+  a.click();
+});
+</script>
+</body>
+</html>

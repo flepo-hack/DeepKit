@@ -1,88 +1,101 @@
 # DeepKit
 
 Unofficial firmware for the **M5StickS3** (ESP32-S3, 8 MB flash, 240x135),
-built from the real Bruce firmware source (AGPL-3.0) with a procedural 2.5D
-cat mascot (Nyx), a browser Web UI and an Epson projector remote.
+built from the real Bruce firmware source (AGPL-3.0) with a hacker-cat home
+screen, a browser Web UI and an Epson projector remote.
+
+DeepKit is the cat: **Nyx** sits behind a small laptop, types on the keyboard
+and the terminal fills with code. Short **M5** starts a hack burst, short
+**Side** pets her, and holding either button opens the category rail. The UI
+uses one 16x16 icon set, a near-black navy palette, a mint accent and a cyan
+secondary, so every menu, status icon and button belongs to the same system.
 
 ## Quick start (Windows)
 
 1. Plug the stick into the PC with a USB-C **data** cable.
 2. Double-click **`installer.bat`**.
-3. Enter the COM port when asked (for example `COM3`).
+3. Choose **Full** or **Lite** (Lite is the default).
 
-The installer installs `esptool`, downloads `DeepKit-M5StickS3-8MB.bin` and
-flashes it at `0x0`. No Arduino IDE, no manual board selection.
+The installer installs `esptool` if needed, downloads the image, flashes it at
+`0x0`, verifies it and tells you when to press the power button. No Arduino
+IDE, no board selection.
 
-## Manual flash (any OS)
+## Flash (any OS)
 
 ```bash
-python3 -m esptool --chip esp32s3 --port /dev/ttyACM0 --baud 921600 \
-  write-flash 0x0 DeepKit-M5StickS3-8MB.bin
+python3 flash.py                 # interactive full/lite choice
+python3 flash.py --mode lite     # bare StickS3
+./flash.sh /dev/ttyACM0 lite     # Linux/macOS shortcut
 ```
+
+`flash.py` auto-detects the port, checks the image and SHA256, installs
+`esptool` if it is missing, writes the image and verifies it. There is also a
+no-install browser flasher (`flash-web/index.html`, Chrome/Edge on desktop or
+ChromeOS) and a WiFi route through M5Launcher
+(`python3 tools/flash_wifi.py --mode lite`).
+
+Full guide, phone/Termux steps, recovery and the 8 MB partition limit:
+[`FLASHING.md`](FLASHING.md).
 
 ## What is inside
 
-- **Boot logo** - the supplied boot image (**DeepKit** + front cat head +
-  **BOOTING...** on a purple starfield) shown portrait (135x240) at boot.
-  The cat is the original art, not redrawn. Any key skips it.
-- **Home / Nyx** - a 2.5D cat drawn entirely from primitives (no sprite or
-  image assets): she breathes, blinks, chases a bouncing yarn ball, hisses in
-  a spray of dots, licks her paw, curls up with Zzz and talks in speech
-  bubbles ("Hi! Hold = menu" on entry, then "Funny, right?", "Nice night."
-  and other random lines). **M5**
-  throws the yarn, **Side** cycles the mood, and **holding either button**
-  slides the category rail in from the right. The yarn score (0-9, drawn as
-  `3/9` next to a yarn ball) survives deep sleep (RTC memory).
-- **Category rail** - slides over the cat scene from the right: **Wireless**
-  (WiFi, Bluetooth, RF, NRF24, LoRa, FM, Ethernet), **IR Remote** (TV-B-Gone,
-  Epson, Custom IR, IR Read, Jammer), **Files** (LittleFS/SD, Scripts),
-  **Tools** (Others, Clock, Wire Tools, GPS, RFID), **Nyx**, **System** and
-  **All apps**. M5/Side move the highlight, holding M5 opens the category,
-  holding Side backs out, and All apps opens the classic 3x2 tile grid.
-- **All apps grid** - the original category view: six tiles in a 3x2 grid
-  with a footer line (M5 next, Side prev). Each tile opens a one-level
-  submenu and returns to the grid on Back.
-- **Web UI** - start it from **System -> Web UI** or **WiFi -> Web UI**.
-  AP: `DeepKitNet` / `deepkitnet`, open `http://172.0.0.1` or
-  `http://deepkit.local`. Live screen mirror, terminal, file manager,
-  upload, system info and reboot from a browser.
-- **Epson projector IR** - **IR -> Epson Projector** has the full IRDB
-  profile (36 NECext codes) for both `83 55` and `81 03`, a
-  `Shutdown (all codes)` blast, and power/freeze/A/V mute shortcuts. HDMI 1
-  is `73 8C`; `70 8F` is Video (the old label was wrong).
+- **Boot** - the DeepKit wordmark types itself in, the cat mark pulses and a
+  progress bar fills. Any key skips it. No bitmap boot image: the screen is
+  drawn from primitives, so it costs almost nothing.
+- **Home / Nyx** - a front-facing cat drawn from primitives, behind a laptop.
+  She types continuously, the terminal scrolls real-looking commands
+  (`ssh nyx@deepkit`, `[ok] wifi DeepKit`, `ACCESS GRANTED`, ...), her pupils
+  follow the text, her ears twitch, she blinks and her tail sways. The room
+  has a rainy window, a shelf, a sticky note and a steaming mug.
+  - **M5** short: hack burst - matrix rain on the laptop, open mouth, ears up.
+  - **Side** short: pet - happy eyes, blush, floating hearts, `purr...`.
+  - **Hold M5 or Side**: slide the category rail in from the right.
+  - No key for 15 s: she curls up and the terminal shows `zzz...`; any key
+    wakes her. The configured idle timeout still enters real deep sleep.
+  - `LOC` counts completed terminal lines and survives deep sleep (RTC memory).
+- **Category rail** - **Wireless** (WiFi, Bluetooth, RF, NRF24, LoRa, FM,
+  Ethernet), **IR Remote** (TV-B-Gone, Epson, Custom IR, IR Read, Jammer),
+  **Files** (LittleFS/SD, Scripts), **Tools** (Others, Clock, Wire Tools, GPS,
+  RFID), **Nyx**, **System** and **All apps**. M5/Side move, holding M5 opens,
+  holding Side backs out. Each row has its own icon and a clear selected state.
+- **All apps grid** - six rounded cards in a 3x2 grid, each with the shared
+  icon, a label and a cyan top accent on the selected card. Each tile opens a
+  one-level submenu and returns to the grid on Back.
+- **Menus** - every list row is a rounded card with a 14x14 icon badge, a
+  selected accent bar and a chevron. Carousel menus put the focused label on a
+  soft card. Dialog buttons are pills with a visible selected state. Status
+  icons (SD, GPS, WiFi, Web UI, BLE, WireGuard) use the same icon set.
+- **Web UI** - **System -> Web UI** or **WiFi -> Web UI**. AP:
+  `DeepKitNet` / `deepkitnet`, open `http://172.0.0.1` or
+  `http://deepkit.local`. Live screen mirror, terminal, file manager, upload,
+  system info and reboot from a browser.
+- **Epson projector IR** - **IR -> Epson Projector** has the full IRDB profile
+  (36 NECext codes) for both `83 55` and `81 03`, a `Shutdown (all codes)`
+  blast, and power/freeze/A/V mute shortcuts. HDMI 1 is `73 8C`; `70 8F` is
+  Video.
 - **All Bruce modules** - WiFi, Bluetooth, RF, NRF24, LoRa, FM, IR, Ethernet,
   GPS, RFID, Files, Scripts, Clock, Others, Wire Tools and System.
-- **Power** - 30 s idle enters real deep sleep: the display and backlight go
-  off, WiFi is stopped and the Bluetooth controller is disabled before
-  `esp_deep_sleep_start()`, and the stick wakes on M5 or Side. Nyx runs at
-  80 MHz and repaints only dirty rectangles. After 5 s without a key the rest
-  of the UI drops to 120 MHz (half); any key restores 240 MHz. Both are in
-  **System -> Power -> Auto Sleep / Idle CPU**. Charging keeps it awake.
-- **Purple/white UI** - dark purple menu, white text, purple selected row,
-  DEEPKIT status bar, System quick row (Clock, Brightness, Web UI, Deep Sleep,
-  Flip Screen). Every submenu row is a rounded button with a category icon
-  (WiFi, Bluetooth, IR, files, scripts, clock, sleep, power, gear, arrows...);
-  the selected button is purple with white text. The home screen is the Nyx
-  cat scene over a night-sky backdrop.
+- **Power** - 30 s idle enters real deep sleep: display and backlight off,
+  WiFi stopped, Bluetooth controller disabled, wake on M5 or Side. The home
+  scene runs at 80 MHz and repaints only small dirty regions. After 3 s without
+  a key the rest of the UI drops to the configured idle clock (80 MHz by
+  default); any key restores 240 MHz. **System -> Power** adds one-press
+  **Battery Saver** (15 s sleep, 80 MHz, 60% brightness, 30 s dimmer) and
+  **Balanced** presets.
 
-Full list: [`FEATURES.md`](FEATURES.md).
-Bugs and limits: [`BUGS.md`](BUGS.md).
+Full list: [`FEATURES.md`](FEATURES.md). Bugs and limits: [`BUGS.md`](BUGS.md).
 
 ## Full vs lite
 
-`installer.bat` and `flash.sh` ask which image to flash:
+`installer.bat`, `flash.sh`, `flash.py` and the browser flasher let you choose:
 
 - **Full** (`DeepKit-M5StickS3-8MB.bin`) - every menu.
 - **Lite** (`DeepKit-M5StickS3-8MB-lite.bin`) - RF, NRF24, LoRa, FM, GPS,
-  RFID and Ethernet menus are removed from the main menu. Everything else is identical.
-  Lite is the default because a bare StickS3 has no external modules.
+  RFID and Ethernet menus are removed from the main menu. Everything else is
+  identical. Lite is the default because a bare StickS3 has no external modules.
 
-Current: full **4.86 MB**, lite **4.55 MB** (308 KB smaller). The Nyx scene is
-drawn from primitives, so the whole cat and its category rail cost only a few
-kilobytes of flash; there are no sprite assets in the image. The boot logo
-keeps the supplied art in a 256-colour palette (24 KB instead of 49 KB), which
-is why both images are about 24 KB smaller than earlier builds. The full app
-uses 95% of its 5 MB partition and the lite app 89%, which is why lite exists.
+Both images share the same UI, cat, icons and flashing tools. Current sizes:
+full **4,829,456 B**, lite **4,520,336 B**. `SHA256SUMS` contains the checksums.
 
 ## Build from source
 
@@ -100,27 +113,31 @@ The merge step writes `Bruce-m5stack-sticks3.bin`; the shipped
 ## Tests and previews
 
 ```bash
-python3 tools/deepkit_preview.py   # Nyx states + rail + cut-outs -> screenshots/nyx/
-python3 tools/gen_menu_shots.py    # every menu -> deepkit_all_menus.png contact sheet
-python3 tools/test_boot_logo.py    # boot logo palette/index check
+python3 tools/gen_icons.py         # regenerate the 16x16 icon set + contact sheet
+python3 tools/deepkit_preview.py   # boot, home states, rail, grid, menus, dialog
+python3 tools/gen_menu_shots.py    # every menu + deepkit_all_menus.png contact sheet
+python3 tools/test_deepkit_assets.py  # icon table + layout constants check
 ```
 
-These need Pillow (`pip install pillow`). The previews draw the same
-primitives and palette as `src/core/deepkit_ui.cpp`; they are a host-side
-render, not proof of on-device output.
+These need Pillow (`pip install pillow`). The previews use the same layout,
+palette and icon bitmaps as the firmware; they are host-side renders, not
+device photos.
 
 ## Screenshots
 
-Every cat state, the side category rail and the boot/deep-sleep screens are
-in one sheet: [`screenshots/nyx_gallery.png`](screenshots/nyx_gallery.png).
-The individual 2x panels are in [`screenshots/nyx/`](screenshots/nyx/) and the
-1x firmware-sized renders in `screenshots/deepkit_nyx_*.png`. All of them are
-host-side previews of the same drawing code, not device photos.
+- Home states: `screenshots/deepkit_home_typing.png`,
+  `deepkit_home_burst.png`, `deepkit_home_pet.png`, `deepkit_home_sleep.png`
+- Category rail: `screenshots/deepkit_rail.png`
+- All apps grid: `screenshots/deepkit_grid.png`
+- Menus: `screenshots/deepkit_list.png`, `deepkit_carousel.png`, `deepkit_dialog.png`
+- Boot and deep sleep: `screenshots/deepkit_boot.png`, `deepkit_deep_sleep.png`
+- Icon set: `screenshots/deepkit_icons.png`
+- Full catalog: [`screenshots/deepkit_all_menus.png`](screenshots/deepkit_all_menus.png)
 
 ## License
 
 AGPL-3.0. Based on Bruce (`BruceDevices/firmware`, formerly `pr3y/Bruce`).
 See [`LICENSE`](LICENSE).
 
-Use the wireless testing tools only on equipment you own or have permission
-to test.
+Use the wireless testing tools only on equipment you own or have permission to
+test.

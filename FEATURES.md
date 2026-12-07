@@ -13,11 +13,12 @@ list.
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
 | `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - RF, NRF24, LoRa, FM, GPS, RFID and Ethernet menus are removed from the main menu. Everything else is identical. |
 
-Current images: full **4,855,952 B**, lite **4,547,952 B** (lite is 308,000 B
-smaller). The app uses 95% of the 5 MB factory partition (lite: 89%). The Nyx
-cat is drawn from primitives and adds about 13 KB; there are no sprite assets.
-The boot logo ships as the supplied art in a 256-colour palette (24 KB instead
-of 49 KB), which is why both images are about 24 KB smaller than earlier builds.
+Current images: full **4,829,456 B**, lite **4,520,336 B** (lite is 309,120 B
+smaller). The app uses 93% of the 5 MB factory partition (lite: 87%). The Nyx
+scene, the boot animation and the 56-icon set are drawn from primitives or
+1-bit data, so the whole visual layer is a few kilobytes; there are no sprite
+or boot bitmaps. That is why both images are smaller than the old build even
+with the new home screen.
 
 `installer.bat` and `flash.sh` ask which image to flash. **Lite is the
 default.** The installer cannot detect modules over USB, so choose lite
@@ -303,42 +304,44 @@ Multimeter.
 **Notes:** works with the Grove/pin header; some tools need probes or a
 target board.
 
-### Boot logo, Nyx home and categories - built in
+### Boot, hacker-cat home and categories - built in
 
-**What it does:** a boot logo, the Nyx cat home scene and the category grid.
+**What it does:** a procedural boot animation, the Nyx typing scene and the
+category rail/grid.
 
-- **Boot logo:** the supplied 1792x2400 image, scaled to 135x181 and shown
-  on the 135x240 portrait boot screen for 3 s. The cat, DeepKit and BOOTING...
-  are the original pixels, not redrawn. Any key skips it.
-- **Nyx (home screen):** a 2.5D cat built only from ellipses, triangles and
-  lines, with a light top shade and a darker underside, over a banded night
-  sky with stars, a meteor and a cratered moon. She breathes and blinks when
-  idle (with random lines such as "Nice night." or "Boop."), runs after a
-  bouncing yarn ball, hisses with an arched back, a puffed tail and a spray of
-  dots, licks her raised paw with sparkles, and curls up with Zzz. A speech
-  bubble shows short lines ("Hi! Hold = menu", "Funny, right?", "Mine!",
-  "HSSS!", "Clean paw.", "zzz..."). The score of caught yarn balls (0-9) is
-  drawn as `3/9` beside a
-  yarn ball, lives in RTC memory and survives deep sleep.
-- **Controls:** **M5** throws the yarn (play); **Side** cycles the mood
-  (hiss -> groom -> sleep -> play -> idle); **holding either button** slides
-  the category rail in from the right. In the rail, M5/Side move, holding M5
-  opens the selected category, holding Side backs out, and **All apps** opens
-  the classic grid. The footer and rail show the same hints.
+- **Boot:** the cat mark pulses, `DEEPKIT` types itself in with a cursor, a
+  progress bar fills and `booting nyx...` appears. Any key skips it. There is
+  no bitmap boot image; the screen is drawn from primitives.
+- **Nyx (home screen):** a front-facing cat behind a small laptop, built from
+  ellipses, triangles and lines. She types continuously; the terminal scrolls
+  `$ ssh nyx@deepkit`, `[ok] wifi DeepKit`, `ACCESS GRANTED` and similar
+  lines. Her pupils follow the text, her ears twitch, she blinks, her tail
+  sways and the room has a rainy window, a shelf, a sticky note and a steaming
+  mug. `LOC` counts completed terminal lines and survives deep sleep in RTC
+  memory.
+- **Controls:** **M5** short = hack burst (matrix rain, open mouth, ears up);
+  **Side** short = pet (happy eyes, blush, floating hearts, `purr...`);
+  **holding either button** slides the category rail in from the right. In the
+  rail, M5/Side move, holding M5 opens the selected category, holding Side
+  backs out, and **All apps** opens the classic grid. After 15 s without a key
+  she curls up and the terminal shows `zzz...`; any key wakes her.
 - **Category rail:** Wireless, IR Remote, Files, Tools, Nyx and System, plus
-  All apps. It is drawn over the live scene (the cat steps left to stay
-  visible beside the rail) and opens the real menus directly, so it is a
-  launcher, not a
-  second copy. **All apps** keeps the six-tile 3x2 grid with its one-level
-  submenus. System > Hide/Show Apps can hide a whole category or a single
-  module; a hidden category is dimmed in the rail and does not open from it.
-- **Battery:** Nyx runs at 80 MHz and repaints only the dirty rectangles around
-  the cat, ball and bubble; the idle policy then drops the rest of the UI to
-  120 MHz and enters deep sleep after the configured timeout.
-- **Theme:** dark purple menu, white text, purple selected row.
-- **Icon buttons:** every submenu row is a rounded button with a category
-  glyph in a purple badge, a 2px border and a chevron; the selected button
-  is purple with white text. The screenshots show the same style.
+  All apps. It is drawn over the live scene and opens the real menus directly,
+  so it is a launcher, not a second copy. **All apps** keeps the six-card 3x2
+  grid with its one-level submenus. System > Hide/Show Apps can hide a whole
+  category or a single module; a hidden category is dimmed in the rail and does
+  not open from it.
+- **Battery:** the scene runs at 80 MHz and repaints only the head, paws, tail,
+  steam, rain and terminal cells that change. After 15 s it stops typing and
+  drops to a 240 ms sleep frame. The idle policy then drops the rest of the UI
+  to 80 MHz after 3 s and enters deep sleep after the configured timeout.
+- **Theme:** near-black navy, mint accent, cyan secondary, white text. One
+  generated 16x16 icon set is used by the rail, grid, list rows, status bar and
+  cat tile.
+- **Menu cards:** every list row is a rounded card with a 14x14 icon badge, a
+  selected accent bar and a chevron; the selected row is the theme primary with
+  white text. Carousel menus put the focused label on a soft card. Dialog
+  buttons are pills with a clear selected state.
 
 ### System - built in
 
@@ -350,11 +353,13 @@ LED Config, Audio Config, System Config, Power, About, Advanced, Main Menu.
 
 **Notes:** Power -> **Auto Sleep** sets the idle timeout (Off/15/30/60/120 s,
 default 30 s). Power -> **Idle CPU** sets the idle clock (240/160/120/80 MHz,
-default 120 MHz = half). After 5 s without a key the CPU drops to the idle
-clock; any key restores 240 MHz. The configured timeout enters real ESP deep
-sleep: backlight and panel off, `esp_wifi_stop()`, Bluetooth controller
-disabled, then `esp_deep_sleep_start()`. It wakes on M5 or Side (GPIO11/12).
-Charging keeps it awake.
+default 80 MHz). After 3 s without a key the CPU drops to the idle clock; any
+key restores 240 MHz. Power -> **Battery Saver** sets 15 s sleep, 80 MHz, 60%
+brightness and a 30 s dimmer in one press; **Balanced** restores 30 s sleep,
+80 MHz, 100% brightness and a 60 s dimmer. The configured timeout enters real
+ESP deep sleep: backlight and panel off, `esp_wifi_stop()`, Bluetooth
+controller disabled, then `esp_deep_sleep_start()`. It wakes on M5 or Side
+(GPIO11/12). Charging keeps it awake.
 
 ### Web UI - built in
 
@@ -399,7 +404,7 @@ the Bruce base does not have.
 
 | Old feature | In DeepKit now? |
 | --- | --- |
-| Nyx home screen, walk/play/sleep animations | **Yes** (procedural 2.5D: idle, play, sleep, groom, hiss, speech bubbles) |
+| Nyx home screen, animations | **Yes** (procedural hacker cat: typing, hack burst, pet, sleep) |
 | Nyx XP / levels / bond / hunger / energy / passport | **No** (animations only) |
 | Command palette (108 commands, search) | **No** |
 | IR "search nearby" smart/step scan | **No** (Bruce has TV-B-Gone, Custom IR, Epson) |
@@ -409,7 +414,7 @@ the Bruce base does not have.
 | Web Files | **Yes** (Web UI file manager) |
 | Bad KB / Ducky | **Yes** (BadUSB/BLE) |
 | Snake / Dice / Flashlight / Stopwatch / Timer / Password gen | **No** (Clock exists; games are not in the Bruce base) |
-| Auto sleep / power-off | **Yes** (30 s deep sleep + half CPU) |
+| Auto sleep / power-off | **Yes** (30 s deep sleep + 80 MHz idle + battery-saver preset) |
 
 ## Hardware notes
 
