@@ -1,5 +1,6 @@
 #include "deepkit_ui.h"
 
+#include "deepkit_cat_sprite.h"
 #include "deepkit_icons.h"
 #include "display.h"
 #include "main_menu.h"
@@ -7,7 +8,6 @@
 
 #include <algorithm>
 #include <esp_attr.h>
-#include <math.h>
 #include <stdio.h>
 #include <string.h>
 #include <vector>
@@ -15,10 +15,10 @@
 // ---------------------------------------------------------------------------
 // DeepKit "hacker cat" home screen.
 //
-// Nyx sits behind a small laptop, types on the keyboard and the terminal fills
-// with code. Everything is drawn from primitives and the shared 16x16 icon
-// set, so the whole scene costs a few kilobytes of flash and repaints only the
-// small regions that move. The look is deliberately close to Momentum:
+// Nyx sits beside a small laptop, one paw on the keyboard, and the terminal
+// fills with code. The room, laptop and chrome are drawn from primitives; Nyx
+// is a hand-built 64x64 4-bit sprite so she keeps a deliberate silhouette and
+// repaints only a small region. The look is deliberately close to Momentum:
 // near-black navy, one mint accent, one cyan secondary, no decoration that
 // does not carry information.
 // ---------------------------------------------------------------------------
@@ -42,24 +42,15 @@ constexpr uint16_t C_GREEN = 0x5FF2;
 constexpr uint16_t C_GREEN_DIM = 0x2D4C;
 constexpr uint16_t C_CYAN = 0x573F;
 constexpr uint16_t C_MAGENTA = 0xFA32;
-constexpr uint16_t C_PINK = 0xFCB7;
 constexpr uint16_t C_WHITE = 0xF7BF;
 constexpr uint16_t C_DIM = 0x5B50;
 constexpr uint16_t C_DIM2 = 0x320B;
-constexpr uint16_t C_ORANGE = 0xFD48;
 constexpr uint16_t C_YELLOW = 0xFEED;
 constexpr uint16_t C_RED = 0xFA8A;
-constexpr uint16_t C_FUR = 0xD5BF;
-constexpr uint16_t C_FUR_LIGHT = 0xE6FF;
-constexpr uint16_t C_FUR2 = 0xA41B;
-constexpr uint16_t C_FUR3 = 0x7AD6;
 constexpr uint16_t C_CREAM = 0xFF9B;
-constexpr uint16_t C_INK = 0x0841;
-constexpr uint16_t C_EYE = 0x5FF2;
 constexpr uint16_t C_WINDOW = 0x0884;
 constexpr uint16_t C_CITY = 0x10C6;
 constexpr uint16_t C_MOON = 0xFFDB;
-constexpr uint16_t C_WOOD = 0x3946;
 
 constexpr int HEADER_H = 18;
 constexpr int FOOT_Y = 120;
@@ -71,7 +62,7 @@ constexpr int LAP_X = 62, LAP_Y = 36, LAP_W = 116, LAP_H = 64;
 constexpr int SCR_X = 66, SCR_Y = 40, SCR_W = 108, SCR_H = 56;
 constexpr int TERM_X = 69, TERM_Y = 50, TERM_COLS = 17, TERM_ROWS = 5, TERM_LH = 8;
 constexpr int BASE_X = 54, BASE_Y = 100, BASE_W = 132, BASE_H = 8;
-constexpr int HEAD_X = 120, HEAD_Y = 21;
+constexpr int CAT_X = 175, CAT_Y = 40;
 constexpr int RAIL_W = 132;
 
 // ---------------------------------------------------------------------------
@@ -81,7 +72,8 @@ RTC_DATA_ATTR static uint16_t catLines = 0;
 
 uint32_t lastKey = 0;
 uint32_t lastFrame = 0;
-uint32_t lastHead = 0;
+uint32_t lastCatDraw = 0;
+int8_t lastCatFrame = -1;
 uint32_t lastChar = 0;
 
 char term[TERM_ROWS][TERM_COLS + 1];
@@ -186,7 +178,7 @@ void drawWallRect(int x, int y, int w, int h) {
 }
 
 // ---------------------------------------------------------------------------
-// Room: window, shelf, note, desk, laptop, mug
+// Room: window, desk, laptop
 // ---------------------------------------------------------------------------
 void drawWindowInner(uint32_t now) {
     const int ix = WIN_X + 3, iy = WIN_Y + 3, iw = WIN_W - 6, ih = WIN_H - 6;
@@ -227,32 +219,6 @@ void drawWindowStatic() {
     tft.drawRoundRect(WIN_X - 1, WIN_Y - 1, WIN_W + 2, WIN_H + 2, 3, C_EDGE);
 }
 
-void drawShelf() {
-    const int x = 196, y = 30, w = 40;
-    tft.fillRect(x, y, w, 2, C_DESK2);
-    static const uint16_t cols[4] = {C_MAGENTA, C_CYAN, C_ORANGE, C_FUR2};
-    for (int i = 0; i < 4; i++) {
-        tft.fillRect(x + 2 + i * 6, y - 9, 4, 9, cols[i]);
-        tft.drawFastVLine(x + 2 + i * 6, y - 9, 9, C_INK);
-    }
-    tft.fillRect(x + 30, y - 6, 6, 6, C_WOOD);
-    tft.drawLine(x + 33, y - 6, x + 33, y - 12, C_GREEN_DIM);
-    tft.drawLine(x + 33, y - 9, x + 30, y - 11, C_GREEN);
-    tft.drawLine(x + 33, y - 8, x + 36, y - 10, C_GREEN);
-}
-
-void drawNote() {
-    const int x = 8, y = 90, w = 28, h = 14;
-    tft.fillRect(x, y, w, h, C_CREAM);
-    tft.drawRect(x, y, w, h, C_DIM);
-    tft.fillRect(x + w - 6, y, 6, 3, C_DESK2);
-    tft.setTextSize(1);
-    tft.setTextColor(C_INK, C_CREAM);
-    tft.drawString("TODO", x + 3, y + 2, 1);
-    tft.drawFastHLine(x + 3, y + 10, 20, C_DIM);
-    tft.drawRect(x + 3, y + 6, 3, 3, C_INK);
-}
-
 void drawDeskStatic() {
     tft.fillRect(0, DESK_Y, tftWidth, FOOT_Y - DESK_Y, C_DESK);
     tft.drawFastHLine(0, DESK_Y, tftWidth, C_EDGE);
@@ -260,15 +226,7 @@ void drawDeskStatic() {
     tft.drawFastHLine(0, DESK_Y + 1, tftWidth, C_GREEN_DIM);
 }
 
-void drawMugStatic() {
-    const int x = 220, y = 98, w = 12, h = 12;
-    tft.fillRoundRect(x, y, w, h, 2, C_WOOD);
-    tft.drawCircle(x + w + 2, y + 6, 3, C_WOOD);
-    tft.fillRect(x + 1, y + 2, w - 2, 2, C_DESK2);
-    tft.drawFastVLine(x + 1, y + 1, h - 2, C_EDGE);
-}
-
-void drawLaptopStatic() {
+void drawLaptopBase() {
     tft.fillRoundRect(BASE_X, BASE_Y, BASE_W, BASE_H, 2, C_DESK2);
     tft.drawFastHLine(BASE_X + 2, BASE_Y, BASE_W - 4, C_EDGE);
     for (int row = 0; row < 2; row++) {
@@ -278,6 +236,10 @@ void drawLaptopStatic() {
             tft.fillRect(kx, BASE_Y + 2 + row * 3, 4, 2, C_DIM2);
         }
     }
+}
+
+void drawLaptopStatic() {
+    drawLaptopBase();
     tft.fillRoundRect(LAP_X, LAP_Y, LAP_W, LAP_H, 4, C_DESK2);
     tft.drawRoundRect(LAP_X, LAP_Y, LAP_W, LAP_H, 4, C_EDGE);
     tft.fillRect(SCR_X, SCR_Y, SCR_W, SCR_H, C_SCREEN);
@@ -407,126 +369,35 @@ void termTick(uint32_t now) {
 }
 
 // ---------------------------------------------------------------------------
-// Nyx
+// Nyx sprite
 // ---------------------------------------------------------------------------
-void drawCatHead(uint32_t now, bool blink, int bob, int ear, int pupilDx) {
-    (void)now;
-    const int hx = HEAD_X;
-    const int hy = HEAD_Y + bob;
-
-    tft.fillTriangle(hx - 18, hy - 5, hx - 13 + ear, hy - 21, hx - 2, hy - 9, C_FUR3);
-    tft.fillTriangle(hx + 18, hy - 5, hx + 13 - ear, hy - 21, hx + 2, hy - 9, C_FUR3);
-    tft.fillTriangle(hx - 16, hy - 7, hx - 13 + ear, hy - 19, hx - 4, hy - 10, C_FUR);
-    tft.fillTriangle(hx + 16, hy - 7, hx + 13 - ear, hy - 19, hx + 4, hy - 10, C_FUR);
-    tft.fillTriangle(hx - 13, hy - 9, hx - 12 + ear, hy - 16, hx - 7, hy - 11, C_PINK);
-    tft.fillTriangle(hx + 13, hy - 9, hx + 12 - ear, hy - 16, hx + 7, hy - 11, C_PINK);
-
-    tft.fillEllipse(hx, hy, 17, 16, C_FUR3);
-    tft.fillEllipse(hx, hy, 16, 15, C_FUR);
-    tft.fillEllipse(hx - 5, hy - 7, 10, 5, C_FUR_LIGHT);
-    tft.fillTriangle(hx - 16, hy + 4, hx - 22, hy + 7, hx - 15, hy + 9, C_FUR2);
-    tft.fillTriangle(hx + 16, hy + 4, hx + 22, hy + 7, hx + 15, hy + 9, C_FUR2);
-    tft.drawLine(hx - 2, hy - 15, hx - 4, hy - 19, C_FUR_LIGHT);
-    tft.drawLine(hx + 2, hy - 15, hx + 4, hy - 19, C_FUR_LIGHT);
-
-    for (int side = -1; side <= 1; side += 2) {
-        int ex = hx + side * 7;
-        int ey = hy - 2;
-        if (blink) {
-            tft.drawLine(ex - 4, ey, ex, ey + 1, C_INK);
-            tft.drawLine(ex, ey + 1, ex + 4, ey, C_INK);
-        } else {
-            tft.fillEllipse(ex, ey, 4, 5, C_EYE);
-            tft.fillEllipse(ex + pupilDx, ey + 1, 2, 3, C_INK);
-            tft.drawPixel(ex + pupilDx - 1, ey - 2, C_WHITE);
-            tft.drawPixel(ex + pupilDx + 1, ey + 3, C_GREEN_DIM);
-        }
-    }
-
-    tft.fillEllipse(hx - 4, hy + 6, 4, 3, C_CREAM);
-    tft.fillEllipse(hx + 4, hy + 6, 4, 3, C_CREAM);
-    tft.fillEllipse(hx, hy + 7, 5, 3, C_CREAM);
-    tft.fillTriangle(hx - 2, hy + 5, hx + 2, hy + 5, hx, hy + 7, C_PINK);
-    tft.drawLine(hx, hy + 7, hx - 2, hy + 9, C_INK);
-    tft.drawLine(hx, hy + 7, hx + 2, hy + 9, C_INK);
-
-    tft.drawLine(hx - 8, hy + 5, hx - 20, hy + 2, C_CREAM);
-    tft.drawLine(hx - 8, hy + 7, hx - 21, hy + 7, C_CREAM);
-    tft.drawLine(hx - 8, hy + 9, hx - 20, hy + 12, C_CREAM);
-    tft.drawLine(hx + 8, hy + 5, hx + 20, hy + 2, C_CREAM);
-    tft.drawLine(hx + 8, hy + 7, hx + 21, hy + 7, C_CREAM);
-    tft.drawLine(hx + 8, hy + 9, hx + 20, hy + 12, C_CREAM);
-
-    tft.fillRect(hx - 13, hy + 13, 26, 4, C_MAGENTA);
-    tft.fillRect(hx - 13, hy + 13, 26, 1, C_PINK);
-    tft.fillCircle(hx, hy + 15, 1, C_YELLOW);
-    tft.drawPixel(hx, hy + 15, C_INK);
+uint8_t catPixel(uint8_t frame, int x, int y) {
+    const uint8_t *data = DK_CAT_FRAMES_PTR[frame];
+    int idx = y * DK_CAT_W + x;
+    uint8_t packed = data[idx >> 1];
+    return (idx & 1) ? (packed & 0x0F) : (packed >> 4);
 }
 
-void drawPaw(int x, int y, bool lifted) {
-    int py = y - (lifted ? 2 : 0);
-    tft.fillEllipse(x, py, 6, 4, C_FUR3);
-    tft.fillEllipse(x, py, 5, 3, C_FUR);
-    tft.drawLine(x - 3, py + 1, x - 3, py + 3, C_FUR2);
-    tft.drawLine(x, py + 2, x, py + 4, C_FUR2);
-    tft.drawLine(x + 3, py + 1, x + 3, py + 3, C_FUR2);
-    if (lifted) {
-        tft.drawPixel(x - 4, py - 4, C_CYAN);
-        tft.drawPixel(x + 4, py - 5, C_GREEN);
-    }
+void drawCatBackground() {
+    drawWallRect(CAT_X, CAT_Y, DK_CAT_W, DESK_Y - CAT_Y);
+    tft.fillRect(CAT_X, DESK_Y, DK_CAT_W, FOOT_Y - DESK_Y, C_DESK);
+    tft.fillRect(CAT_X, FOOT_Y - 5, DK_CAT_W, 5, C_DESK2);
+    tft.drawFastHLine(CAT_X, DESK_Y, DK_CAT_W, C_EDGE);
+    tft.drawFastHLine(CAT_X, DESK_Y + 1, DK_CAT_W, C_GREEN_DIM);
+    drawLaptopBase();
 }
 
-void drawPaws(uint32_t now, bool typing) {
-    tft.fillRect(84, BASE_Y - 1, 72, 10, C_DESK2);
-    tft.drawFastHLine(84, BASE_Y, 72, C_EDGE);
-    for (int row = 0; row < 2; row++) {
-        for (int i = 0; i < 16; i++) {
-            int kx = BASE_X + 6 + i * 7;
-            if (kx < 84 || kx + 4 > 156) continue;
-            tft.fillRect(kx, BASE_Y + 2 + row * 3, 4, 2, C_DIM2);
-        }
-    }
-    bool tap = typing && (now - lastChar) < 70;
-    bool left = tap && ((termCol + termRow) & 1) == 0;
-    bool right = tap && !left;
-    drawPaw(98, BASE_Y + 3, left);
-    drawPaw(142, BASE_Y + 3, right);
-}
-
-void drawTail(uint32_t now) {
-    tft.fillRect(187, 84, 29, DESK_Y - 84, C_WALL);
-    for (int yy = 88; yy < DESK_Y; yy += 8) tft.drawPixel(189, yy, C_WALL_DOT);
-    tft.fillRect(187, DESK_Y, 29, 8, C_DESK);
-    tft.drawFastHLine(187, DESK_Y, 29, C_GREEN_DIM);
-
-    int sway = (int)(sinf((float)now * 0.0031f) * 4.0f);
-    int px[4] = {188, 196, 204, 211};
-    int py[4] = {106, 101 + sway / 2, 94 - sway / 2, 89 + sway};
-    for (int i = 0; i < 3; i++) {
-        for (int s = 0; s <= 8; s++) {
-            int x = px[i] + (px[i + 1] - px[i]) * s / 8;
-            int y = py[i] + (py[i + 1] - py[i]) * s / 8;
-            tft.fillCircle(x, y, 3, C_FUR3);
-        }
-    }
-    for (int i = 0; i < 3; i++) {
-        for (int s = 0; s <= 8; s++) {
-            int x = px[i] + (px[i + 1] - px[i]) * s / 8;
-            int y = py[i] + (py[i + 1] - py[i]) * s / 8;
-            tft.fillCircle(x, y, 2, C_FUR2);
-        }
-    }
-    tft.fillCircle(px[3], py[3], 3, C_FUR);
-    tft.fillCircle(px[3] - 1, py[3] - 1, 1, C_FUR_LIGHT);
-}
-
-void drawSteam(uint32_t now) {
-    tft.fillRect(219, 82, 20, 15, C_WALL);
-    for (int k = 0; k < 2; k++) {
-        for (int i = 0; i < 8; i++) {
-            int y = 95 - i * 2;
-            int x = 224 + k * 5 + (int)(sinf((float)now * 0.004f + i * 0.8f + k) * 2.0f);
-            tft.drawPixel(x, y, i < 3 ? C_DIM : C_WALL_DOT);
+void drawCatFrame(uint8_t frame) {
+    if (frame >= DK_CAT_FRAMES) frame = 0;
+    drawCatBackground();
+    for (int y = 0; y < DK_CAT_H; y++) {
+        int x = 0;
+        while (x < DK_CAT_W) {
+            uint8_t v = catPixel(frame, x, y);
+            int run = 1;
+            while (x + run < DK_CAT_W && catPixel(frame, x + run, y) == v) run++;
+            if (v) tft.drawFastHLine(CAT_X + x, CAT_Y + y, run, DK_CAT_PALETTE[v]);
+            x += run;
         }
     }
 }
@@ -616,20 +487,20 @@ void drawRail(int x, int sel) {
         bool chosen = (i == sel);
         bool enabledRow = (i >= 6) || catEnabled[i];
         if (chosen) {
-            tft.fillRoundRect(x + 3, ry - 1, RAIL_W - 6, 10, 3, C_GREEN);
-            tft.fillRect(x + 1, ry - 1, 2, 10, C_CYAN);
+            tft.fillRoundRect(x + 3, ry - 1, RAIL_W - 6, 10, 3, C_PANEL2);
+            tft.fillRoundRect(x + 1, ry - 1, 3, 10, 1, C_GREEN);
         }
-        uint16_t fg = chosen ? C_INK : (enabledRow ? C_WHITE : C_DIM);
-        uint16_t iconFg = chosen ? C_INK : (enabledRow ? C_CYAN : C_DIM);
+        uint16_t fg = chosen ? C_GREEN : (enabledRow ? C_WHITE : C_DIM);
+        uint16_t iconFg = chosen ? C_GREEN : (enabledRow ? C_CYAN : C_DIM);
         DKIconId id = (i >= 6) ? DK_ICON_GRID : dkIconForLabel(catNames[i]);
         dkDrawIcon(id, x + 6, ry, 10, iconFg);
         tft.setTextSize(1);
-        tft.setTextColor(fg, chosen ? C_GREEN : C_PANEL);
+        tft.setTextColor(fg, chosen ? C_PANEL2 : C_PANEL);
         String label = (i >= 6) ? String("All apps") : catNames[i];
         tft.drawString(label.substring(0, 17), x + 20, ry + 1, 1);
         if (chosen) {
-            tft.drawLine(x + RAIL_W - 10, ry + 2, x + RAIL_W - 7, ry + 5, C_INK);
-            tft.drawLine(x + RAIL_W - 7, ry + 5, x + RAIL_W - 10, ry + 8, C_INK);
+            tft.drawLine(x + RAIL_W - 10, ry + 2, x + RAIL_W - 7, ry + 5, C_GREEN);
+            tft.drawLine(x + RAIL_W - 7, ry + 5, x + RAIL_W - 10, ry + 8, C_GREEN);
         }
         ry += 10;
     }
@@ -656,10 +527,7 @@ void paintStatic() {
     tft.fillScreen(C_BG);
     drawWallRect(0, STAGE_TOP, tftWidth, FOOT_Y - STAGE_TOP);
     drawWindowStatic();
-    drawShelf();
-    drawNote();
     drawDeskStatic();
-    drawMugStatic();
     drawLaptopStatic();
     drawFooter();
 }
@@ -668,11 +536,10 @@ void paintFull(uint32_t now) {
     keepSceneClock();
     paintStatic();
     drawHeader(now, nullptr, 0);
-    drawTail(now);
-    drawSteam(now);
     termDrawAll();
-    drawCatHead(now, false, 0, 0, 0);
-    drawPaws(now, false);
+    drawCatFrame(0);
+    lastCatFrame = 0;
+    lastCatDraw = now;
 }
 
 // ---------------------------------------------------------------------------
@@ -730,14 +597,12 @@ void catHome() {
     lastKey = startMs;
     lastChar = startMs;
     lastFrame = 0;
-    lastHead = 0;
     railOpen = false;
     railSel = 0;
     headerMsg = nullptr;
 
     paintFull(startMs);
 
-    Rect headRect = {96, 0, 48, 38};
     Rect winRect = {WIN_X + 1, WIN_Y + 1, WIN_W - 2, WIN_H - 2};
     uint32_t frameNo = 0;
 
@@ -834,20 +699,13 @@ void catHome() {
         termTick(now);
 
         bool blink = (now % 4600) < 110;
-        int bob = (int)(sinf((float)now * 0.0022f) * 1.4f);
-        int ear = ((now / 3700) % 2) ? 1 : 0;
-        int pupil = (int)(termCol % 3) - 1;
-        if (now - lastHead >= 70 || blink) {
-            lastHead = now;
-            drawWallRect(headRect.x, headRect.y, headRect.w, headRect.h);
-            tft.fillRect(headRect.x, 36, headRect.w, 2, C_DESK2);
-            drawCatHead(now, blink, bob, ear, pupil);
+        bool tap = (now - lastChar) < 80 && ((termCol + termRow) & 1);
+        int8_t catFrame = (blink ? 2 : 0) + (tap ? 1 : 0);
+        if (catFrame != lastCatFrame || now - lastCatDraw >= 120) {
+            drawCatFrame((uint8_t)catFrame);
+            lastCatFrame = catFrame;
+            lastCatDraw = now;
         }
-
-        if (now - lastChar < 80 || frameNo % 3 == 0) { drawPaws(now, true); }
-
-        if (frameNo % 2 == 0) drawTail(now);
-        if (frameNo % 3 == 0) drawSteam(now);
         if (frameNo % 4 == 0) {
             tft.fillRect(winRect.x, winRect.y, winRect.w, winRect.h, C_WINDOW);
             drawWindowInner(now);

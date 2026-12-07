@@ -18,7 +18,9 @@ DKIconId dkIconForLabel(const String &label) {
     if (l == "wireless" || l == "wi-fi") return DK_ICON_WIFI;
     if (l == "ir remote" || l == "ir") return DK_ICON_IR;
     if (l == "files") return DK_ICON_FOLDER;
-    if (l == "tools") return DK_ICON_TOOLS;
+    if (l == "tools" || l == "hardware") return DK_ICON_TOOLS;
+    if (l == "pin tools") return DK_ICON_CHIP;
+    if (l == "extras") return DK_ICON_GRID;
     if (l == "nyx" || l == "cat") return DK_ICON_CAT;
     if (l == "system") return DK_ICON_SYSTEM;
     if (l == "all apps" || l == "apps") return DK_ICON_GRID;
@@ -56,6 +58,12 @@ DKIconId dkIconForLabel(const String &label) {
     if (has(l, "mic")) return DK_ICON_MIC;
     if (has(l, "chip") || has(l, "esp") || has(l, "cpu")) return DK_ICON_CHIP;
     if (has(l, "shield") || has(l, "secure") || has(l, "encrypt")) return DK_ICON_SHIELD;
+    if (has(l, "terminal") || has(l, "console") || has(l, "serial")) return DK_ICON_TERMINAL;
+    if (has(l, "i2c") || has(l, "spi") || has(l, "jtag") || has(l, "pin")) return DK_ICON_CHIP;
+    if (has(l, "measure") || has(l, "voltage") || has(l, "multimeter")) return DK_ICON_POWER;
+    if (has(l, "qr")) return DK_ICON_GRID;
+    if (has(l, "shark") || has(l, "game")) return DK_ICON_STAR;
+    if (has(l, "key reader") || has(l, "ibutton")) return DK_ICON_RFID;
     if (has(l, "search") || has(l, "scan") || has(l, "sniff")) return DK_ICON_SEARCH;
     if (has(l, "download") || has(l, "save") || has(l, "export")) return DK_ICON_DOWNLOAD;
     if (has(l, "upload") || has(l, "flash") || has(l, "update") || has(l, "firmware") || has(l, "install"))
@@ -65,7 +73,7 @@ DKIconId dkIconForLabel(const String &label) {
     if (has(l, "heart") || has(l, "favorite")) return DK_ICON_HEART;
     if (has(l, "star")) return DK_ICON_STAR;
     if (has(l, "link") || has(l, "connect") || has(l, "pair")) return DK_ICON_LINK;
-    if (has(l, "usb") || has(l, "serial")) return DK_ICON_USB;
+    if (has(l, "usb")) return DK_ICON_USB;
     if (has(l, "up")) return DK_ICON_UP;
     if (has(l, "down")) return DK_ICON_DOWN;
     if (has(l, "left")) return DK_ICON_LEFT;

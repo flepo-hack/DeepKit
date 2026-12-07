@@ -91,14 +91,22 @@ def download(url, dest):
 
 
 def expected_sha(name):
-    try:
-        with urllib.request.urlopen(BASE + "/SHA256SUMS", timeout=20) as r:
-            for line in r.read().decode("utf-8", "replace").splitlines():
+    sources = [os.path.join(os.path.dirname(os.path.abspath(__file__)), "SHA256SUMS")]
+    sources.append(BASE + "/SHA256SUMS")
+    for source in sources:
+        try:
+            if source.startswith("http"):
+                with urllib.request.urlopen(source, timeout=20) as r:
+                    text = r.read().decode("utf-8", "replace")
+            else:
+                with open(source, "r", encoding="utf-8") as f:
+                    text = f.read()
+            for line in text.splitlines():
                 parts = line.split()
                 if len(parts) == 2 and parts[1].lstrip("*") == name:
                     return parts[0].lower()
-    except Exception:
-        pass
+        except Exception:
+            continue
     return None
 
 

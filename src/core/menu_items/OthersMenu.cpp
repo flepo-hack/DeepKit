@@ -14,8 +14,8 @@
 
 void OthersMenu::optionsMenu() {
     options = {
-        {"QRCodes",      qrcode_menu                  },
-        {"Megalodon",    shark_setup                  },
+        {"QR Codes",     qrcode_menu                  },
+        {"Shark Game",   shark_setup                  },
 
 #if defined(HAS_MICROPHONE)
         {"Microphone",   [this]() { micMenu(); }      }, //@deveclipse
@@ -23,18 +23,18 @@ void OthersMenu::optionsMenu() {
 
 // New consolidated BadUSB & HID submenu
 #if !defined(LITE_VERSION)
-        {"BadUSB & HID", [this]() { badUsbHidMenu(); }},
+        {"USB HID",      [this]() { badUsbHidMenu(); }},
 #endif
 
 #ifndef LITE_VERSION
-        {"iButton",      setup_ibutton                },
+        {"Key Reader",   setup_ibutton                },
 #endif
 
         // Timer removed - moved to another "Clock"
     };
 
     addOptionToMainMenu();
-    loopOptions(options, MENU_TYPE_SUBMENU, "Others");
+    loopOptions(options, MENU_TYPE_SUBMENU, "Extras");
 }
 
 void OthersMenu::badUsbHidMenu() {
@@ -52,7 +52,7 @@ void OthersMenu::badUsbHidMenu() {
         {"Back",         [this]() { optionsMenu(); }              },
     };
 
-    loopOptions(options, MENU_TYPE_SUBMENU, "BadUSB & HID");
+    loopOptions(options, MENU_TYPE_SUBMENU, "USB HID");
 }
 
 void OthersMenu::micMenu() {

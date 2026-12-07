@@ -4,11 +4,12 @@ Unofficial firmware for the **M5StickS3** (ESP32-S3, 8 MB flash, 240x135),
 built from the real Bruce firmware source (AGPL-3.0) with a hacker-cat home
 screen, a browser Web UI and an Epson projector remote.
 
-DeepKit is the cat: **Nyx** sits behind a small laptop, types on the keyboard
-and the terminal fills with code. **M5** opens the category rail; **Side**
+DeepKit is the cat: **Nyx** sits beside a small laptop, one paw on the
+keyboard, and the terminal fills with code. **M5** opens the category rail; **Side**
 leaves the home screen and returns to the normal main menu. The UI uses one
-16x16 icon set, a near-black navy palette, a mint accent and a cyan secondary,
-so every menu, status icon and button belongs to the same system.
+16x16 icon set, a near-black navy palette, a violet menu accent and mint/cyan
+scene lights, so every menu, status icon and button belongs to the same
+system.
 
 ## Quick start (Windows)
 
@@ -42,11 +43,11 @@ Full guide, phone/Termux steps, recovery and the 8 MB partition limit:
 - **Boot** - the DeepKit wordmark types itself in, the cat mark pulses and a
   progress bar fills. Any key skips it. No bitmap boot image: the screen is
   drawn from primitives, so it costs almost nothing.
-- **Home / Nyx** - a front-facing cat drawn from primitives, behind a laptop.
-  She types continuously, the terminal scrolls real-looking commands
-  (`ssh nyx@deepkit`, `[ok] wifi DeepKit`, `ACCESS GRANTED`, ...), her pupils
-  follow the text, her ears twitch, she blinks and her tail sways. The room
-  has a rainy window, a shelf, a sticky note and a steaming mug.
+- **Home / Nyx** - a hand-built 64x64 pixel-art cat sitting beside the laptop,
+  one paw on the keyboard. She types continuously, the terminal scrolls
+  real-looking commands (`ssh nyx@deepkit`, `[ok] wifi DeepKit`,
+  `ACCESS GRANTED`, ...), she blinks and her paw taps the keys. The room has a
+  rainy window and a clean desk; the cat never covers the terminal.
   - **M5** short or long: slide the category rail in from the right.
   - **Side** short or long: leave Nyx and open the normal main menu.
   - In the rail: **M5** next, **Side** previous, **hold M5** selects, **hold Side** closes.
@@ -55,7 +56,7 @@ Full guide, phone/Termux steps, recovery and the 8 MB partition limit:
   - `LOC` counts completed terminal lines and survives deep sleep (RTC memory).
 - **Category rail** - **Wireless** (WiFi, Bluetooth, RF, NRF24, LoRa, FM,
   Ethernet), **IR Remote** (TV-B-Gone, Epson, Custom IR, IR Read, Jammer),
-  **Files** (LittleFS/SD, Scripts), **Tools** (Others, Clock, Wire Tools, GPS,
+  **Files** (LittleFS/SD, Scripts), **Hardware** (Extras, Clock, Pin Tools, GPS,
   RFID), **Nyx**, **System** and **All apps**. M5 next, Side previous, hold M5
   opens, hold Side backs out. Each row has its own icon and a clear selected
   state.
@@ -75,7 +76,7 @@ Full guide, phone/Termux steps, recovery and the 8 MB partition limit:
   blast, and power/freeze/A/V mute shortcuts. HDMI 1 is `73 8C`; `70 8F` is
   Video.
 - **All Bruce modules** - WiFi, Bluetooth, RF, NRF24, LoRa, FM, IR, Ethernet,
-  GPS, RFID, Files, Scripts, Clock, Others, Wire Tools and System.
+  GPS, RFID, Files, Scripts, Clock, Extras, Pin Tools and System.
 - **Power** - 30 s idle enters real deep sleep: display and backlight off,
   WiFi stopped, Bluetooth controller disabled, wake on M5 or Side. The home
   scene runs at 80 MHz and repaints only small dirty regions. After 3 s without
@@ -96,7 +97,7 @@ Full list: [`FEATURES.md`](FEATURES.md). Bugs and limits: [`BUGS.md`](BUGS.md).
   identical. Lite is the default because a bare StickS3 has no external modules.
 
 Both images share the same UI, cat, icons and flashing tools. Current sizes:
-full **4,827,808 B**, lite **4,518,688 B**. `SHA256SUMS` contains the checksums.
+full **4,834,208 B**, lite **4,524,784 B**. `SHA256SUMS` contains the checksums.
 
 ## Build from source
 
@@ -115,6 +116,7 @@ The merge step writes `Bruce-m5stack-sticks3.bin`; the shipped
 
 ```bash
 python3 tools/gen_icons.py         # regenerate the 16x16 icon set + contact sheet
+python3 tools/gen_cat_sprite.py    # regenerate the 64x64 Nyx sprite + preview
 python3 tools/deepkit_preview.py   # boot, home, rail, grid, menus, dialog
 python3 tools/gen_home_gif.py      # animated Nyx typing preview (GIF)
 python3 tools/gen_menu_shots.py    # every menu + deepkit_all_menus.png contact sheet
@@ -134,6 +136,7 @@ device photos.
 - Menus: `screenshots/deepkit_list.png`, `deepkit_carousel.png`, `deepkit_dialog.png`
 - Boot and deep sleep: `screenshots/deepkit_boot.png`, `deepkit_deep_sleep.png`
 - Icon set: `screenshots/deepkit_icons.png`
+- Nyx sprite frames: `screenshots/cat_sprite_preview.png`
 - Full catalog: [`screenshots/deepkit_all_menus.png`](screenshots/deepkit_all_menus.png)
 
 ## License

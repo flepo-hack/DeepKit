@@ -12,11 +12,12 @@ known limitation of the hardware or of the upstream Bruce base.
 The previous home screen was a procedural side-view cat with a yarn ball.
 The brief asked for a cute cat typing on a keyboard with hacker text on the
 screen, in a Momentum-like presentation.
-**Fix:** `src/core/deepkit_ui.cpp` was rewritten. Nyx now sits behind a laptop,
-types continuously, and the terminal scrolls real-looking commands. The scene
-has a rainy window, a shelf, a sticky note, a steaming mug, a swaying tail and
-a blinking cursor. M5 opens the category rail; Side returns to the normal main
-menu. In the rail, M5 next, Side previous, hold M5 selects and hold Side closes.
+**Fix:** `src/core/deepkit_ui.cpp` was rewritten. Nyx now sits beside the
+laptop with one paw on the keyboard, so the terminal stays readable. She is a
+hand-built 64x64 4-bit sprite with four frames (open/blink, paw down/up),
+outline, fur shading and a tail. The scene keeps the rainy window and a clean
+desk. M5 opens the category rail; Side returns to the normal main menu. In the
+rail, M5 next, Side previous, hold M5 selects and hold Side closes.
 
 ### 2. No shared icon language
 The old menus used a 10x10 label-guessed glyph for lists and each module drew
@@ -96,7 +97,7 @@ the shared icon set, the new menus, the power presets and the flashing routes.
   `LAN / Screen Mirror` only works on models that have that source. Use IR
   Read if a button does not respond.
 - **External modules.** RF/Sub-GHz, NRF24, LoRa, FM, GPS, RFID/NFC, Ethernet
-  and some Wire Tools need hardware that is not on the bare StickS3. The lite
+  and some Pin Tools need hardware that is not on the bare StickS3. The lite
   image hides those menus; the code remains reachable from serial/JS.
 - **Third-party warnings.** A clean build prints warnings from Bruce and its
   libraries (`-Wodr`, `HAS_3_BUTTONS`, `CONFIG_SPIRAM` redefined, unused

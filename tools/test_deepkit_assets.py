@@ -28,12 +28,12 @@ def main():
         assert all(0 <= r <= 0xFFFF for r in rows), name
 
     ui = read("src/core/deepkit_ui.cpp")
-    for const in ("C_GREEN", "C_CYAN", "C_MAGENTA", "C_FUR", "HEAD_X", "TERM_COLS"):
+    for const in ("C_GREEN", "C_CYAN", "C_MAGENTA", "CAT_X", "TERM_COLS"):
         assert const in ui, const
     # The layout constants in the preview must match the firmware.
     preview = read("tools/deepkit_preview.py")
     for pattern in (
-        r"^HEAD_X, HEAD_Y = 120, 21$",
+        r"^CAT_X, CAT_Y = 175, 40$",
         r"^SCR_X, SCR_Y, SCR_W, SCR_H = 66, 40, 108, 56$",
         r"^TERM_X, TERM_Y, TERM_COLS, TERM_ROWS, TERM_LH = 69, 50, 17, 5, 8$",
     ):
@@ -42,7 +42,15 @@ def main():
     icons_h = read("src/core/deepkit_icons_data.h")
     m = re.search(r"DK_ICON_COUNT\s*=\s*(\d+)", icons_h)
     assert m and int(m.group(1)) == len(gen_icons.ICONS)
-    print("ok: %d icons, %d-byte rows, layout constants match" % (len(gen_icons.ICONS), 16))
+
+    sprite = read("src/core/deepkit_cat_sprite.h")
+    assert "constexpr int DK_CAT_W = 64;" in sprite
+    assert "constexpr int DK_CAT_H = 64;" in sprite
+    assert "constexpr int DK_CAT_FRAMES = 4;" in sprite
+    assert "const uint16_t DK_CAT_PALETTE[16]" in sprite
+    for frame in range(4):
+        assert "const uint8_t DK_CAT_FRAME_%d[2048]" % frame in sprite, frame
+    print("ok: %d icons, %d-byte rows, 4 cat frames, layout constants match" % (len(gen_icons.ICONS), 16))
 
 
 if __name__ == "__main__":

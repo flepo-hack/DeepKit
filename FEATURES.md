@@ -13,12 +13,10 @@ list.
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
 | `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - RF, NRF24, LoRa, FM, GPS, RFID and Ethernet menus are removed from the main menu. Everything else is identical. |
 
-Current images: full **4,827,808 B**, lite **4,518,688 B** (lite is 309,120 B
-smaller). The app uses 93% of the 5 MB factory partition (lite: 87%). The Nyx
-scene, the boot animation and the 56-icon set are drawn from primitives or
-1-bit data, so the whole visual layer is a few kilobytes; there are no sprite
-or boot bitmaps. That is why both images are smaller than the old build even
-with the new home screen.
+Current images: full **4,834,208 B**, lite **4,524,784 B**. The app uses 93%
+of the 5 MB factory partition (lite: 87%). The Nyx cat is a 64x64 4-bit
+sprite sheet (four frames, about 8 KB), the boot animation is procedural and
+the 56-icon set is 1-bit, so the visual layer stays small.
 
 `installer.bat` and `flash.sh` ask which image to flash. **Lite is the
 default.** The installer cannot detect modules over USB, so choose lite
@@ -55,14 +53,14 @@ unless you really have the external hardware.
 | **Wireless** | WiFi, Bluetooth, RF, NRF24, LoRa, FM, Ethernet | WiFi/BT built in; the radios need modules |
 | **IR Remote** | IR: TV-B-Gone, Custom IR, Epson Projector, IR Read, IR Jammer, TX/RX pins | Built in |
 | **Files** | Files (LittleFS/SD, mass storage, WebUI, send/receive) and Scripts (JS) | Built in |
-| **Tools** | Others, Clock, Wire Tools, GPS, RFID | Others/Clock/Wire Tools built in; GPS/RFID need modules |
-| **Nyx** | The cat home screen (idle/play/sleep/groom/hiss) | Built in |
+| **Hardware** | Extras, Clock, Pin Tools, GPS, RFID | Extras/Clock/Pin Tools built in; GPS/RFID need modules |
+| **Nyx** | The typing cat home screen and category rail | Built in |
 | **System** | Clock, brightness, Web UI, deep sleep, display/UI, LED, audio, system, power, about | Built in |
 
-A footer under the grid shows `M5 next   Side prev   hold: menu`. Each tile
-opens a one-level submenu and returns to the grid on Back. The **lite** image
-removes RF, NRF24, LoRa, FM, Ethernet, GPS and RFID from the Wireless and
-Tools tiles.
+A footer under the grid shows `M5 next   Side prev`. Each tile opens a
+one-level submenu and returns to the grid on Back. The **lite** image removes
+RF, NRF24, LoRa, FM, Ethernet, GPS and RFID from the Wireless and Hardware
+tiles.
 
 ## Module details
 
@@ -81,9 +79,9 @@ Tools tiles.
 | 11 | Files | LittleFS/SD browser, mass storage, WebUI, send/receive file/commands | Built in |
 | 12 | Scripts | JavaScript interpreter | Built in |
 | 13 | Clock | Clock, timer, back/exit | Built in (no battery RTC) |
-| 14 | Others | BadUSB/HID, USB keyboard/clicker/U2F, Megalodon, microphone, record, spectrum, QR, iButton | Mostly built in |
-| 15 | Wire Tools | I2C, SPI, UART, logic analyzer, JTAG scan, multimeter | Built in (probes) |
-| 16 | Nyx | Procedural 2.5D cat: idle, yarn ball, sleep, paw licking, hiss, speech bubbles | Built in |
+| 14 | Extras | USB HID, USB keyboard/clicker/U2F, Shark Game, microphone, record, spectrum, QR, Key Reader | Mostly built in |
+| 15 | Pin Tools | I2C scan, SPI scan, serial monitor, JTAG scan, measure | Built in (probes) |
+| 16 | Nyx | Pixel-art cat at a laptop: typing, blinking, paw taps, tail, category rail | Built in |
 | 17 | System | Clock, brightness, Web UI, auto sleep, idle CPU, deep sleep, display/UI, LED, audio, power, about | Built in |
 
 ## Category details
@@ -281,25 +279,22 @@ mquickjs interpreter.
 **Notes:** the StickS3 has no battery-backed RTC; time is set manually or via
 WiFi/NTP.
 
-### Others - mostly built in
+### Extras - mostly built in
 
-**What it does:** BadUSB/HID payloads over USB, BadUSB & HID, USB keyboard,
-USB clicker, USB U2F, Megalodon, microphone, record, spectrum, QR codes and
-iButton.
+**What it does:** USB HID payloads, USB keyboard, USB clicker, USB U2F,
+Shark Game, microphone, record, spectrum, QR codes and Key Reader.
 
-**Tools:** BadUSB, BadUSB & HID, USB Keyboard, USB Clicker, USB U2F,
-Megalodon, Microphone, Record, Spectrum, QRCodes, iButton.
+**Tools:** BadUSB, USB Keyboard, USB Clicker, USB U2F, Shark Game,
+Microphone, Record, Spectrum, QR Codes, Key Reader.
 
-**Notes:** BadUSB/HID works over the USB-C port. Microphone/record use the
-built-in mic. iButton needs a probe on GPIO.
+**Notes:** USB HID works over the USB-C port. Microphone/record use the
+built-in mic. Key Reader needs a probe on GPIO.
 
-### Wire Tools - built in with probes
+### Pin Tools - built in with probes
 
-**What it does:** I2C bus scan, SPI bus, UART terminal, logic analyzer, JTAG
-scanner and multimeter.
+**What it does:** serial monitor, I2C scan, SPI scan, JTAG scan and measure.
 
-**Tools:** I2C Bus, SPI Bus, UART Terminal, Logic Analyzer, JTAG Scanner,
-Multimeter.
+**Tools:** Serial Monitor, I2C Scan, SPI Scan, JTAG Scan, Measure.
 
 **Notes:** works with the Grove/pin header; some tools need probes or a
 target board.
@@ -312,19 +307,19 @@ category rail/grid.
 - **Boot:** the cat mark pulses, `DEEPKIT` types itself in with a cursor, a
   progress bar fills and `booting nyx...` appears. Any key skips it. There is
   no bitmap boot image; the screen is drawn from primitives.
-- **Nyx (home screen):** a front-facing cat behind a small laptop, built from
-  ellipses, triangles and lines. She types continuously; the terminal scrolls
-  `$ ssh nyx@deepkit`, `[ok] wifi DeepKit`, `ACCESS GRANTED` and similar
-  lines. Her pupils follow the text, her ears twitch, she blinks, her tail
-  sways and the room has a rainy window, a shelf, a sticky note and a steaming
-  mug. `LOC` counts completed terminal lines and survives deep sleep in RTC
-  memory.
+- **Nyx (home screen):** a hand-built 64x64 pixel-art cat sitting beside the
+  laptop, one paw on the keyboard, with a tail curling around the haunch. She
+  types continuously; the terminal scrolls `$ ssh nyx@deepkit`,
+  `[ok] wifi DeepKit`, `ACCESS GRANTED` and similar lines. She blinks and her
+  paw taps the keys. The room has a rainy window and a clean desk; the cat
+  never covers the terminal. `LOC` counts completed terminal lines and
+  survives deep sleep in RTC memory.
 - **Controls:** **M5** (short or long) slides the category rail in from the
   right; **Side** (short or long) leaves Nyx and opens the normal main menu.
   In the rail, **M5** next, **Side** previous, **hold M5** selects, **hold Side** closes, and
   **All apps** opens the classic grid. The scene has no separate sleep state;
   the configured idle timeout still enters real deep sleep.
-- **Category rail:** Wireless, IR Remote, Files, Tools, Nyx and System, plus
+- **Category rail:** Wireless, IR Remote, Files, Hardware, Nyx and System, plus
   All apps. It is drawn over the live scene and opens the real menus directly,
   so it is a launcher, not a second copy. **All apps** keeps the six-card 3x2
   grid with its one-level submenus. System > Hide/Show Apps can hide a whole
@@ -390,8 +385,8 @@ controller disabled, then `esp_deep_sleep_start()`. It wakes on M5 or Side
 | Files | yes | yes | yes |
 | Scripts | yes | yes | yes |
 | Clock | yes | yes | yes |
-| Others | yes | yes | mostly |
-| Wire Tools | yes | yes | yes (probes) |
+| Extras | yes | yes | mostly |
+| Pin Tools | yes | yes | yes (probes) |
 | Nyx | yes | yes | yes |
 | System | yes | yes | yes |
 | Web UI | yes | yes | yes |
@@ -403,7 +398,7 @@ the Bruce base does not have.
 
 | Old feature | In DeepKit now? |
 | --- | --- |
-| Nyx home screen, animations | **Yes** (procedural hacker cat: typing scene + category rail) |
+| Nyx home screen, animations | **Yes** (hand-built pixel-art hacker cat: typing scene + category rail) |
 | Nyx XP / levels / bond / hunger / energy / passport | **No** (animations only) |
 | Command palette (108 commands, search) | **No** |
 | IR "search nearby" smart/step scan | **No** (Bruce has TV-B-Gone, Custom IR, Epson) |
@@ -420,7 +415,7 @@ the Bruce base does not have.
 - Built in and working on the M5StickS3: display, buttons, IMU, microphone,
   speaker, WiFi, BLE, IR TX/RX, USB, battery/PMIC.
 - Needs an external module: RF/Sub-GHz, NRF24, LoRa, FM, GPS, RFID/NFC,
-  Ethernet, some Wire Tools.
+  Ethernet, some Pin Tools.
 - No physical device in the build environment. Build, image and asset tests
   pass; flash, wake and deep-sleep current still need a real StickS3.
 - Active tools (deauth, beacon spam, jammers, Evil Portal, BadUSB) are for

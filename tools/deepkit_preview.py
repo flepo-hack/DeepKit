@@ -8,7 +8,6 @@ drawn here has a matching C++ call.
 
 Run:  /usr/local/bin/python3 tools/deepkit_preview.py
 """
-import math
 import os
 import sys
 
@@ -16,6 +15,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_icons
+import gen_cat_sprite as cat_sprite
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "screenshots")
@@ -38,24 +38,16 @@ GREEN_DIM = (40, 170, 100)
 CYAN = (80, 230, 255)
 MAGENTA = (255, 70, 150)
 PRI = (189, 0, 255)  # bruceConfig.priColor default 0xB81F
-PINK = (255, 150, 190)
 WHITE = (240, 245, 255)
 DIM = (90, 105, 135)
 DIM2 = (55, 65, 90)
-ORANGE = (255, 170, 70)
 YELLOW = (255, 220, 110)
 RED = (255, 80, 80)
-FUR = (210, 180, 255)
-FUR_LIGHT = (235, 255, 255)
-FUR2 = (160, 130, 220)
-FUR3 = (120, 90, 180)
 CREAM = (255, 240, 220)
 INK = (8, 16, 20)
-EYE = (90, 255, 150)
 WINDOW = (11, 16, 32)
 CITY = (18, 26, 48)
 MOON = (255, 250, 220)
-WOOD = (60, 40, 50)
 
 # Layout constants (must match deepkit_ui.cpp)
 HEADER_H = 18
@@ -66,6 +58,7 @@ LAP_X, LAP_Y, LAP_W, LAP_H = 62, 36, 116, 64
 SCR_X, SCR_Y, SCR_W, SCR_H = 66, 40, 108, 56
 TERM_X, TERM_Y, TERM_COLS, TERM_ROWS, TERM_LH = 69, 50, 17, 5, 8
 BASE_X, BASE_Y, BASE_W, BASE_H = 54, 100, 132, 8
+CAT_X, CAT_Y = 175, 40
 HEAD_X, HEAD_Y = 120, 21
 RAIL_W = 132
 
@@ -93,12 +86,22 @@ def icon_for_label(label):
     l = label.lower()
     exact = {
         "wireless": "wifi", "wi-fi": "wifi", "ir remote": "ir", "ir": "ir",
-        "files": "folder", "tools": "tools", "nyx": "cat", "cat": "cat",
+        "files": "folder", "tools": "tools", "hardware": "tools", "pin tools": "chip",
+        "extras": "grid", "nyx": "cat", "cat": "cat",
         "system": "system", "all apps": "grid", "apps": "grid", "ble": "bluetooth",
         "bluetooth": "bluetooth",
     }
     if l in exact:
         return exact[l]
+    for key, name in (
+        ("i2c", "chip"), ("spi", "chip"), ("jtag", "chip"),
+        ("serial", "terminal"), ("console", "terminal"), ("terminal", "terminal"),
+        ("measure", "power"), ("voltage", "power"), ("multimeter", "power"),
+        ("qr", "grid"), ("shark", "star"), ("game", "star"),
+        ("key reader", "rfid"), ("ibutton", "rfid"),
+    ):
+        if key in l:
+            return name
     checks = [
         ("nrf", "nrf24"), ("lora", "lora"), ("rfid", "rfid"), ("mifare", "rfid"),
         ("nfc", "rfid"), ("gps", "gps"), ("location", "gps"), ("ethernet", "ethernet"),
@@ -271,41 +274,11 @@ def draw_window(d):
     rrect(d, WIN_X - 1, WIN_Y - 1, WIN_W + 2, WIN_H + 2, 3, None, False, EDGE)
 
 
-def draw_shelf(d):
-    x, y, w = 196, 30, 40
-    rect(d, x, y, w, 2, DESK2)
-    for i, c in enumerate((MAGENTA, CYAN, ORANGE, FUR2)):
-        rect(d, x + 2 + i * 6, y - 9, 4, 9, c)
-        line(d, x + 2 + i * 6, y - 9, x + 2 + i * 6, y, INK)
-    rect(d, x + 30, y - 6, 6, 6, WOOD)
-    line(d, x + 33, y - 6, x + 33, y - 12, GREEN_DIM)
-    line(d, x + 33, y - 9, x + 30, y - 11, GREEN)
-    line(d, x + 33, y - 8, x + 36, y - 10, GREEN)
-
-
-def draw_note(d):
-    x, y, w, h = 8, 90, 28, 14
-    rect(d, x, y, w, h, CREAM)
-    rect(d, x, y, w, h, DIM, False)
-    rect(d, x + w - 6, y, 6, 3, DESK2)
-    text(d, x + 3, y + 1, "TODO", INK, 5.6)
-    line(d, x + 3, y + 10, x + 23, y + 10, DIM)
-    rect(d, x + 3, y + 6, 3, 3, INK, False)
-
-
 def draw_desk(d):
     rect(d, 0, DESK_Y, W, FOOT_Y - DESK_Y, DESK)
     line(d, 0, DESK_Y, W, DESK_Y, EDGE)
     rect(d, 0, FOOT_Y - 5, W, 5, DESK2)
     line(d, 0, DESK_Y + 1, W, DESK_Y + 1, GREEN_DIM)
-
-
-def draw_mug(d):
-    x, y, w, h = 220, 98, 12, 12
-    rrect(d, x, y, w, h, 2, WOOD)
-    d.ellipse([s(x + w), s(y + 3), s(x + w + 6), s(y + 9)], outline=WOOD, width=SS)
-    rect(d, x + 1, y + 2, w - 2, 2, DESK2)
-    line(d, x + 1, y + 1, x + 1, y + h - 1, EDGE)
 
 
 def draw_laptop(d):
@@ -326,109 +299,6 @@ def draw_laptop(d):
         circle(d, SCR_X + 4 + i * 4, SCR_Y + 4, 1, c)
     text(d, SCR_X + 18, SCR_Y + 0.5, "nyx@deepkit", DIM, 5.6)
     rect(d, LAP_X + LAP_W // 2, LAP_Y + 2, 1, 1, DIM)
-
-
-# ---------------------------------------------------------------------------
-# Nyx
-# ---------------------------------------------------------------------------
-def cat_head(d, blink=False, bob=0, pupil=0):
-    hx, hy = HEAD_X, HEAD_Y + bob
-    tri(d, [(hx - 18, hy - 5), (hx - 13, hy - 21), (hx - 2, hy - 9)], FUR3)
-    tri(d, [(hx + 18, hy - 5), (hx + 13, hy - 21), (hx + 2, hy - 9)], FUR3)
-    tri(d, [(hx - 16, hy - 7), (hx - 13, hy - 19), (hx - 4, hy - 10)], FUR)
-    tri(d, [(hx + 16, hy - 7), (hx + 13, hy - 19), (hx + 4, hy - 10)], FUR)
-    tri(d, [(hx - 13, hy - 9), (hx - 12, hy - 16), (hx - 7, hy - 11)], PINK)
-    tri(d, [(hx + 13, hy - 9), (hx + 12, hy - 16), (hx + 7, hy - 11)], PINK)
-    ellipse(d, hx, hy, 17, 16, FUR3)
-    ellipse(d, hx, hy, 16, 15, FUR)
-    ellipse(d, hx - 5, hy - 7, 10, 5, FUR_LIGHT)
-    tri(d, [(hx - 16, hy + 4), (hx - 22, hy + 7), (hx - 15, hy + 9)], FUR2)
-    tri(d, [(hx + 16, hy + 4), (hx + 22, hy + 7), (hx + 15, hy + 9)], FUR2)
-    line(d, hx - 2, hy - 15, hx - 4, hy - 19, FUR_LIGHT)
-    line(d, hx + 2, hy - 15, hx + 4, hy - 19, FUR_LIGHT)
-
-    for side in (-1, 1):
-        ex, ey = hx + side * 7, hy - 2
-        if blink:
-            line(d, ex - 4, ey, ex, ey + 1, INK)
-            line(d, ex, ey + 1, ex + 4, ey, INK)
-        else:
-            ellipse(d, ex, ey, 4, 5, EYE)
-            ellipse(d, ex + pupil, ey + 1, 2, 3, INK)
-            rect(d, ex + pupil - 1, ey - 2, 1, 1, WHITE)
-            rect(d, ex + pupil + 1, ey + 3, 1, 1, GREEN_DIM)
-
-    ellipse(d, hx - 4, hy + 6, 4, 3, CREAM)
-    ellipse(d, hx + 4, hy + 6, 4, 3, CREAM)
-    ellipse(d, hx, hy + 7, 5, 3, CREAM)
-    tri(d, [(hx - 2, hy + 5), (hx + 2, hy + 5), (hx, hy + 7)], PINK)
-    line(d, hx, hy + 7, hx - 2, hy + 9, INK)
-    line(d, hx, hy + 7, hx + 2, hy + 9, INK)
-
-    line(d, hx - 8, hy + 5, hx - 20, hy + 2, CREAM)
-    line(d, hx - 8, hy + 7, hx - 21, hy + 7, CREAM)
-    line(d, hx - 8, hy + 9, hx - 20, hy + 12, CREAM)
-    line(d, hx + 8, hy + 5, hx + 20, hy + 2, CREAM)
-    line(d, hx + 8, hy + 7, hx + 21, hy + 7, CREAM)
-    line(d, hx + 8, hy + 9, hx + 20, hy + 12, CREAM)
-
-    rect(d, hx - 13, hy + 13, 26, 4, MAGENTA)
-    rect(d, hx - 13, hy + 13, 26, 1, PINK)
-    circle(d, hx, hy + 15, 1, YELLOW)
-
-
-def draw_paw(d, x, y, lifted=False):
-    py = y - (2 if lifted else 0)
-    ellipse(d, x, py, 6, 4, FUR3)
-    ellipse(d, x, py, 5, 3, FUR)
-    for dx in (-3, 0, 3):
-        line(d, x + dx, py + 1, x + dx, py + 3, FUR2)
-    if lifted:
-        rect(d, x - 4, py - 4, 1, 1, CYAN)
-        rect(d, x + 4, py - 5, 1, 1, GREEN)
-
-
-def draw_paws(d, tap=0):
-    rect(d, 84, BASE_Y - 1, 72, 10, DESK2)
-    line(d, 84, BASE_Y - 1, 156, BASE_Y - 1, EDGE)
-    for row in range(2):
-        for i in range(16):
-            kx = BASE_X + 6 + i * 7
-            if kx < 84 or kx + 4 > 156:
-                continue
-            rect(d, kx, BASE_Y + 2 + row * 3, 4, 2, DIM2)
-    draw_paw(d, 98, BASE_Y + 3, tap == -1)
-    draw_paw(d, 142, BASE_Y + 3, tap == 1)
-
-
-def draw_tail(d, now=0):
-    rect(d, 187, 84, 29, DESK_Y - 84, WALL)
-    rect(d, 187, DESK_Y, 29, 8, DESK)
-    line(d, 187, DESK_Y, 216, DESK_Y, GREEN_DIM)
-    sway = math.sin(now * 0.0031) * 4
-    px = [188, 196, 204, 211]
-    py = [106, 101 + sway / 2, 94 - sway / 2, 89 + sway]
-    for i in range(3):
-        for step in range(9):
-            x = px[i] + (px[i + 1] - px[i]) * step / 8
-            y = py[i] + (py[i + 1] - py[i]) * step / 8
-            circle(d, x, y, 3, FUR3)
-    for i in range(3):
-        for step in range(9):
-            x = px[i] + (px[i + 1] - px[i]) * step / 8
-            y = py[i] + (py[i + 1] - py[i]) * step / 8
-            circle(d, x, y, 2, FUR2)
-    circle(d, px[3], py[3], 3, FUR)
-    circle(d, px[3] - 1, py[3] - 1, 1, FUR_LIGHT)
-
-
-def draw_steam(d, now=0):
-    rect(d, 219, 82, 20, 15, WALL)
-    for k in range(2):
-        for i in range(8):
-            y = 95 - i * 2
-            x = 224 + k * 5 + math.sin(now * 0.004 + i * 0.8 + k) * 2
-            rect(d, x, y, 1, 1, DIM if i < 3 else WALL_DOT)
 
 
 # ---------------------------------------------------------------------------
@@ -525,20 +395,20 @@ def draw_rail(d, sel=0, x=W - RAIL_W - 4):
     rrect(d, x, y0, RAIL_W, 14, 4, PANEL2)
     text(d, x + 8, y0 + 3, "Categories", GREEN, 5.6)
     text_right(d, x + RAIL_W - 8, y0 + 3, "hold=ok", DIM, 5.6)
-    labels = ["Wireless", "IR Remote", "Files", "Tools", "Nyx", "System", "All apps"]
+    labels = ["Wireless", "IR Remote", "Files", "Hardware", "Nyx", "System", "All apps"]
     ry = y0 + 16
     for i, label in enumerate(labels):
         chosen = i == sel
         if chosen:
-            rrect(d, x + 3, ry - 1, RAIL_W - 6, 10, 3, GREEN)
-            rect(d, x + 1, ry - 1, 2, 10, CYAN)
-        fg = INK if chosen else WHITE
-        icon_color = INK if chosen else CYAN
+            rrect(d, x + 3, ry - 1, RAIL_W - 6, 10, 3, PANEL2)
+            rrect(d, x + 1, ry - 1, 3, 10, 1, GREEN)
+        fg = GREEN if chosen else WHITE
+        icon_color = GREEN if chosen else CYAN
         icon(d, icon_for_label(label), x + 6, ry, 10, icon_color)
         text(d, x + 20, ry + 1, label[:17], fg, 5.6)
         if chosen:
-            line(d, x + RAIL_W - 10, ry + 2, x + RAIL_W - 7, ry + 5, INK)
-            line(d, x + RAIL_W - 7, ry + 5, x + RAIL_W - 10, ry + 8, INK)
+            line(d, x + RAIL_W - 10, ry + 2, x + RAIL_W - 7, ry + 5, GREEN)
+            line(d, x + RAIL_W - 7, ry + 5, x + RAIL_W - 10, ry + 8, GREEN)
         ry += 10
     text_center(d, x + RAIL_W // 2, y0 + h - 11, "hold Side = close", DIM, 5.6)
 
@@ -550,19 +420,18 @@ def home(frame=8, rail=False, rail_sel=0, message=None):
     img, d = new_screen()
     wall_rect(d, 0, HEADER_H, W, FOOT_Y - HEADER_H)
     draw_window(d)
-    draw_shelf(d)
-    draw_note(d)
     draw_desk(d)
-    draw_mug(d)
     draw_laptop(d)
     draw_footer(d, rail)
     draw_header(d, message)
-    draw_tail(d, frame * 80)
-    draw_steam(d, frame * 80)
     draw_terminal(d, frame)
-    bob = int(math.sin(frame * 0.18) * 1.4)
-    cat_head(d, blink=False, bob=bob, pupil=(frame % 3) - 1)
-    draw_paws(d, tap=(frame % 2))
+
+    blink = (frame % 28) in (18, 19)
+    paw_up = (frame % 2) == 1
+    sprite = cat_sprite.draw_cat(blink=blink, paw_up=paw_up)
+    sprite = sprite.resize((cat_sprite.W * SS, cat_sprite.H * SS), Image.NEAREST)
+    img.paste(sprite, (CAT_X * SS, CAT_Y * SS), sprite)
+
     if rail:
         draw_rail(d, rail_sel)
     return img
@@ -589,17 +458,15 @@ def list_menu(title, labels, selected=0, page=0, per=5):
     for i, label in enumerate(chunk):
         sel = (i == selected)
         if sel:
-            rrect(d, box_x + 2, y, box_w - 4, 19, 4, PRI)
-            rect(d, box_x + 2, y + 1, 2, 17, CYAN)
-            line(d, box_x + 8, y + 1, box_x + box_w - 8, y + 1, (120, 0, 180))
-        border = WHITE if sel else (70, 20, 110)
+            rrect(d, box_x + 2, y, box_w - 4, 19, 4, (23, 30, 50))
+            rrect(d, box_x + 2, y + 1, 3, 17, 1, PRI)
+        border = PRI if sel else (38, 46, 66)
         rrect(d, box_x + 2, y, box_w - 4, 19, 4, None, False, border)
-        badge_bg = PRI if sel else (26, 32, 52)
+        badge_bg = (30, 38, 60) if sel else (18, 24, 40)
         rrect(d, box_x + 4, y + 2, 14, 14, 3, badge_bg)
-        if not sel:
-            rrect(d, box_x + 4, y + 2, 14, 14, 3, None, False, border)
-        icon(d, icon_for_label(label), box_x + 5, y + 3, 12, WHITE if sel else CYAN)
-        text(d, box_x + 24, y + 3, label[:30], WHITE if sel else WHITE, 6.0)
+        rrect(d, box_x + 4, y + 2, 14, 14, 3, None, False, border)
+        icon(d, icon_for_label(label), box_x + 5, y + 3, 12, PRI if sel else CYAN)
+        text(d, box_x + 24, y + 3, label[:30], PRI if sel else WHITE, 6.0)
         ax = box_x + box_w - 12
         ay = y + 10
         line(d, ax, ay - 3, ax + 3, ay, border)
@@ -621,14 +488,14 @@ def grid_menu(labels, selected=0):
         r, c = divmod(i, cols)
         x, y = x0 + c * cw, y0 + r * ch
         sel = i == selected
-        bg = PRI if sel else (26, 32, 52)
-        border = WHITE if sel else (70, 20, 110)
+        bg = (23, 30, 50) if sel else (18, 24, 40)
+        border = PRI if sel else (38, 46, 66)
         rrect(d, x + 1, y + 1, cw - 2, ch - 2, 5, bg)
         rrect(d, x + 1, y + 1, cw - 2, ch - 2, 5, None, False, border)
         if sel:
-            rect(d, x + 5, y + 2, cw - 10, 2, CYAN)
-        icon_center(d, icon_for_label(label), x + cw // 2, y + 18, 26, WHITE if sel else CYAN)
-        text_center(d, x + cw // 2, y + ch - 12, label[:12], WHITE, 5.6)
+            rect(d, x + 5, y + 2, cw - 10, 2, PRI)
+        icon_center(d, icon_for_label(label), x + cw // 2, y + 18, 26, PRI if sel else CYAN)
+        text_center(d, x + cw // 2, y + ch - 12, label[:12], PRI if sel else WHITE, 5.6)
     text_center(d, W // 2, H - 9, "M5 next   Side prev", PRI, 5.4)
     return img
 
@@ -696,7 +563,7 @@ def main():
         ("deepkit_boot", boot()),
         ("deepkit_home_typing", home(8)),
         ("deepkit_rail", home(8, rail=True, rail_sel=4)),
-        ("deepkit_grid", grid_menu(["Wireless", "IR Remote", "Files", "Tools", "Nyx", "System"], 4)),
+        ("deepkit_grid", grid_menu(["Wireless", "IR Remote", "Files", "Hardware", "Nyx", "System"], 4)),
         ("deepkit_list", list_menu("System", ["Clock", "Brightness", "Web UI", "Deep Sleep", "Flip Screen", "Display & UI", "Audio Config", "System Config", "Power"], 4)),
         ("deepkit_carousel", carousel("System", ["Clock", "Brightness", "Web UI", "Deep Sleep", "Flip Screen", "Display & UI", "System Config", "Power"], 2)),
         ("deepkit_dialog", dialog("Power", "Power Off Device?", ("No", "Yes"))),

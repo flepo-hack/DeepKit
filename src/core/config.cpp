@@ -447,7 +447,13 @@ void BruceConfig::fromFile(bool checkFS) {
     if (!setting["disabledMenus"].isNull()) {
         disabledMenus.clear();
         JsonArray dm = setting["disabledMenus"].as<JsonArray>();
-        for (JsonVariant e : dm) { disabledMenus.push_back(e.as<String>()); }
+        for (JsonVariant e : dm) {
+            String name = e.as<String>();
+            if (name == "Tools") name = "Hardware";
+            else if (name == "Others") name = "Extras";
+            else if (name == "Wire Tools") name = "Pin Tools";
+            disabledMenus.push_back(name);
+        }
     } else {
         count++;
         log_e("Fail");

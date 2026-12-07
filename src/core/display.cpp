@@ -1117,20 +1117,18 @@ Opt_Coord drawOptions(
                 tft.fillRoundRect(boxX + 2, cursorY + 2, boxW - 4, FM * LH + 2, 3, bruceConfig.bgColor);
             }
             uint16_t highlightColor = options[i].hasColor ? options[i].color : bruceConfig.priColor;
+            uint16_t selectedBg = getColorVariation(bgcolor, 16, 1);
             if (i == index) {
-                tft.fillRoundRect(boxX + 2, cursorY + 2, boxW - 4, FM * LH + 2, 4, highlightColor);
-                tft.fillRect(boxX + 2, cursorY + 3, 2, FM * LH, TFT_CYAN);
-                tft.drawFastHLine(
-                    boxX + 20, cursorY + 2, boxW - 28, getColorVariation(highlightColor, 12, 1)
-                );
+                tft.fillRoundRect(boxX + 2, cursorY + 2, boxW - 4, FM * LH + 2, 4, selectedBg);
+                tft.fillRect(boxX + 2, cursorY + 3, 3, FM * LH, highlightColor);
             }
-            uint16_t borderColor = (i == index) ? bruceConfig.secColor : getColorVariation(bruceConfig.priColor, 8, -1);
+            uint16_t borderColor = (i == index) ? highlightColor : getColorVariation(bgcolor, 20, 1);
             tft.drawRoundRect(boxX + 2, cursorY + 2, boxW - 4, FM * LH + 2, 4, borderColor);
 
-            uint16_t badgeBg = (i == index) ? highlightColor : getColorVariation(bgcolor, 12, 1);
+            uint16_t badgeBg = (i == index) ? getColorVariation(bgcolor, 24, 1) : getColorVariation(bgcolor, 12, 1);
             tft.fillRoundRect(boxX + 4, cursorY + 3, 14, 14, 3, badgeBg);
-            if (i != index) tft.drawRoundRect(boxX + 4, cursorY + 3, 14, 14, 3, borderColor);
-            uint16_t glyphColor = (i == index) ? bruceConfig.secColor : TFT_CYAN;
+            tft.drawRoundRect(boxX + 4, cursorY + 3, 14, 14, 3, borderColor);
+            uint16_t glyphColor = (i == index) ? highlightColor : TFT_CYAN;
             if (!options[i].enabled) glyphColor = TFT_DARKGREY;
             dkDrawIcon(dkIconForLabel(options[i].label), boxX + 5, cursorY + 4, 12, glyphColor);
 
@@ -1138,11 +1136,11 @@ Opt_Coord drawOptions(
                 coord.x = boxX + BORDER_OFFSET_FROM_SCREEN_EDGE + 22;
                 coord.y = cursorY + 4;
                 coord.size = (boxW - 34) / (LW * FM) - 1;
-                coord.fgcolor = options[i].hasColor ? options[i].color : textColor;
-                coord.bgcolor = bgcolor;
+                coord.fgcolor = options[i].hasColor ? options[i].color : highlightColor;
+                coord.bgcolor = selectedBg;
             }
 
-            if (i == index) tft.setTextColor(bruceConfig.secColor, highlightColor);
+            if (i == index) tft.setTextColor(highlightColor, selectedBg);
             else if (options[i].selected) tft.setTextColor(selcolor, bgcolor);
             else if (options[i].hasColor) tft.setTextColor(options[i].color, bgcolor);
             else tft.setTextColor(textColor, bgcolor);

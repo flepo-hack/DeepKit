@@ -6,7 +6,7 @@
 class OthersMenu : public MenuItemInterface {
 
 public:
-    OthersMenu() : MenuItemInterface("Others") {}
+    OthersMenu() : MenuItemInterface("Extras") {}
 
     void micMenu();
     void badUsbHidMenu(); // New submenu for BadUSB & HID tools
