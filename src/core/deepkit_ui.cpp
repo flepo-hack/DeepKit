@@ -19,9 +19,10 @@
 // fills with code. The room, laptop and chrome are drawn from primitives; Nyx
 // is a hand-built 64x64 4-bit sprite so she keeps a deliberate silhouette and
 // repaints only a small region. The screen and keyboard use a subtle
-// one-point perspective: the left edge is farther away and shorter, the right
-// edge under her paw is nearer and taller. The look is deliberately close to
-// Momentum: near-black navy, one mint accent, one cyan secondary, no
+// one-point perspective: the left edge is farther away and shorter, while the
+// right edge under her paw is nearer, taller and lower. The lid and keyboard
+// follow the same slope so the paw lands on the keys. The look is deliberately
+// close to Momentum: near-black navy, one mint accent, one cyan secondary, no
 // decoration that does not carry information.
 // ---------------------------------------------------------------------------
 
@@ -60,19 +61,21 @@ constexpr int STAGE_TOP = HEADER_H;
 
 constexpr int WIN_X = 8, WIN_Y = 28, WIN_W = 42, WIN_H = 58;
 constexpr int DESK_Y = 104;
-constexpr int LAP_X = 62, LAP_Y = 36, LAP_W = 116, LAP_H = 64;
+constexpr int LAP_LX = 62, LAP_RX = 178;
+constexpr int LAP_LTY = 38, LAP_RTY = 40;
+constexpr int LAP_LBY = 98, LAP_RBY = 102;
 
 // The laptop is seen from Nyx's right shoulder: the left side is farther
 // away, so its screen edge is shorter. The right edge is nearer and taller,
 // and the keyboard drops slightly toward her paw.
 constexpr int SCR_LX = 68, SCR_RX = 174;
-constexpr int SCR_LTY = 44, SCR_RTY = 40;
-constexpr int SCR_LBY = 93, SCR_RBY = 96;
-constexpr int TERM_X = 69, TERM_Y = 52, TERM_COLS = 17, TERM_ROWS = 5, TERM_LH = 8;
+constexpr int SCR_LTY = 44, SCR_RTY = 45;
+constexpr int SCR_LBY = 94, SCR_RBY = 96;
+constexpr int TERM_X = 69, TERM_Y = 53, TERM_COLS = 17, TERM_ROWS = 5, TERM_LH = 8;
 constexpr int BASE_LX = 52, BASE_RX = 200;
 constexpr int BASE_LTY = 96, BASE_RTY = 98;
 constexpr int BASE_LBY = 102, BASE_RBY = 106;
-constexpr int CAT_X = 165, CAT_Y = 40;
+constexpr int CAT_X = 165, CAT_Y = 41;
 constexpr int CAT_CLEAR_X = 175;
 constexpr int RAIL_W = 132;
 
@@ -86,6 +89,7 @@ uint32_t lastFrame = 0;
 uint32_t lastCatDraw = 0;
 int8_t lastCatFrame = -1;
 uint32_t lastChar = 0;
+bool pawDown = false;
 
 char term[TERM_ROWS][TERM_COLS + 1];
 uint8_t termLen[TERM_ROWS];
@@ -245,6 +249,8 @@ int screenTopAt(int x) { return lerpAt(SCR_LTY, SCR_RTY, x, SCR_LX, SCR_RX); }
 int screenBottomAt(int x) { return lerpAt(SCR_LBY, SCR_RBY, x, SCR_LX, SCR_RX); }
 int baseTopAt(int x) { return lerpAt(BASE_LTY, BASE_RTY, x, BASE_LX, BASE_RX); }
 int baseBottomAt(int x) { return lerpAt(BASE_LBY, BASE_RBY, x, BASE_LX, BASE_RX); }
+int lapTopAt(int x) { return lerpAt(LAP_LTY, LAP_RTY, x, LAP_LX, LAP_RX); }
+int lapBottomAt(int x) { return lerpAt(LAP_LBY, LAP_RBY, x, LAP_LX, LAP_RX); }
 
 void drawLaptopBase() {
     for (int x = BASE_LX; x <= BASE_RX; x++) {
@@ -267,8 +273,13 @@ void drawLaptopBase() {
 }
 
 void drawLaptopStatic() {
-    tft.fillRoundRect(LAP_X, LAP_Y, LAP_W, LAP_H, 4, C_DESK2);
-    tft.drawRoundRect(LAP_X, LAP_Y, LAP_W, LAP_H, 4, C_EDGE);
+    for (int x = LAP_LX; x <= LAP_RX; x++) {
+        tft.drawFastVLine(x, lapTopAt(x), lapBottomAt(x) - lapTopAt(x) + 1, C_DESK2);
+    }
+    tft.drawLine(LAP_LX, LAP_LTY, LAP_RX, LAP_RTY, C_EDGE);
+    tft.drawLine(LAP_LX, LAP_LBY, LAP_RX, LAP_RBY, C_EDGE);
+    tft.drawFastVLine(LAP_LX, LAP_LTY, LAP_LBY - LAP_LTY + 1, C_EDGE);
+    tft.drawFastVLine(LAP_RX, LAP_RTY, LAP_RBY - LAP_RTY + 1, C_EDGE);
 
     for (int x = SCR_LX; x <= SCR_RX; x++) {
         int y0 = screenTopAt(x);
@@ -292,7 +303,7 @@ void drawLaptopStatic() {
     tft.setTextSize(1);
     tft.setTextColor(C_DIM, C_SCREEN_BAR);
     tft.drawString("nyx@deepkit", SCR_LX + 18, screenTopAt(SCR_LX + 18) + 1, 1);
-    tft.drawPixel(LAP_X + LAP_W / 2, LAP_Y + 2, C_DIM);
+    tft.drawPixel((LAP_LX + LAP_RX) / 2, LAP_LTY + 2, C_DIM);
     drawLaptopBase();
 }
 
@@ -316,6 +327,7 @@ void termClear() {
     }
     termRow = 0;
     termCol = 0;
+    pawDown = false;
     srcIndex = 0;
     srcLine = SOURCE[0];
     srcLen = strlen(srcLine);
@@ -409,6 +421,7 @@ void termTick(uint32_t now) {
     tft.setTextColor(termColor[termRow], C_SCREEN);
     tft.drawString(String(ch), termRowX(termRow) + termCol * 6, TERM_Y + termRow * TERM_LH, 1);
     termCol++;
+    pawDown = !pawDown;
     termCursor(false);
     termCursor(true);
 }
@@ -432,9 +445,12 @@ void drawCatBackground() {
     tft.drawFastHLine(CAT_CLEAR_X, DESK_Y + 1, clearW, C_GREEN_DIM);
     // The sprite clear also covered the right edge of the lid; restore it
     // before the keyboard and the cat are painted back.
-    const int lidW = LAP_X + LAP_W - CAT_CLEAR_X;
-    tft.fillRect(CAT_CLEAR_X, LAP_Y, lidW, LAP_H, C_DESK2);
-    tft.drawFastVLine(CAT_CLEAR_X + lidW - 1, LAP_Y + 2, LAP_H - 4, C_EDGE);
+    for (int x = CAT_CLEAR_X; x <= LAP_RX; x++) {
+        tft.drawFastVLine(x, lapTopAt(x), lapBottomAt(x) - lapTopAt(x) + 1, C_DESK2);
+    }
+    tft.drawLine(CAT_CLEAR_X, lapTopAt(CAT_CLEAR_X), LAP_RX, LAP_RTY, C_EDGE);
+    tft.drawLine(CAT_CLEAR_X, lapBottomAt(CAT_CLEAR_X), LAP_RX, LAP_RBY, C_EDGE);
+    tft.drawFastVLine(LAP_RX, LAP_RTY + 2, LAP_RBY - LAP_RTY - 4, C_EDGE);
     drawLaptopBase();
     tft.fillEllipse(CAT_X + 34, DESK_Y + 1, 22, 2, C_DIM2);
 }
@@ -751,8 +767,7 @@ void catHome() {
         termTick(now);
 
         bool blink = (now % 4600) < 110;
-        bool tap = (now - lastChar) < 80 && ((termCol + termRow) & 1);
-        int8_t catFrame = (blink ? 2 : 0) + (tap ? 1 : 0);
+        int8_t catFrame = (blink ? 2 : 0) + (pawDown ? 0 : 1);
         if (catFrame != lastCatFrame || now - lastCatDraw >= 120) {
             drawCatFrame((uint8_t)catFrame);
             lastCatFrame = catFrame;

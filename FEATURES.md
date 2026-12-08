@@ -13,7 +13,7 @@ list.
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
 | `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - bare-StickS3 build. RF, NRF24, LoRa, FM, GPS, RFID and Ethernet are removed from the menu, pin settings, startup apps, file actions and serial CLI. |
 
-Current images: full **4,834,592 B**, lite **4,346,944 B**. The app uses 93%
+Current images: full **4,834,720 B**, lite **4,347,088 B**. The app uses 93%
 of the 5 MB factory partition (lite: 84%). The Nyx cat is a 64x64 4-bit
 sprite sheet (four frames, about 8 KB), the boot animation is procedural and
 the 56-icon set is 1-bit, so the visual layer stays small.
@@ -315,8 +315,8 @@ category rail/grid.
   paw taps the keys. The room has a rainy window and a clean desk; the cat
   never covers the terminal. The screen and keyboard are drawn in a subtle
   one-point perspective: the far-left edge is shorter, the near-right edge is
-  taller and drops toward her paw, and terminal rows shear slightly with the
-  screen. `LOC` counts completed terminal lines and survives deep sleep in
+  taller, and the whole lid, screen and keyboard drop toward her paw. Terminal
+  rows shear slightly with the screen. `LOC` counts completed terminal lines and survives deep sleep in
   RTC memory.
 - **Controls:** **M5** (short or long) slides the category rail in from the
   right; **Side** (short or long) leaves Nyx and opens the normal main menu.

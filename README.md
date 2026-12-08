@@ -99,7 +99,7 @@ Full list: [`FEATURES.md`](FEATURES.md). Bugs and limits: [`BUGS.md`](BUGS.md).
   has no external modules.
 
 Both images share the same UI, cat, icons and flashing tools. Current sizes:
-full **4,834,592 B**, lite **4,346,944 B**. `SHA256SUMS` contains the checksums.
+full **4,834,720 B**, lite **4,347,088 B**. `SHA256SUMS` contains the checksums.
 
 ## Build from source
 
@@ -145,6 +145,7 @@ python3 tools/gen_home_gif.py      # animated Nyx typing preview (GIF)
 python3 tools/gen_menu_shots.py    # every menu + deepkit_all_menus.png contact sheet
 python3 tools/test_deepkit_assets.py  # icons, cat frames, paw/screen geometry
 python3 tools/test_perspective.py     # tilted screen/keyboard and paw contact
+python3 tools/test_cat_typing.py      # paw toggles once per typed character
 python3 tools/test_preview_pixels.py  # rendered preview corners and paw pixels
 python3 tools/test_lite_scope.py      # lite image has no external-module UI
 ```

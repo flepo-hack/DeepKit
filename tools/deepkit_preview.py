@@ -54,15 +54,17 @@ HEADER_H = 18
 FOOT_Y = 120
 WIN_X, WIN_Y, WIN_W, WIN_H = 8, 28, 42, 58
 DESK_Y = 104
-LAP_X, LAP_Y, LAP_W, LAP_H = 62, 36, 116, 64
+LAP_LX, LAP_RX = 62, 178
+LAP_LTY, LAP_RTY = 38, 40
+LAP_LBY, LAP_RBY = 98, 102
 SCR_LX, SCR_RX = 68, 174
-SCR_LTY, SCR_RTY = 44, 40
-SCR_LBY, SCR_RBY = 93, 96
-TERM_X, TERM_Y, TERM_COLS, TERM_ROWS, TERM_LH = 69, 52, 17, 5, 8
+SCR_LTY, SCR_RTY = 44, 45
+SCR_LBY, SCR_RBY = 94, 96
+TERM_X, TERM_Y, TERM_COLS, TERM_ROWS, TERM_LH = 69, 53, 17, 5, 8
 BASE_LX, BASE_RX = 52, 200
 BASE_LTY, BASE_RTY = 96, 98
 BASE_LBY, BASE_RBY = 102, 106
-CAT_X, CAT_Y = 165, 40
+CAT_X, CAT_Y = 165, 41
 RAIL_W = 132
 
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
@@ -305,9 +307,21 @@ def base_bottom_at(x):
     return _lerp_at(BASE_LBY, BASE_RBY, x, BASE_LX, BASE_RX)
 
 
+def lap_top_at(x):
+    return _lerp_at(LAP_LTY, LAP_RTY, x, LAP_LX, LAP_RX)
+
+
+def lap_bottom_at(x):
+    return _lerp_at(LAP_LBY, LAP_RBY, x, LAP_LX, LAP_RX)
+
+
 def draw_laptop(d):
-    rrect(d, LAP_X, LAP_Y, LAP_W, LAP_H, 4, DESK2)
-    rrect(d, LAP_X, LAP_Y, LAP_W, LAP_H, 4, None, False, EDGE)
+    for x in range(LAP_LX, LAP_RX + 1):
+        d.line([(s(x), s(lap_top_at(x))), (s(x), s(lap_bottom_at(x)))], fill=DESK2, width=SS)
+    line(d, LAP_LX, LAP_LTY, LAP_RX, LAP_RTY, EDGE)
+    line(d, LAP_LX, LAP_LBY, LAP_RX, LAP_RBY, EDGE)
+    line(d, LAP_LX, LAP_LTY, LAP_LX, LAP_LBY, EDGE)
+    line(d, LAP_RX, LAP_RTY, LAP_RX, LAP_RBY, EDGE)
 
     for x in range(SCR_LX, SCR_RX + 1):
         d.line([(s(x), s(screen_top_at(x))), (s(x), s(screen_bottom_at(x)))], fill=SCREEN, width=SS)
@@ -323,7 +337,7 @@ def draw_laptop(d):
         x = SCR_LX + 4 + i * 4
         circle(d, x, screen_top_at(x) + 4, 1, c)
     text(d, SCR_LX + 18, screen_top_at(SCR_LX + 18) + 0.5, "nyx@deepkit", DIM, 5.6)
-    rect(d, LAP_X + LAP_W // 2, LAP_Y + 2, 1, 1, DIM)
+    rect(d, (LAP_LX + LAP_RX) // 2, LAP_LTY + 2, 1, 1, DIM)
 
     for x in range(BASE_LX, BASE_RX + 1):
         d.line([(s(x), s(base_top_at(x))), (s(x), s(base_bottom_at(x)))], fill=DESK2, width=SS)

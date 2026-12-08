@@ -12,8 +12,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UI = os.path.join(ROOT, "src", "core", "deepkit_ui.cpp")
 PREVIEW = os.path.join(ROOT, "tools", "deepkit_preview.py")
 
-PAW_TOP = 97
-PAW_BOTTOM = 104
+PAW_TOP = 98
+PAW_BOTTOM = 105
 
 
 def read(path):
@@ -26,6 +26,7 @@ def constants(text):
         "SCR_LX", "SCR_RX", "SCR_LTY", "SCR_RTY", "SCR_LBY", "SCR_RBY",
         "TERM_X", "TERM_Y", "TERM_COLS", "TERM_ROWS", "TERM_LH",
         "BASE_LX", "BASE_RX", "BASE_LTY", "BASE_RTY", "BASE_LBY", "BASE_RBY",
+        "LAP_LX", "LAP_RX", "LAP_LTY", "LAP_RTY", "LAP_LBY", "LAP_RBY",
         "CAT_X",
     )
     out = {}
@@ -54,6 +55,9 @@ def main():
         (r"^BASE_LX, BASE_RX = (\d+), (\d+)$", ("BASE_LX", "BASE_RX")),
         (r"^BASE_LTY, BASE_RTY = (\d+), (\d+)$", ("BASE_LTY", "BASE_RTY")),
         (r"^BASE_LBY, BASE_RBY = (\d+), (\d+)$", ("BASE_LBY", "BASE_RBY")),
+        (r"^LAP_LX, LAP_RX = (\d+), (\d+)$", ("LAP_LX", "LAP_RX")),
+        (r"^LAP_LTY, LAP_RTY = (\d+), (\d+)$", ("LAP_LTY", "LAP_RTY")),
+        (r"^LAP_LBY, LAP_RBY = (\d+), (\d+)$", ("LAP_LBY", "LAP_RBY")),
         (r"^CAT_X, CAT_Y = (\d+), (\d+)$", ("CAT_X",)),
     )
     for pattern, names in preview_tuples:
@@ -72,12 +76,15 @@ def main():
     )
 
     assert c["SCR_RX"] > c["SCR_LX"] and c["BASE_RX"] > c["BASE_LX"]
-    assert c["SCR_RTY"] < c["SCR_LTY"], "near screen top must be higher"
+    assert c["SCR_RTY"] > c["SCR_LTY"], "near screen top must drop toward the cat"
     assert c["SCR_RBY"] > c["SCR_LBY"], "near screen bottom must be lower"
     assert (c["SCR_RBY"] - c["SCR_RTY"]) > (c["SCR_LBY"] - c["SCR_LTY"])
     assert c["BASE_RTY"] > c["BASE_LTY"], "near keyboard top must be lower"
     assert c["BASE_RBY"] > c["BASE_LBY"], "near keyboard bottom must be lower"
     assert (c["BASE_RBY"] - c["BASE_RTY"]) > (c["BASE_LBY"] - c["BASE_LTY"])
+    assert c["LAP_RTY"] > c["LAP_LTY"], "laptop top must drop toward the cat"
+    assert c["LAP_RBY"] > c["LAP_LBY"], "laptop bottom must drop toward the cat"
+    assert (c["LAP_RBY"] - c["LAP_RTY"]) > (c["LAP_LBY"] - c["LAP_LTY"])
 
     def screen_bottom(x):
         return lerp(c["SCR_LBY"], c["SCR_RBY"], x, c["SCR_LX"], c["SCR_RX"])
