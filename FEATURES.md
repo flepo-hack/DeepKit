@@ -308,9 +308,10 @@ category rail/grid.
 - **Boot:** the cat mark pulses, `DEEPKIT` types itself in with a cursor, a
   progress bar fills and `booting nyx...` appears. Any key skips it. There is
   no bitmap boot image; the screen is drawn from primitives.
-- **Nyx (home screen):** a hand-built 64x64 pixel-art mascot cat with a bold
-  outline, sitting beside the laptop with one paw on the keyboard and a tail
-  curling around the haunch. She types continuously; the terminal scrolls
+- **Nyx (home screen):** a hand-drawn black cat with red eyes and a bold
+  outline, sitting beside the laptop and looking left at the screen, with one
+  paw on the keyboard and a tail curling around the haunch. She types
+  continuously; the terminal scrolls
   `$ ssh nyx@deepkit`, `[ok] wifi DeepKit`, `ACCESS GRANTED` and similar lines.
   She blinks, and the paw presses once for every character that appears. The room has a rainy window and a clean desk; the cat
   never covers the terminal. `LOC` counts completed terminal lines and
@@ -406,7 +407,7 @@ the Bruce base does not have.
 | Nyx XP / levels / bond / hunger / energy / passport | **No** (animations only) |
 | Command palette (108 commands, search) | **No** |
 | IR "search nearby" smart/step scan | **No** (Bruce has TV-B-Gone, Custom IR, Epson) |
-| 16 themes | **Partly** (Bruce theme system, purple/white default) |
+| 16 themes | **Partly** (Bruce theme system, red/white default) |
 | Bad Portal | **Yes** (Evil Portal) |
 | WiFi/BLE spam and scanners | **Yes** |
 | Web Files | **Yes** (Web UI file manager) |

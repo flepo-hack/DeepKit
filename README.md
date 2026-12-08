@@ -4,10 +4,11 @@ Unofficial firmware for the **M5StickS3** (ESP32-S3, 8 MB flash, 240x135),
 built from the real Bruce firmware source (AGPL-3.0) with a hacker-cat home
 screen, a browser Web UI and an Epson projector remote.
 
-DeepKit is the cat: **Nyx** sits beside a small laptop, one paw on the
-keyboard, and the terminal fills with code. **M5** opens the category rail; **Side**
+DeepKit is the cat: **Nyx**, a black cat with red eyes, sits beside a small
+laptop, looking left at the screen with one paw on the keyboard, and the
+terminal fills with code. **M5** opens the category rail; **Side**
 leaves the home screen and returns to the normal main menu. The UI uses one
-16x16 icon set, a near-black navy palette, a violet menu accent and mint/cyan
+16x16 icon set, a near-black navy palette, a red menu accent and mint/cyan
 scene lights, so every menu, status icon and button belongs to the same
 system.
 
@@ -43,8 +44,9 @@ Full guide, phone/Termux steps, recovery and the 8 MB partition limit:
 - **Boot** - the DeepKit wordmark types itself in, the cat mark pulses and a
   progress bar fills. Any key skips it. No bitmap boot image: the screen is
   drawn from primitives, so it costs almost nothing.
-- **Home / Nyx** - a hand-built 64x64 pixel-art cat sitting beside the laptop,
-  one paw on the keyboard. She types continuously, the terminal scrolls
+- **Home / Nyx** - a hand-drawn black cat with red eyes, sitting beside the
+  laptop and looking left at the screen, one paw on the keyboard. She types
+  continuously, the terminal scrolls
   real-looking commands (`ssh nyx@deepkit`, `[ok] wifi DeepKit`,
   `ACCESS GRANTED`, ...), she blinks and her paw taps the keys. The room has a
   rainy window and a clean desk; the cat never covers the terminal.
