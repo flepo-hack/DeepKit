@@ -103,7 +103,7 @@ If the port does not appear:
 
 | Image | Size | Notes |
 | --- | --- | --- |
-| `DeepKit-M5StickS3-8MB.bin` | 4,834,720 B | full, every module |
-| `DeepKit-M5StickS3-8MB-lite.bin` | 4,347,088 B | lite, bare-StickS3 scope |
+| `DeepKit-M5StickS3-8MB.bin` | 4,834,288 B | full, every module |
+| `DeepKit-M5StickS3-8MB-lite.bin` | 4,346,624 B | lite, bare-StickS3 scope |
 
 `SHA256SUMS` contains the checksums of both images.

@@ -54,17 +54,11 @@ HEADER_H = 18
 FOOT_Y = 120
 WIN_X, WIN_Y, WIN_W, WIN_H = 8, 28, 42, 58
 DESK_Y = 104
-LAP_LX, LAP_RX = 62, 178
-LAP_LTY, LAP_RTY = 38, 40
-LAP_LBY, LAP_RBY = 98, 102
-SCR_LX, SCR_RX = 68, 174
-SCR_LTY, SCR_RTY = 44, 45
-SCR_LBY, SCR_RBY = 94, 96
-TERM_X, TERM_Y, TERM_COLS, TERM_ROWS, TERM_LH = 69, 53, 17, 5, 8
-BASE_LX, BASE_RX = 52, 200
-BASE_LTY, BASE_RTY = 96, 98
-BASE_LBY, BASE_RBY = 102, 106
-CAT_X, CAT_Y = 165, 41
+LAP_X, LAP_Y, LAP_W, LAP_H = 62, 36, 116, 64
+SCR_X, SCR_Y, SCR_W, SCR_H = 66, 40, 108, 56
+TERM_X, TERM_Y, TERM_COLS, TERM_ROWS, TERM_LH = 69, 50, 17, 5, 8
+BASE_X, BASE_Y, BASE_W, BASE_H = 54, 96, 144, 8
+CAT_X, CAT_Y = 165, 40
 RAIL_W = 132
 
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
@@ -286,71 +280,25 @@ def draw_desk(d):
     line(d, 0, DESK_Y + 1, W, DESK_Y + 1, GREEN_DIM)
 
 
-def _lerp_at(a, b, x, x0, x1):
-    # Match C++ integer division (truncation toward zero), not Python floor.
-    return a + int((x - x0) * (b - a) / (x1 - x0))
-
-
-def screen_top_at(x):
-    return _lerp_at(SCR_LTY, SCR_RTY, x, SCR_LX, SCR_RX)
-
-
-def screen_bottom_at(x):
-    return _lerp_at(SCR_LBY, SCR_RBY, x, SCR_LX, SCR_RX)
-
-
-def base_top_at(x):
-    return _lerp_at(BASE_LTY, BASE_RTY, x, BASE_LX, BASE_RX)
-
-
-def base_bottom_at(x):
-    return _lerp_at(BASE_LBY, BASE_RBY, x, BASE_LX, BASE_RX)
-
-
-def lap_top_at(x):
-    return _lerp_at(LAP_LTY, LAP_RTY, x, LAP_LX, LAP_RX)
-
-
-def lap_bottom_at(x):
-    return _lerp_at(LAP_LBY, LAP_RBY, x, LAP_LX, LAP_RX)
-
-
 def draw_laptop(d):
-    for x in range(LAP_LX, LAP_RX + 1):
-        d.line([(s(x), s(lap_top_at(x))), (s(x), s(lap_bottom_at(x)))], fill=DESK2, width=SS)
-    line(d, LAP_LX, LAP_LTY, LAP_RX, LAP_RTY, EDGE)
-    line(d, LAP_LX, LAP_LBY, LAP_RX, LAP_RBY, EDGE)
-    line(d, LAP_LX, LAP_LTY, LAP_LX, LAP_LBY, EDGE)
-    line(d, LAP_RX, LAP_RTY, LAP_RX, LAP_RBY, EDGE)
-
-    for x in range(SCR_LX, SCR_RX + 1):
-        d.line([(s(x), s(screen_top_at(x))), (s(x), s(screen_bottom_at(x)))], fill=SCREEN, width=SS)
-    for x in range(SCR_LX, SCR_RX + 1):
-        y0 = screen_top_at(x)
-        y1 = min(y0 + 8, screen_bottom_at(x))
-        d.line([(s(x), s(y0)), (s(x), s(y1))], fill=SCREEN_BAR, width=SS)
-    line(d, SCR_LX, SCR_LTY, SCR_RX, SCR_RTY, GREEN_DIM)
-    line(d, SCR_LX, SCR_LBY, SCR_RX, SCR_RBY, GREEN_DIM)
-    line(d, SCR_LX, SCR_LTY, SCR_LX, SCR_LBY, GREEN_DIM)
-    line(d, SCR_RX, SCR_RTY, SCR_RX, SCR_RBY, GREEN_DIM)
-    for i, c in enumerate((RED, YELLOW, GREEN)):
-        x = SCR_LX + 4 + i * 4
-        circle(d, x, screen_top_at(x) + 4, 1, c)
-    text(d, SCR_LX + 18, screen_top_at(SCR_LX + 18) + 0.5, "nyx@deepkit", DIM, 5.6)
-    rect(d, (LAP_LX + LAP_RX) // 2, LAP_LTY + 2, 1, 1, DIM)
-
-    for x in range(BASE_LX, BASE_RX + 1):
-        d.line([(s(x), s(base_top_at(x))), (s(x), s(base_bottom_at(x)))], fill=DESK2, width=SS)
-    line(d, BASE_LX, BASE_LTY, BASE_RX, BASE_RTY, EDGE)
-    line(d, BASE_LX, BASE_LBY, BASE_RX, BASE_RBY, EDGE)
-    line(d, BASE_LX, BASE_LTY, BASE_LX, BASE_LBY, EDGE)
-    line(d, BASE_RX, BASE_RTY, BASE_RX, BASE_RBY, EDGE)
+    rrect(d, BASE_X, BASE_Y, BASE_W, BASE_H, 2, DESK2)
+    line(d, BASE_X + 2, BASE_Y, BASE_X + BASE_W - 2, BASE_Y, EDGE)
     for row in range(2):
         for i in range(20):
-            kx = BASE_LX + 6 + i * 7
-            if kx + 4 > BASE_RX - 4:
+            kx = BASE_X + 6 + i * 7
+            if kx + 4 > BASE_X + BASE_W - 4:
                 break
-            rect(d, kx, base_top_at(kx) + 2 + row * 3, 4, 2, DIM)
+            rect(d, kx, BASE_Y + 2 + row * 3, 4, 2, DIM)
+    rrect(d, LAP_X, LAP_Y, LAP_W, LAP_H, 4, DESK2)
+    rrect(d, LAP_X, LAP_Y, LAP_W, LAP_H, 4, None, False, EDGE)
+    rect(d, SCR_X, SCR_Y, SCR_W, SCR_H, SCREEN)
+    rect(d, SCR_X - 1, SCR_Y - 1, SCR_W + 2, SCR_H + 2, GREEN_DIM, False)
+    rect(d, SCR_X, SCR_Y, SCR_W, 8, SCREEN_BAR)
+    for i, c in enumerate((RED, YELLOW, GREEN)):
+        circle(d, SCR_X + 4 + i * 4, SCR_Y + 4, 1, c)
+    text(d, SCR_X + 18, SCR_Y + 0.5, "nyx@deepkit", DIM, 5.6)
+    rect(d, LAP_X + LAP_W // 2, LAP_Y + 2, 1, 1, DIM)
+
 
 # ---------------------------------------------------------------------------
 # Terminal
@@ -379,21 +327,16 @@ def line_color(line):
     return GREEN
 
 
-def term_row_x(row):
-    return TERM_X + row // 2
-
-
 def draw_terminal(d, frame=0):
     lines = term_lines_for(frame)
     for i, ln in enumerate(lines):
         if not ln:
             continue
-        text(d, term_row_x(i), TERM_Y + i * TERM_LH, ln, line_color(ln), 5.6)
+        text(d, TERM_X, TERM_Y + i * TERM_LH, ln, line_color(ln), 5.6)
     # Cursor
     cur = lines[-1] if lines else ""
-    row = len(lines) - 1
-    cx = term_row_x(row) + min(len(cur), TERM_COLS - 1) * 6
-    cy = TERM_Y + row * TERM_LH
+    cx = TERM_X + min(len(cur), TERM_COLS - 1) * 6
+    cy = TERM_Y + (len(lines) - 1) * TERM_LH
     rect(d, cx, cy, 5, 7, GREEN)
 
 

@@ -19,11 +19,11 @@ W, H = 64, 64
 # Palette index 0 is transparent. The rest is ordered by role, not by hue.
 PALETTE = [
     (0, 0, 0),          # 0 transparent
-    (26, 20, 36),       # 1 outline
-    (58, 44, 78),       # 2 fur dark
-    (94, 74, 122),      # 3 fur
-    (126, 104, 154),    # 4 fur light
-    (164, 142, 190),    # 5 fur highlight
+    (16, 24, 38),       # 1 outline
+    (30, 48, 68),       # 2 fur dark
+    (52, 80, 108),      # 3 fur
+    (78, 114, 144),     # 4 fur light
+    (118, 158, 184),    # 5 fur highlight
     (242, 230, 214),    # 6 cream
     (214, 196, 178),    # 7 cream shadow
     (240, 138, 168),    # 8 pink
@@ -33,7 +33,7 @@ PALETTE = [
     (255, 255, 255),    # 12 white
     (242, 193, 78),     # 13 gold
     (95, 207, 160),     # 14 mint rim
-    (12, 12, 22),       # 15 shadow
+    (8, 12, 20),        # 15 shadow
 ]
 NAME = ["TRANSPARENT", "OUTLINE", "FUR_DARK", "FUR", "FUR_LIGHT", "FUR_HI",
         "CREAM", "CREAM_SHADOW", "PINK", "PINK_DARK", "MINT", "EYE_DARK",
@@ -42,132 +42,118 @@ C = {name: PALETTE[i] for i, name in enumerate(NAME)}
 
 
 def draw_cat(blink=False, paw_up=False):
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    """Flipper-style mascot: bold silhouette, few colours, clean face.
+
+    Everything is drawn at 4x and reduced with NEAREST, so curves keep hard
+    pixel edges instead of anti-aliased grey fringes.
+    """
+    S = 4
+    img = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
 
-    def ellipse(box, fill, outline=None, width=1):
-        d.ellipse(box, fill=C[fill], outline=C[outline] if outline else None, width=width)
+    def box(b):
+        return tuple(int(v * S) for v in b)
+
+    def pts(points):
+        return [(int(x * S), int(y * S)) for x, y in points]
+
+    def ellipse(b, fill, outline=None, width=1):
+        d.ellipse(
+            box(b),
+            fill=C[fill],
+            outline=C[outline] if outline else None,
+            width=max(1, int(width * S)),
+        )
 
     def poly(points, fill, outline=None, width=1):
-        d.polygon(points, fill=C[fill], outline=C[outline] if outline else None, width=width)
+        p = pts(points)
+        d.polygon(p, fill=C[fill])
+        if outline:
+            d.line(p + [p[0]], fill=C[outline], width=max(1, int(width * S)), joint="curve")
 
     def line(points, fill, width=1):
-        d.line(points, fill=C[fill], width=width, joint="curve")
+        d.line(pts(points), fill=C[fill], width=max(1, int(width * S)), joint="curve")
 
-    # --- body silhouette --------------------------------------------------
-    body = [(17, 31), (13, 40), (13, 53), (18, 61), (27, 63),
-            (40, 63), (50, 60), (55, 51), (53, 39), (45, 31), (35, 28), (24, 28)]
-    poly(body, "FUR", "OUTLINE")
+    def pixel(x, y, fill):
+        d.rectangle((int(x * S), int(y * S), int(x * S + S - 1), int(y * S + S - 1)), fill=C[fill])
 
-    # chest / belly light, then the darker back
-    ellipse((15, 37, 32, 58), "FUR_LIGHT")
-    ellipse((17, 39, 31, 57), "CREAM")
-    ellipse((18, 50, 28, 58), "CREAM_SHADOW")
-    poly([(38, 31), (48, 34), (54, 44), (53, 56), (44, 60), (36, 55)], "FUR_DARK")
+    # --- tail: one clean curl, no fur noise ------------------------------
+    line([(46, 60), (56, 58), (61, 52), (62, 44), (58, 37)], "OUTLINE", 7)
+    line([(46, 60), (56, 58), (61, 52), (62, 44), (58, 37)], "FUR_DARK", 5)
+    line([(48, 58), (57, 55), (60, 50), (60, 45), (58, 40)], "FUR", 2)
 
-    # --- haunch -----------------------------------------------------------
-    ellipse((34, 41, 58, 64), "FUR", "OUTLINE")
-    ellipse((36, 43, 50, 55), "FUR_LIGHT")
-    ellipse((46, 52, 58, 63), "FUR_DARK")
-    for sx in (40, 45, 50):
-        line([(sx, 45), (sx + 2, 49), (sx + 1, 53)], "FUR_DARK", 1)
-    ellipse((41, 58, 55, 64), "FUR_DARK")
-    ellipse((43, 60, 53, 64), "CREAM_SHADOW")
-    for tx in (45, 48, 51):
-        line([(tx, 61), (tx, 63)], "OUTLINE", 1)
+    # --- body: one rounded silhouette, cream chest ----------------------
+    ellipse((18, 28, 52, 64), "FUR", "OUTLINE", 2)
+    ellipse((34, 43, 53, 64), "FUR_DARK")
+    ellipse((23, 34, 37, 56), "CREAM")
+    ellipse((24, 48, 36, 59), "CREAM_SHADOW")
 
-    # --- tail, curling in front of the haunch ----------------------------
-    line([(50, 62), (60, 59), (64, 52), (63, 44), (59, 38)], "OUTLINE", 8)
-    line([(50, 62), (60, 59), (64, 52), (63, 44), (59, 38)], "FUR_DARK", 6)
-    line([(52, 61), (60, 57), (62, 51), (61, 45), (59, 40)], "FUR", 3)
-    ellipse((56, 36, 62, 42), "CREAM", "OUTLINE")
-    line([(57, 38), (59, 39), (60, 41)], "CREAM_SHADOW", 1)
+    # --- head and ears ---------------------------------------------------
+    ellipse((13, 5, 45, 33), "FUR", "OUTLINE", 2)
+    ellipse((15, 7, 33, 26), "FUR_LIGHT")
+    poly([(14, 15), (17, 1), (29, 10)], "FUR", "OUTLINE", 2)
+    poly([(31, 10), (42, 1), (45, 15)], "FUR", "OUTLINE", 2)
+    poly([(18, 12), (20, 5), (25, 10)], "PINK", "PINK_DARK", 1)
+    poly([(34, 10), (39, 5), (41, 12)], "PINK", "PINK_DARK", 1)
 
-    # --- front legs -------------------------------------------------------
-    # right (far) leg
-    poly([(22, 43), (31, 43), (33, 57), (31, 62), (23, 63), (20, 58)], "FUR", "OUTLINE")
-    ellipse((20, 57, 32, 64), "CREAM", "OUTLINE")
-    for tx in (23, 26, 29):
+    # --- muzzle, eyes, nose ---------------------------------------------
+    ellipse((19, 22, 39, 33), "CREAM")
+    ellipse((21, 28, 33, 33), "CREAM_SHADOW")
+    if blink:
+        line([(18, 20), (22, 23), (25, 23), (27, 20)], "OUTLINE", 2)
+        line([(31, 20), (34, 23), (37, 23), (39, 20)], "OUTLINE", 2)
+    else:
+        for ex in (18, 31):
+            ellipse((ex, 14, ex + 8, 24), "WHITE", "OUTLINE", 1)
+            ellipse((ex + 2, 15, ex + 6, 23), "MINT")
+            ellipse((ex + 3, 16, ex + 5, 22), "EYE_DARK")
+            pixel(ex + 2, 16, "WHITE")
+            line([(ex - 1, 13), (ex + 4, 12), (ex + 8, 13)], "OUTLINE", 1)
+    poly([(26, 24), (30, 24), (28, 27)], "PINK", "OUTLINE", 1)
+    line([(28, 27), (25, 29)], "OUTLINE", 1)
+    line([(28, 27), (31, 29)], "OUTLINE", 1)
+
+    # --- whiskers: two per side, foreshortened on the screen side -------
+    for yy, end in ((23, 18), (26, 22), (29, 26)):
+        line([(19, yy), (13, end)], "CREAM", 1)
+        line([(39, yy), (46, end)], "CREAM", 1)
+
+    # --- front legs and paws --------------------------------------------
+    poly([(27, 45), (35, 45), (36, 58), (34, 63), (27, 63), (24, 58)], "FUR", "OUTLINE", 2)
+    ellipse((25, 57, 37, 64), "CREAM", "OUTLINE", 2)
+    for tx in (28, 31, 34):
         line([(tx, 59), (tx, 63)], "OUTLINE", 1)
 
-    # left (near) arm: reaches the keyboard, or lifts while typing
     if paw_up:
-        line([(21, 42), (18, 47), (15, 49)], "OUTLINE", 7)
-        line([(21, 42), (18, 47), (15, 49)], "FUR", 5)
-        ellipse((10, 47, 20, 55), "CREAM", "OUTLINE")
-        for tx in (12, 15, 18):
-            line([(tx, 50), (tx, 53)], "OUTLINE", 1)
+        poly([(18, 42), (22, 42), (18, 48), (13, 54), (12, 52), (15, 46)],
+             "FUR_LIGHT", "OUTLINE", 2)
+        ellipse((12, 49, 24, 58), "CREAM", "OUTLINE", 2)
+        for tx in (14, 17, 20):
+            line([(tx, 51), (tx, 54)], "OUTLINE", 1)
     else:
-        line([(21, 42), (16, 53), (10, 61)], "OUTLINE", 7)
-        line([(21, 42), (16, 53), (10, 61)], "FUR", 5)
-        ellipse((1, 57, 14, 63), "CREAM", "OUTLINE")
-        for tx in (4, 7, 10, 13):
-            line([(tx, 60), (tx, 62)], "OUTLINE", 1)
+        poly([(18, 42), (22, 42), (18, 48), (13, 56), (12, 60), (14, 60), (17, 50)],
+             "FUR_LIGHT", "OUTLINE", 2)
+        ellipse((0, 57, 16, 64), "CREAM", "OUTLINE", 2)
+        for tx in (3, 6, 9, 12, 15):
+            line([(tx, 60), (tx, 63)], "OUTLINE", 1)
 
-    # --- ears -------------------------------------------------------------
-    poly([(12, 15), (16, 0), (27, 10)], "FUR", "OUTLINE")
-    poly([(29, 10), (40, 0), (44, 15)], "FUR", "OUTLINE")
-    poly([(16, 12), (18, 3), (24, 10)], "PINK", "PINK_DARK")
-    poly([(33, 10), (38, 3), (41, 12)], "PINK", "PINK_DARK")
+    # --- collar and tag --------------------------------------------------
+    d.rounded_rectangle(
+        box((21, 32, 41, 36)),
+        radius=2 * S,
+        fill=C["PINK"],
+        outline=C["PINK_DARK"],
+        width=max(1, S),
+    )
+    d.rectangle(box((29, 35, 33, 39)), fill=C["GOLD"], outline=C["OUTLINE"], width=max(1, S))
 
-    # --- head -------------------------------------------------------------
-    ellipse((11, 4, 45, 34), "FUR", "OUTLINE")
-    # lit side and shadow side
-    ellipse((13, 6, 33, 27), "FUR_LIGHT")
-    poly([(40, 9), (45, 17), (43, 28), (37, 31), (35, 26)], "FUR_DARK")
-    # forehead tabby marks
-    line([(26, 6), (26, 12)], "FUR_DARK", 1)
-    line([(22, 7), (21, 13)], "FUR_DARK", 1)
-    line([(30, 7), (31, 13)], "FUR_DARK", 1)
-    # cheek fluff
-    line([(13, 20), (10, 23), (13, 25)], "FUR_LIGHT", 1)
-    line([(43, 20), (46, 23), (43, 26)], "FUR_DARK", 1)
+    # --- one mint rim light, one fur highlight --------------------------
+    line([(12, 12), (12, 26)], "MINT_RIM", 1)
+    line([(14, 7), (17, 4)], "MINT_RIM", 1)
+    line([(20, 8), (24, 7)], "FUR_HI", 1)
+    line([(38, 48), (42, 50)], "FUR_HI", 1)
 
-    # muzzle
-    ellipse((14, 21, 38, 34), "CREAM")
-    ellipse((16, 28, 30, 34), "CREAM_SHADOW")
-    poly([(21, 23), (26, 23), (23, 26)], "PINK", "OUTLINE")
-    line([(23, 26), (19, 29)], "OUTLINE", 1)
-    line([(23, 26), (27, 29)], "OUTLINE", 1)
-    line([(23, 26), (23, 28)], "OUTLINE", 1)
-
-    # eyes
-    if blink:
-        line([(16, 20), (19, 22), (22, 22), (24, 20)], "OUTLINE", 1)
-        line([(31, 20), (34, 22), (37, 22), (39, 20)], "OUTLINE", 1)
-        line([(16, 18), (19, 17), (22, 18)], "FUR_DARK", 1)
-        line([(31, 18), (34, 17), (37, 18)], "FUR_DARK", 1)
-    else:
-        for ex in (16, 31):
-            ellipse((ex, 15, ex + 8, 23), "MINT", "OUTLINE")
-            # pupils sit toward the screen, so the cat reads as looking at the code
-            ellipse((ex + 2, 16, ex + 4, 22), "EYE_DARK")
-            d.point((ex + 1, 16), fill=C["WHITE"])
-            d.point((ex + 1, 17), fill=C["WHITE"])
-            line([(ex - 1, 14), (ex + 4, 13), (ex + 8, 14)], "OUTLINE", 1)
-
-    # whiskers
-    for yy, end in ((24, 22), (26, 26), (28, 30)):
-        # the left whiskers are foreshortened: the cat is turned toward the screen
-        line([(15, yy), (10, end)], "CREAM", 1)
-        line([(37, yy), (49, end)], "CREAM", 1)
-
-    # collar and tag
-    d.rounded_rectangle((17, 32, 40, 37), radius=2, fill=C["PINK"], outline=C["PINK_DARK"])
-    d.rectangle((27, 36, 31, 40), fill=C["GOLD"], outline=C["OUTLINE"])
-
-    # --- rim light from the laptop ---------------------------------------
-    line([(13, 12), (13, 24)], "MINT_RIM", 1)
-    line([(15, 8), (18, 5)], "MINT_RIM", 1)
-    line([(13, 39), (14, 52)], "MINT_RIM", 1)
-    line([(10, 58), (14, 51)], "MINT_RIM", 1)
-    # a few fur strokes
-    line([(19, 7), (22, 6)], "FUR_HI", 1)
-    line([(39, 46), (43, 48)], "FUR_HI", 1)
-    line([(55, 53), (58, 50)], "FUR_LIGHT", 1)
-
-    return img
-
+    return img.resize((W, H), Image.NEAREST)
 
 def to_indices(img):
     idx = []
