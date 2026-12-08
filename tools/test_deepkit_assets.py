@@ -35,8 +35,13 @@ def main():
     preview = read("tools/deepkit_preview.py")
     for pattern in (
         r"^CAT_X, CAT_Y = 165, 40$",
-        r"^SCR_X, SCR_Y, SCR_W, SCR_H = 66, 40, 108, 56$",
-        r"^TERM_X, TERM_Y, TERM_COLS, TERM_ROWS, TERM_LH = 69, 50, 17, 5, 8$",
+        r"^SCR_LX, SCR_RX = 68, 174$",
+        r"^SCR_LTY, SCR_RTY = 44, 40$",
+        r"^SCR_LBY, SCR_RBY = 93, 96$",
+        r"^TERM_X, TERM_Y, TERM_COLS, TERM_ROWS, TERM_LH = 69, 52, 17, 5, 8$",
+        r"^BASE_LX, BASE_RX = 52, 200$",
+        r"^BASE_LTY, BASE_RTY = 96, 98$",
+        r"^BASE_LBY, BASE_RBY = 102, 106$",
     ):
         assert re.search(pattern, preview, re.M), pattern
 
