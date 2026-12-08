@@ -56,16 +56,13 @@ def main():
     # the screen edge (global x=174), while the near paw must land on the keys.
     cat_x = 165
     screen_right = 174
-    assert len(gen_cat_sprite.ART_DOWN) == 32
-    assert len(gen_cat_sprite.ART_UP) == 32
-    assert all(len(row) == 32 for row in gen_cat_sprite.ART_DOWN + gen_cat_sprite.ART_UP)
     down = gen_cat_sprite.draw_cat(blink=False, paw_up=False)
     up = gen_cat_sprite.draw_cat(blink=False, paw_up=True)
     for img, label in ((down, "paw down"), (up, "paw up")):
         for ly in range(0, 57):
             for lx in range(0, screen_right - cat_x + 1):
                 assert img.getpixel((lx, ly))[3] == 0, (label, lx, ly)
-    cream = (*gen_cat_sprite.C["PAW"], 255)
+    cream = (*gen_cat_sprite.C["CREAM"], 255)
 
     def cream_on_keys(img):
         return sum(

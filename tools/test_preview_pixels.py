@@ -21,7 +21,7 @@ def main():
     assert at(dp.SCR_X + 2, dp.SCR_Y - 2) != dp.SCREEN, "screen outside"
     assert at(dp.BASE_X + 8, dp.BASE_Y + 1) == dp.DESK2, "keyboard slab"
 
-    cream_rgb = dp.cat_sprite.C["PAW"]
+    cream_rgb = dp.cat_sprite.C["CREAM"]
     cream = 0
     for x in range(dp.CAT_X, dp.CAT_X + 32):
         for y in range(97, 105):
