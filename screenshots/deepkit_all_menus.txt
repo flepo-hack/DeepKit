@@ -18,7 +18,7 @@ Extras              12 items  3 page(s)
 Pin Tools            6 items  2 page(s)
 System              58 items  12 page(s)
 WiFi Attacks        22 items  5 page(s)
-Epson Projector     48 items  10 page(s)
+Epson Projector     42 items  9 page(s)
 
 Main screens: boot, home, rail, grid,
 list, carousel, dialog, deep sleep.

@@ -109,15 +109,18 @@ void drawBootCat(int cx, int cy) {
     dkDrawIconCentered(DK_ICON_CAT, cx, cy, SIZE, C_BLACK);
     const int x0 = cx - SIZE / 2;
     const int y0 = cy - SIZE / 2;
-    const int eye = SIZE / 16;
+    // The v5 glyph's eye holes are wide-set and asymmetric. Cover them and
+    // draw a centred, symmetric pair (glyph columns 5 and 10).
+    tft.fillRect(x0 + 11, y0 + 23, 6, 6, C_BLACK);
+    tft.fillRect(x0 + 51, y0 + 23, 6, 6, C_BLACK);
     auto drawEye = [&](int ex) {
-        const int ex0 = x0 + ex * eye - 1;
-        const int ey0 = y0 + 6 * eye - 1;
-        tft.fillRect(ex0, ey0, eye + 2, eye + 2, C_WHITE);
+        const int ex0 = x0 + ex;
+        const int ey0 = y0 + 23;
+        tft.fillRect(ex0, ey0, 6, 6, C_WHITE);
         tft.fillRect(ex0 + 2, ey0 + 2, 2, 2, C_RED);
     };
-    drawEye(3);
-    drawEye(13);
+    drawEye(19);
+    drawEye(39);
 }
 
 // "DeepKit <red dot> S3" at text size 1. A real bullet glyph is not in the

@@ -13,7 +13,7 @@ list.
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
 | `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - bare-StickS3 build. RF, NRF24, LoRa, FM, GPS, RFID and Ethernet are removed from the menu, pin settings, startup apps, file actions and serial CLI. |
 
-Current images: full **4,821,488 B**, lite **4,334,928 B**. The app uses 93%
+Current images: full **4,820,448 B**, lite **4,333,888 B**. The app uses 93%
 of the 5 MB factory partition (lite: 84%). The boot cat is the v5
 `DK_ICON_CAT` glyph, a 16x16 1-bit icon drawn at 64px with a white outline and
 white eyes with red pupils; the boot animation is procedural and the 56-icon set is 1-bit, so
@@ -180,23 +180,24 @@ jammer is **active**.
 
 ### Epson projector IR - built in
 
-**Menu:** IR -> Epson Projector. NECext, IRDB "Epson Projector" profile.
-Two addresses are offered because some Epson remotes use the alternate one:
-`83 55` (IRDB device 131/85) and `81 03`.
+**Menu:** IR -> Epson Projector. NECext. The `83 55` table is checked against
+the Flipper-IRDB Epson EB-695Wi profile and the Epson PowerLite code table.
+The `81 03` address uses its confirmed `F0 0F` power toggle; it does not reuse
+the `83 55` table.
 
-**Shutdown:** `Shutdown (all codes)` sends Power Off + Power toggle on both
-addresses. The top level also has Power Off (`91 6E`), Power toggle
-(`90 6F`), Freeze (`92 6D`) and A/V Mute (`93 6C`) for both addresses.
+**Shutdown:** `Shutdown (all codes)` sends discrete Power Off (`91 6E`) to
+both addresses. It never sends a toggle, so it cannot turn the projector back
+on. The top level also has Power Off, Power toggle (`90 6F`), Freeze
+(`92 6D`) and A/V Mute (`93 6C`) on `83 55`.
 
-**Full remote:** `Full remote (83 55)` and `Full remote (81 03)` list the
-whole IRDB profile:
+**Full remote:** `Full remote (83 55)` lists the verified table:
 
 | Button | Code | Button | Code |
 | --- | --- | --- | --- |
 | Power (toggle) | `90 6F` | Power Off | `91 6E` |
 | Freeze | `92 6D` | A/V Mute | `93 6C` |
-| Source Search | `8C 73` | Video | `70 8F` |
-| Input A / Component | `71 8E` | D4 / SCART | `72 8D` |
+| Source Search | `8C 73` | Video / HDMI | `70 8F` |
+| Input A / Component | `71 8E` | D4 / SCART | `7E 81` |
 | HDMI 1 | `73 8C` | HDMI 2 | `77 88` |
 | USB | `76 89` | Computer | `94 6B` |
 | S-Video | `9C 63` | Input B / PC | `9D 62` |
@@ -206,19 +207,18 @@ whole IRDB profile:
 | Down | `B2 4D` | Left | `B3 4C` |
 | Right | `B1 4E` | Aspect | `8A 75` |
 | Color Mode | `8F 70` | Memory | `8B 74` |
-| Zoom | `8E 71` | Gamma | `7E 81` |
-| S. Tone | `2A D5` | Contrast | `2C D3` |
-| Color Temp | `2D D2` | Volume Up | `98 67` |
-| Volume Down | `99 66` | Help | `95 6A` |
-| Pattern | `96 69` | User | `9F 60` |
+| Zoom In | `88 77` | Zoom Out | `89 76` |
+| Contrast | `2C D3` | Color Temp | `2D D2` |
+| Volume Up | `98 67` | Volume Down | `99 66` |
+| Home / Help | `95 6A` | User | `9F 60` |
 
-**Shut down:** Power Off (`91 6E`) or Power toggle (`90 6F`); the
-`Shutdown (all codes)` entry blasts both addresses.
+**Shut down:** Power Off (`91 6E`) or Power toggle (`90 6F`). The
+`Shutdown (all codes)` entry sends only the discrete off code.
 **Screen mirroring:** LAN / Screen Mirror (`74 8B`) is the remote's LAN button;
-it selects Screen Mirroring on models that have that source. It is not in the
-IRDB CSV, so it is a model-dependent extra.
-**Correction:** the old menu called `70 8F` "HDMI"; the IRDB says `70 8F` is
-Video and HDMI 1 is `73 8C`. Both are now labelled correctly.
+it selects Screen Mirroring on models that have that source.
+**Correction:** `70 8F` is Video / HDMI, not a dedicated HDMI 1. HDMI 1 is
+`73 8C`. The old D4 code `72 8D` was wrong; the PowerLite table gives `7E 81`.
+The old Gamma entry duplicated `7E 81`, so it is gone.
 
 ### Ethernet - needs a W5500 module
 

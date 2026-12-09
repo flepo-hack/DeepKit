@@ -92,9 +92,10 @@ routes.
 - **Android browsers do not expose Web Serial.** The browser flasher works on
   Chrome/Edge desktop and ChromeOS. On Android use USB-OTG with Termux and
   `flash.py`, or a computer.
-- **Epson IR is model-dependent.** Both `83 55` and `81 03` are available.
-  `LAN / Screen Mirror` only works on models that have that source. Use IR
-  Read if a button does not respond.
+- **Epson IR is model-dependent.** The verified table is on `83 55`; the
+  `81 03` address has only its confirmed `F0 0F` power toggle. `LAN / Screen
+  Mirror` only works on models that have that source. Use IR Read if a button
+  does not respond.
 - **External modules.** RF/Sub-GHz, NRF24, LoRa, FM, GPS, RFID/NFC, Ethernet
   and some Pin Tools need hardware that is not on the bare StickS3. The lite
   image hides those menus; the code remains reachable from serial/JS.

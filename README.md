@@ -71,10 +71,10 @@ Full guide, phone/Termux steps, recovery and the 8 MB partition limit:
   `DeepKitNet` / `deepkitnet`, open `http://172.0.0.1` or
   `http://deepkit.local`. Live screen mirror, terminal, file manager, upload,
   system info and reboot from a browser.
-- **Epson projector IR** - **IR -> Epson Projector** has the full IRDB profile
-  (36 NECext codes) for both `83 55` and `81 03`, a `Shutdown (all codes)`
-  blast, and power/freeze/A/V mute shortcuts. HDMI 1 is `73 8C`; `70 8F` is
-  Video.
+- **Epson projector IR** - **IR -> Epson Projector** has the verified
+  EB-695Wi table (34 NECext codes) on `83 55`, the confirmed `81 03` power
+  toggle (`F0 0F`), and a safe discrete-off shutdown. HDMI 1 is `73 8C`;
+  `70 8F` is Video / HDMI.
 - **All Bruce modules** - WiFi, Bluetooth, RF, NRF24, LoRa, FM, IR, Ethernet,
   GPS, RFID, Files, Scripts, Clock, Extras, Pin Tools and System.
 - **Power** - 30 s idle enters real deep sleep: display and backlight off,
@@ -98,7 +98,7 @@ Full list: [`FEATURES.md`](FEATURES.md). Bugs and limits: [`BUGS.md`](BUGS.md).
   has no external modules.
 
 Both images share the same UI, cat, icons and flashing tools. Current sizes:
-full **4,821,488 B**, lite **4,334,928 B**. `SHA256SUMS` contains the checksums.
+full **4,820,448 B**, lite **4,333,888 B**. `SHA256SUMS` contains the checksums.
 
 ## Build from source
 
@@ -142,6 +142,7 @@ python3 tools/deepkit_preview.py      # boot, home, rail, grid, menus, dialog
 python3 tools/gen_menu_shots.py       # every menu + deepkit_all_menus.png contact sheet
 python3 tools/test_deepkit_assets.py  # icons, v5 Nyx glyph, layout constants
 python3 tools/test_preview_pixels.py  # boot/home pixels, white eyes/red pupils, caption, rail
+python3 tools/test_epson_codes.py      # Epson table, inverse pairs, raw NECext match
 python3 tools/test_lite_scope.py      # lite image has no external-module UI
 ```
 

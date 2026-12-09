@@ -12,9 +12,10 @@ struct EpsonCode {
 
 // IRDB "Epson Projector" (NEC2, device 131 = 0x83, subdevice 85 = 0x55).
 // 0x91 is Power Off, 0x90 is Power toggle, 0x92 Freeze, 0x93 A/V Mute.
-// Some Epson remotes use 81 03; both addresses are offered.
+// Some Epson remotes use 81 03; its confirmed power code is F0 0F.
 const char *EPSON_ADDR = "83 55";
 const char *EPSON_ALT = "81 03";
+const char *EPSON_ALT_POWER = "F0 0F";
 
 const EpsonCode EPSON_CODES[] = {
     {"Power (toggle)",     "90 6F"},
@@ -22,9 +23,9 @@ const EpsonCode EPSON_CODES[] = {
     {"Freeze",             "92 6D"},
     {"A/V Mute",           "93 6C"},
     {"Source Search",      "8C 73"},
-    {"Video",              "70 8F"},
+    {"Video / HDMI",       "70 8F"},
     {"Input A / Component","71 8E"},
-    {"D4 / SCART",         "72 8D"},
+    {"D4 / SCART",         "7E 81"},
     {"HDMI 1",             "73 8C"},
     {"HDMI 2",             "77 88"},
     {"USB",                "76 89"},
@@ -43,15 +44,13 @@ const EpsonCode EPSON_CODES[] = {
     {"Aspect",             "8A 75"},
     {"Color Mode",         "8F 70"},
     {"Memory",             "8B 74"},
-    {"Zoom",               "8E 71"},
-    {"Gamma",              "7E 81"},
-    {"S. Tone",            "2A D5"},
+    {"Zoom In",            "88 77"},
+    {"Zoom Out",           "89 76"},
     {"Contrast",           "2C D3"},
     {"Color Temp",         "2D D2"},
     {"Volume Up",          "98 67"},
     {"Volume Down",        "99 66"},
-    {"Help",               "95 6A"},
-    {"Pattern",            "96 69"},
+    {"Home / Help",        "95 6A"},
     {"User",               "9F 60"},
 };
 
@@ -69,14 +68,11 @@ void epsonCodes(const char *addr) {
 }
 
 void shutdownAll() {
-    // Blast every known power code: off + toggle on both addresses.
+    // Discrete off on both addresses. Do not send a toggle afterwards: a
+    // projector that accepted the off code would turn back on.
     sendCode(EPSON_ADDR, "91 6E");
     delay(150);
     sendCode(EPSON_ALT, "91 6E");
-    delay(150);
-    sendCode(EPSON_ADDR, "90 6F");
-    delay(150);
-    sendCode(EPSON_ALT, "90 6F");
 }
 
 } // namespace
@@ -88,12 +84,8 @@ void epsonMenu() {
         {"Power toggle (83 55)", []() { sendCode(EPSON_ADDR, "90 6F"); }},
         {"Freeze (83 55)", []() { sendCode(EPSON_ADDR, "92 6D"); }},
         {"A/V Mute (83 55)", []() { sendCode(EPSON_ADDR, "93 6C"); }},
-        {"Power Off (81 03)", []() { sendCode(EPSON_ALT, "91 6E"); }},
-        {"Power toggle (81 03)", []() { sendCode(EPSON_ALT, "90 6F"); }},
-        {"Freeze (81 03)", []() { sendCode(EPSON_ALT, "92 6D"); }},
-        {"A/V Mute (81 03)", []() { sendCode(EPSON_ALT, "93 6C"); }},
+        {"Power toggle (81 03)", []() { sendCode(EPSON_ALT, EPSON_ALT_POWER); }},
         {"Full remote (83 55)", []() { epsonCodes(EPSON_ADDR); }},
-        {"Full remote (81 03)", []() { epsonCodes(EPSON_ALT); }},
         {"Back", []() {}},
     };
     loopOptions(opts, MENU_TYPE_SUBMENU, "Epson Projector");

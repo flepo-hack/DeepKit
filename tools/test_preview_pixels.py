@@ -43,6 +43,17 @@ def main():
     assert count_where(boot, is_red, 42, 38, 96, 50) > 4, "boot cat has no red pupils"
     assert count_where(home, is_red, 95, 42, 150, 54) > 4, "home cat has no red pupils"
 
+    def assert_centered(img, cx, y0, y1):
+        xs = [x for x in range(cx - 45, cx + 45) for y in range(y0, y1) if is_red(at(img, x, y))]
+        left = [x for x in xs if x < cx]
+        right = [x for x in xs if x > cx]
+        assert left and right, (cx, len(left), len(right))
+        mid = ((min(left) + max(left)) / 2 + (min(right) + max(right)) / 2) / 2
+        assert abs(mid - cx) <= 2, (mid, cx, min(left), max(left), min(right), max(right))
+
+    assert_centered(boot, dp.BOOT_W // 2, 35, 55)
+    assert_centered(home, dp.W // 2, 38, 60)
+
     # Boot screen: portrait, wordmark/subtitle/bar sit under the cat.
     assert count_where(boot, is_white, 20, 88, 115, 106) > 20, "DEEPKIT wordmark missing"
     assert count(boot, dp.GREEN, 36, 127, 100, 130) > 10, "progress bar missing"
