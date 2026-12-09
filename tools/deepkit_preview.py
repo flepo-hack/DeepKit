@@ -43,7 +43,7 @@ GREEN_DIM = (40, 170, 100)
 CYAN = (80, 230, 255)
 MAGENTA = (255, 70, 150)
 WHITE = (240, 245, 255)
-RED = (255, 80, 80)
+RED = (255, 0, 0)
 BLACK = (0, 0, 0)
 PRI = (189, 0, 255)
 YELLOW = (255, 220, 110)
@@ -230,9 +230,13 @@ def draw_boot_cat(img, cx, cy):
     x0, y0 = cx - size // 2, cy - size // 2
     eye = size // 16
     for ex in (3, 13):
+        ex0, ey0 = x0 + ex * eye - 1, y0 + 6 * eye - 1
         d.rectangle(
-            [s(x0 + ex * eye - 1), s(y0 + 6 * eye - 1),
-             s(x0 + ex * eye + eye + 1) - 1, s(y0 + 6 * eye + eye + 1) - 1],
+            [s(ex0), s(ey0), s(ex0 + eye + 2) - 1, s(ey0 + eye + 2) - 1],
+            fill=WHITE,
+        )
+        d.rectangle(
+            [s(ex0 + 2), s(ey0 + 2), s(ex0 + 4) - 1, s(ey0 + 4) - 1],
             fill=RED,
         )
 

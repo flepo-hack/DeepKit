@@ -3,7 +3,7 @@
 
 #include <globals.h>
 
-// Boot screen: the v5 boot Nyx glyph (black cat, red eyes, white outline) sits
+// Boot screen: the v5 boot Nyx glyph (black cat, white eyes/red pupils, white outline) sits
 // above the DeepKit wordmark, which types itself in; a progress bar fills.
 // Any key skips it.
 void deepkitBootScreen();

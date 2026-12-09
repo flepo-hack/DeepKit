@@ -44,6 +44,7 @@ def main():
         assert const in ui, const
     for needle in ("drawBootCat", "drawBrandCaption", "DK_ICON_CAT", "C_BLACK", "C_RED", '"DeepKit"', '"S3"'):
         assert needle in ui, needle
+    assert "C_RED = 0xF800" in ui, "eye red is not pure red"
     for old in ("pawDown", "termTick", "deepkit_cat_sprite", "TERM_COLS", "LAP_X",
                 "DK_BOOT_CAT", "deepkit_boot_cat", "BOOT_SHIFT"):
         assert old not in ui, old
@@ -68,7 +69,7 @@ def main():
     ):
         assert not os.path.exists(os.path.join(ROOT, path)), path
 
-    print("ok: %d icons, v5 boot Nyx glyph, black cat/red eyes, layout constants match, old sprites gone"
+    print("ok: %d icons, v5 boot Nyx glyph, black cat/white eyes/red pupils, layout constants match, old sprites gone"
           % len(gen_icons.ICONS))
 
 

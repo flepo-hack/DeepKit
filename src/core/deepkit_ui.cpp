@@ -15,7 +15,7 @@
 //
 // The old hacker-room scene typed on a laptop and is gone. The boot and home
 // screens use the v5 boot Nyx glyph (DK_ICON_CAT), drawn as a black cat with a
-// white outline and red eyes. The small "DeepKit / S3" wordmark sits under the
+// white outline, white eyes and red pupils. The small "DeepKit / S3" wordmark sits under the
 // home cat. The category rail is still a launcher, not part of the cat art.
 // ---------------------------------------------------------------------------
 
@@ -34,7 +34,7 @@ constexpr uint16_t C_GREEN_DIM = 0x2D4C;
 constexpr uint16_t C_CYAN = 0x573F;
 constexpr uint16_t C_MAGENTA = 0xFA32;
 constexpr uint16_t C_WHITE = 0xF7BF;
-constexpr uint16_t C_RED = 0xFA8A;
+constexpr uint16_t C_RED = 0xF800;  // pure red, not the old coral
 constexpr uint16_t C_BLACK = 0x0000;
 
 constexpr int FOOT_Y = 120;
@@ -97,9 +97,10 @@ int drawKeycap(int x, int y, const char *key, const char *action, uint16_t fg) {
 }
 
 // ---------------------------------------------------------------------------
-// Boot cat: the v5 boot Nyx glyph, black with a white outline and red eyes.
-// The 70 px white layer is the border; the 64 px black layer is the cat. The
-// eyes sit in the icon's eye holes at glyph pixels (3, 6) and (13, 6).
+// Boot cat: the v5 boot Nyx glyph, black with a white outline. The eyes are
+// white 6x6 sockets with 2x2 pure-red pupils, at glyph pixels (3, 6) and
+// (13, 6). The 70 px white layer is the border; the 64 px black layer is the
+// cat.
 // ---------------------------------------------------------------------------
 void drawBootCat(int cx, int cy) {
     constexpr int SIZE = 64;
@@ -109,8 +110,14 @@ void drawBootCat(int cx, int cy) {
     const int x0 = cx - SIZE / 2;
     const int y0 = cy - SIZE / 2;
     const int eye = SIZE / 16;
-    tft.fillRect(x0 + 3 * eye - 1, y0 + 6 * eye - 1, eye + 2, eye + 2, C_RED);
-    tft.fillRect(x0 + 13 * eye - 1, y0 + 6 * eye - 1, eye + 2, eye + 2, C_RED);
+    auto drawEye = [&](int ex) {
+        const int ex0 = x0 + ex * eye - 1;
+        const int ey0 = y0 + 6 * eye - 1;
+        tft.fillRect(ex0, ey0, eye + 2, eye + 2, C_WHITE);
+        tft.fillRect(ex0 + 2, ey0 + 2, 2, 2, C_RED);
+    };
+    drawEye(3);
+    drawEye(13);
 }
 
 // "DeepKit <red dot> S3" at text size 1. A real bullet glyph is not in the

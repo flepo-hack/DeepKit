@@ -35,13 +35,13 @@ def main():
     assert boot.size == (dp.BOOT_W * dp.SS, dp.BOOT_H * dp.SS), boot.size
     assert home.size == (dp.W * dp.SS, dp.H * dp.SS), home.size
 
-    # The v5 boot Nyx glyph is a black cat with a white outline and red eyes.
+    # The v5 boot Nyx glyph is a black cat with a white outline, white eyes and red pupils.
     assert count(boot, dp.BLACK, 30, 12, 105, 88) > 100, "boot cat is not black"
     assert count(home, dp.BLACK, 82, 16, 158, 92) > 100, "home cat is not black"
     assert count_where(boot, is_white, 30, 12, 105, 88) > 30, "boot cat has no white outline"
     assert count_where(home, is_white, 82, 16, 158, 92) > 30, "home cat has no white outline"
-    assert count_where(boot, is_red, 42, 38, 96, 50) > 20, "boot cat has no red eyes"
-    assert count_where(home, is_red, 95, 42, 150, 54) > 20, "home cat has no red eyes"
+    assert count_where(boot, is_red, 42, 38, 96, 50) > 4, "boot cat has no red pupils"
+    assert count_where(home, is_red, 95, 42, 150, 54) > 4, "home cat has no red pupils"
 
     # Boot screen: portrait, wordmark/subtitle/bar sit under the cat.
     assert count_where(boot, is_white, 20, 88, 115, 106) > 20, "DEEPKIT wordmark missing"
@@ -73,7 +73,7 @@ def main():
     for new in ("drawBootCat", "drawBrandCaption", "DK_ICON_CAT", "C_BLACK", "C_RED", '"DeepKit"', '"S3"'):
         assert new in ui, new
 
-    print("ok: 135x240 boot, 240x135 home, v5 black Nyx/red eyes/white outline, caption/rail present")
+    print("ok: 135x240 boot, 240x135 home, v5 black Nyx/white eyes/red pupils/white outline, caption/rail present")
 
 
 if __name__ == "__main__":
