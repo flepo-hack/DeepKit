@@ -13,10 +13,11 @@ list.
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
 | `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - bare-StickS3 build. RF, NRF24, LoRa, FM, GPS, RFID and Ethernet are removed from the menu, pin settings, startup apps, file actions and serial CLI. |
 
-Current images: full **4,823,584 B**, lite **4,337,024 B**. The app uses 93%
-of the 5 MB factory partition (lite: 84%). The boot cat is the original Nyx,
-a 64x64 4-bit sprite (2048 bytes), the boot animation is procedural and the 56-icon set is
-1-bit, so the visual layer stays small.
+Current images: full **4,821,408 B**, lite **4,334,848 B**. The app uses 93%
+of the 5 MB factory partition (lite: 84%). The boot cat is the v5
+`DK_ICON_CAT` glyph, a 16x16 1-bit icon drawn at 64px with a white outline and
+red eyes; the boot animation is procedural and the 56-icon set is 1-bit, so
+the visual layer stays small.
 
 `installer.bat` and `flash.sh` ask which image to flash. **Lite is the
 default.** The installer cannot detect modules over USB, so choose lite
@@ -82,7 +83,7 @@ serial CLI commands.
 | 13 | Clock | Clock, timer, back/exit | Built in (no battery RTC) |
 | 14 | Extras | USB HID, USB keyboard/clicker/U2F, Shark Game, microphone, record, spectrum, QR, Key Reader | Mostly built in |
 | 15 | Pin Tools | I2C scan, SPI scan, serial monitor, JTAG scan, measure | Built in (probes) |
-| 16 | Nyx | Original Nyx sprite recolored white with red eyes, DeepKit / S3 wordmark, category rail | Built in |
+| 16 | Nyx | v5 boot Nyx glyph: black cat, red eyes, white outline, DeepKit / S3 wordmark, category rail | Built in |
 | 17 | System | Clock, brightness, Web UI, auto sleep, idle CPU, deep sleep, display/UI, LED, audio, power, about | Built in |
 
 ## Category details
@@ -305,13 +306,13 @@ target board.
 **What it does:** a procedural boot animation, the static boot-cat home screen
 and the category rail/grid.
 
-- **Boot:** the recolored Nyx sits above `DEEPKIT`, which types itself in with
+- **Boot:** the v5 boot Nyx sits above `DEEPKIT`, which types itself in with
   a cursor; a progress bar fills and `booting nyx...` appears. Any key skips
-  it. The cat is a 64x64 4-bit sprite; the wordmark, cursor and bar are drawn
-  from primitives.
-- **Nyx (home screen):** the same static Nyx, with the small
+  it. The cat is the `DK_ICON_CAT` glyph; the wordmark, cursor and bar are
+  drawn from primitives.
+- **Nyx (home screen):** the same v5 boot Nyx, with the small
   **DeepKit / S3** wordmark underneath. The typing scene, laptop, terminal and
-  paw animation are gone. The cat has red eyes, a red collar and a gold tag.
+  paw animation are gone. The cat is black with a white outline and red eyes.
 - **Controls:** **M5** (short or long) slides the category rail in from the
   right; **Side** (short or long) leaves Nyx and opens the normal main menu.
   In the rail, **M5** next, **Side** previous, **hold M5** selects, **hold Side** closes, and
@@ -398,7 +399,7 @@ the Bruce base does not have.
 
 | Old feature | In DeepKit now? |
 | --- | --- |
-| Nyx home screen | **Yes** (original Nyx recolored white + category rail) |
+| Nyx home screen | **Yes** (v5 boot Nyx glyph, black cat/red eyes + category rail) |
 | Nyx XP / levels / bond / hunger / energy / passport | **No** (animations only) |
 | Command palette (108 commands, search) | **No** |
 | IR "search nearby" smart/step scan | **No** (Bruce has TV-B-Gone, Custom IR, Epson) |

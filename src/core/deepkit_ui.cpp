@@ -1,6 +1,5 @@
 #include "deepkit_ui.h"
 
-#include "deepkit_boot_cat.h"
 #include "deepkit_icons.h"
 #include "display.h"
 #include "main_menu.h"
@@ -14,10 +13,10 @@
 // ---------------------------------------------------------------------------
 // DeepKit boot and home screens.
 //
-// The old hacker-room scene typed on a laptop and is gone. The home screen is
-// the original Nyx sprite, recolored white with red eyes; the red collar and
-// gold tag are unchanged. The small "DeepKit / S3" wordmark sits underneath.
-// The category rail is still a launcher, not part of the cat art.
+// The old hacker-room scene typed on a laptop and is gone. The boot and home
+// screens use the v5 boot Nyx glyph (DK_ICON_CAT), drawn as a black cat with a
+// white outline and red eyes. The small "DeepKit / S3" wordmark sits under the
+// home cat. The category rail is still a launcher, not part of the cat art.
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -36,6 +35,7 @@ constexpr uint16_t C_CYAN = 0x573F;
 constexpr uint16_t C_MAGENTA = 0xFA32;
 constexpr uint16_t C_WHITE = 0xF7BF;
 constexpr uint16_t C_RED = 0xFA8A;
+constexpr uint16_t C_BLACK = 0x0000;
 
 constexpr int FOOT_Y = 120;
 constexpr int STAGE_TOP = 4;
@@ -43,7 +43,6 @@ constexpr int RAIL_W = 132;
 constexpr int RAIL_ROWS = 7;
 constexpr int CAT_Y = 54;
 constexpr int CAPTION_Y = 96;
-constexpr int BOOT_SHIFT = 46;
 
 uint32_t lastKey = 0;
 
@@ -98,27 +97,20 @@ int drawKeycap(int x, int y, const char *key, const char *action, uint16_t fg) {
 }
 
 // ---------------------------------------------------------------------------
-// Boot cat
+// Boot cat: the v5 boot Nyx glyph, black with a white outline and red eyes.
+// The 70 px white layer is the border; the 64 px black layer is the cat. The
+// eyes sit in the icon's eye holes at glyph pixels (3, 6) and (13, 6).
 // ---------------------------------------------------------------------------
-uint8_t bootCatPixel(int x, int y) {
-    int idx = y * DK_BOOT_CAT_W + x;
-    uint8_t packed = DK_BOOT_CAT[idx >> 1];
-    return (idx & 1) ? (packed & 0x0F) : (packed >> 4);
-}
-
 void drawBootCat(int cx, int cy) {
-    int x0 = cx - DK_BOOT_CAT_W / 2;
-    int y0 = cy - DK_BOOT_CAT_H / 2;
-    for (int y = 0; y < DK_BOOT_CAT_H; y++) {
-        int x = 0;
-        while (x < DK_BOOT_CAT_W) {
-            uint8_t v = bootCatPixel(x, y);
-            int run = 1;
-            while (x + run < DK_BOOT_CAT_W && bootCatPixel(x + run, y) == v) run++;
-            if (v) tft.drawFastHLine(x0 + x, y0 + y, run, DK_BOOT_CAT_PALETTE[v]);
-            x += run;
-        }
-    }
+    constexpr int SIZE = 64;
+    constexpr int BORDER = 3;
+    dkDrawIconCentered(DK_ICON_CAT, cx, cy, SIZE + BORDER * 2, C_WHITE);
+    dkDrawIconCentered(DK_ICON_CAT, cx, cy, SIZE, C_BLACK);
+    const int x0 = cx - SIZE / 2;
+    const int y0 = cy - SIZE / 2;
+    const int eye = SIZE / 16;
+    tft.fillRect(x0 + 3 * eye - 1, y0 + 6 * eye - 1, eye + 2, eye + 2, C_RED);
+    tft.fillRect(x0 + 13 * eye - 1, y0 + 6 * eye - 1, eye + 2, eye + 2, C_RED);
 }
 
 // "DeepKit <red dot> S3" at text size 1. A real bullet glyph is not in the
@@ -385,7 +377,7 @@ void deepkitBootScreen() {
     }
     tft.fillScreen(C_BG);
 
-    drawBootCat(tftWidth / 2, 50 + BOOT_SHIFT);
+    drawBootCat(tftWidth / 2, 50);
 
     const char *title = "DEEPKIT";
     int tx = tftWidth / 2 - (int)strlen(title) * 8;
@@ -393,17 +385,17 @@ void deepkitBootScreen() {
     tft.setTextColor(C_WHITE, C_BG);
     unsigned long t0 = millis();
     for (int i = 0; title[i]; i++) {
-        tft.drawString(String(title[i]), tx + i * 16, 90 + BOOT_SHIFT, 1);
-        tft.fillRect(tx + (i + 1) * 16, 90 + BOOT_SHIFT, 8, 16, C_GREEN);
+        tft.drawString(String(title[i]), tx + i * 16, 90, 1);
+        tft.fillRect(tx + (i + 1) * 16, 90, 8, 16, C_GREEN);
         delay(45);
-        tft.fillRect(tx + (i + 1) * 16, 90 + BOOT_SHIFT, 8, 16, C_BG);
+        tft.fillRect(tx + (i + 1) * 16, 90, 8, 16, C_BG);
         if (check(AnyKeyPress)) break;
     }
     tft.setTextSize(1);
     tft.setTextColor(C_DIM, C_BG);
-    tft.drawCentreString("hacker cat firmware", tftWidth / 2, 108 + BOOT_SHIFT, 1);
+    tft.drawCentreString("hacker cat firmware", tftWidth / 2, 108, 1);
 
-    const int barX = 34, barY = 126 + BOOT_SHIFT, barW = tftWidth - 68, barH = 4;
+    const int barX = 34, barY = 126, barW = tftWidth - 68, barH = 4;
     tft.drawRect(barX, barY, barW, barH, C_DIM2);
     while (millis() - t0 < 2300) {
         int p = (int)((millis() - t0) * (barW - 2) / 2300);
@@ -412,7 +404,7 @@ void deepkitBootScreen() {
         delay(30);
     }
     tft.setTextColor(C_GREEN_DIM, C_BG);
-    tft.drawCentreString("booting nyx...", tftWidth / 2, 118 + BOOT_SHIFT, 1);
+    tft.drawCentreString("booting nyx...", tftWidth / 2, 118, 1);
     delay(180);
 
     applyRotation(rot);

@@ -4,10 +4,9 @@ Unofficial firmware for the **M5StickS3** (ESP32-S3, 8 MB flash, 240x135),
 built from the real Bruce firmware source (AGPL-3.0) with a boot-cat home
 screen, a browser Web UI and an Epson projector remote.
 
-DeepKit is the cat: **Nyx**, the original Nyx sprite recolored white with red
-eyes; the red collar and gold tag are unchanged. The same static cat is the
-boot screen and the home screen; the
-small **DeepKit / S3** wordmark sits under it. **M5** opens the category rail;
+DeepKit is the cat: **Nyx**, the v5 boot Nyx glyph: a black cat with red eyes
+and a white outline. The same static cat is the boot screen and the home
+screen; the small **DeepKit / S3** wordmark sits under it. **M5** opens the category rail;
 **Side** leaves the home screen and returns to the normal main menu. The UI
 uses one 16x16 icon set, a near-black navy palette, a red menu accent and
 mint/cyan highlights, so every menu, status icon and button belongs to the
@@ -42,11 +41,12 @@ Full guide, phone/Termux steps, recovery and the 8 MB partition limit:
 
 ## What is inside
 
-- **Boot** - the recolored Nyx sits above the DeepKit wordmark, which types
+- **Boot** - the v5 boot Nyx sits above the DeepKit wordmark, which types
   itself in with a cursor, and a progress bar fills. Any key skips it. The cat
-  is a 64x64 4-bit sprite (2048 bytes); the rest of the screen is drawn from
-  primitives, so the boot layer stays small.
-- **Home / Nyx** - the same static Nyx, with the small **DeepKit / S3**
+  is the `DK_ICON_CAT` glyph drawn at 64px with a white outline and red eyes;
+  the rest of the screen is drawn from primitives, so the boot layer stays
+  small.
+- **Home / Nyx** - the same v5 boot Nyx, with the small **DeepKit / S3**
   wordmark underneath. There is no typing scene, laptop, terminal or paw
   animation.
   - **M5** short or long: slide the category rail in from the right.
@@ -98,7 +98,7 @@ Full list: [`FEATURES.md`](FEATURES.md). Bugs and limits: [`BUGS.md`](BUGS.md).
   has no external modules.
 
 Both images share the same UI, cat, icons and flashing tools. Current sizes:
-full **4,823,584 B**, lite **4,337,024 B**. `SHA256SUMS` contains the checksums.
+full **4,821,408 B**, lite **4,334,848 B**. `SHA256SUMS` contains the checksums.
 
 ## Build from source
 
@@ -138,10 +138,9 @@ The merge step writes `Bruce-m5stack-sticks3.bin`; the shipped
 
 ```bash
 python3 tools/gen_icons.py            # regenerate the 16x16 icon set + contact sheet
-python3 tools/gen_boot_cat.py         # regenerate the 64x64 recolored Nyx + preview
 python3 tools/deepkit_preview.py      # boot, home, rail, grid, menus, dialog
 python3 tools/gen_menu_shots.py       # every menu + deepkit_all_menus.png contact sheet
-python3 tools/test_deepkit_assets.py  # icons, Nyx bytes, layout constants
+python3 tools/test_deepkit_assets.py  # icons, v5 Nyx glyph, layout constants
 python3 tools/test_preview_pixels.py  # boot/home pixels, red eyes, caption, rail
 python3 tools/test_lite_scope.py      # lite image has no external-module UI
 ```
@@ -154,7 +153,7 @@ device photos.
 
 - Boot (portrait 135x240): `screenshots/deepkit_boot.png`
 - Home (landscape 240x135): `screenshots/deepkit_home.png`
-- Boot cat sprite: `screenshots/deepkit_boot_cat.png`
+- Boot cat icon: `screenshots/deepkit_boot_cat.png`
 - Playwright review sheet: `screenshots/deepkit_boot_review.png`
 - Category rail: `screenshots/deepkit_rail.png`
 - All apps grid: `screenshots/deepkit_grid.png`

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the generated DeepKit assets against the firmware constants.
+"""Check the DeepKit assets against the firmware constants.
 
 Run: /usr/local/bin/python3 tools/test_deepkit_assets.py
 """
@@ -7,13 +7,17 @@ import os
 import re
 import sys
 
-from PIL import Image
-
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import gen_boot_cat
 import gen_icons
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# The v5 boot Nyx glyph. Keep this fixed: the boot and home screens depend on
+# the ear, eye and whisker positions.
+CAT_ICON = [
+    0x0000, 0x0808, 0x0C18, 0x1E3C, 0x1FFC, 0x3F7E, 0x280A, 0x180C,
+    0x7227, 0x180C, 0x788F, 0x19CC, 0x0808, 0x0630, 0x03E0, 0x0000,
+]
 
 
 def read(path):
@@ -29,44 +33,19 @@ def main():
         rows = gen_icons.make(name)
         assert len(rows) == 16, name
         assert all(0 <= r <= 0xFFFF for r in rows), name
+    assert gen_icons.make("cat") == CAT_ICON, "v5 boot Nyx glyph changed"
 
     icons_h = read("src/core/deepkit_icons_data.h")
     m = re.search(r"DK_ICON_COUNT\s*=\s*(\d+)", icons_h)
     assert m and int(m.group(1)) == len(gen_icons.ICONS)
 
-    # The boot cat header must be exactly what the generator produces.
-    header = read("src/core/deepkit_boot_cat.h")
-    assert "DK_BOOT_CAT_W = 64" in header
-    assert "DK_BOOT_CAT_H = 64" in header
-    assert "const uint16_t DK_BOOT_CAT_PALETTE[16]" in header
-    m = re.search(r"const uint8_t DK_BOOT_CAT\[(\d+)\] = \{(.*?)\};", header, re.S)
-    assert m, "DK_BOOT_CAT array missing"
-    assert int(m.group(1)) == 2048, m.group(1)
-    got_data = [int(v, 16) for v in re.findall(r"0x([0-9A-Fa-f]{2})", m.group(2))]
-    assert len(got_data) == 2048, len(got_data)
-
-    img = gen_boot_cat.draw_cat()
-    indexed = gen_boot_cat.to_indices(img)
-    want_data = []
-    for i in range(0, len(indexed), 2):
-        want_data.append((indexed[i] << 4) | (indexed[i + 1] if i + 1 < len(indexed) else 0))
-    assert got_data == want_data, "boot cat header does not match the generator"
-
-    # The shape is the original Nyx; only the palette changed. It must be a
-    # white cat with red eyes, not the old dark typing cat.
-    red = sum(1 for v in indexed if v in (10, 11))
-    fur = sum(1 for v in indexed if v in (2, 3, 4, 5, 6, 7, 12))
-    assert red > 20, red
-    assert fur > 100, fur
-    assert gen_boot_cat.PALETTE[3][0] > 200, "fur is not white"
-    assert gen_boot_cat.PALETTE[10][0] > 200 and gen_boot_cat.PALETTE[10][1] < 100, "eyes are not red"
-
     ui = read("src/core/deepkit_ui.cpp")
-    for const in ("CAT_Y = 54", "CAPTION_Y = 96", "FOOT_Y = 120", "BOOT_SHIFT = 46"):
+    for const in ("CAT_Y = 54", "CAPTION_Y = 96", "FOOT_Y = 120"):
         assert const in ui, const
-    for needle in ("drawBootCat", "drawBrandCaption", "DK_BOOT_CAT", '"DeepKit"', '"S3"'):
+    for needle in ("drawBootCat", "drawBrandCaption", "DK_ICON_CAT", "C_BLACK", "C_RED", '"DeepKit"', '"S3"'):
         assert needle in ui, needle
-    for old in ("pawDown", "termTick", "deepkit_cat_sprite", "TERM_COLS", "LAP_X"):
+    for old in ("pawDown", "termTick", "deepkit_cat_sprite", "TERM_COLS", "LAP_X",
+                "DK_BOOT_CAT", "deepkit_boot_cat", "BOOT_SHIFT"):
         assert old not in ui, old
 
     preview = read("tools/deepkit_preview.py")
@@ -74,16 +53,23 @@ def main():
         r"^CAT_Y = 54$",
         r"^CAPTION_Y = 96$",
         r"^FOOT_Y = 120$",
-        r"^BOOT_SHIFT = 46$",
-        r"^BOOT_CAT_Y = 50 \+ BOOT_SHIFT$",
+        r"^BOOT_CAT_Y = 50$",
     ):
         assert re.search(pattern, preview, re.M), pattern
-    assert "def boot_cat():" in preview
-    assert "DK_BOOT_CAT[" in preview
+    assert "def draw_boot_cat" in preview
+    assert 'icon(d, "cat"' in preview
+    assert "DK_BOOT_CAT" not in preview
 
-    assert not os.path.exists(os.path.join(ROOT, "src/core/deepkit_cat_sprite.h"))
-    print("ok: %d icons, 16-byte rows, 64x64 recolored Nyx (%d red, %d fur), layout constants match, typing sprite gone"
-          % (len(gen_icons.ICONS), red, fur))
+    for path in (
+        "src/core/deepkit_cat_sprite.h",
+        "src/core/deepkit_boot_cat.h",
+        "tools/gen_cat_sprite.py",
+        "tools/gen_boot_cat.py",
+    ):
+        assert not os.path.exists(os.path.join(ROOT, path)), path
+
+    print("ok: %d icons, v5 boot Nyx glyph, black cat/red eyes, layout constants match, old sprites gone"
+          % len(gen_icons.ICONS))
 
 
 if __name__ == "__main__":

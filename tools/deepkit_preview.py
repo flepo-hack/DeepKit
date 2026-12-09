@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Render DeepKit screens on the host.
 
-The boot cat is parsed from the generated firmware header, and the layout
-constants below match src/core/deepkit_ui.cpp. These are host renders, not
-hardware captures, but every element drawn here has a matching C++ call.
+The boot cat is the v5 DK_ICON_CAT glyph, rendered with the same white
+outline, black fill and red eyes as the firmware. The layout constants below
+match src/core/deepkit_ui.cpp. These are host renders, not hardware captures,
+but every element drawn here has a matching C++ call.
 
 Run:  /usr/local/bin/python3 tools/deepkit_preview.py
 """
@@ -43,6 +44,7 @@ CYAN = (80, 230, 255)
 MAGENTA = (255, 70, 150)
 WHITE = (240, 245, 255)
 RED = (255, 80, 80)
+BLACK = (0, 0, 0)
 PRI = (189, 0, 255)
 YELLOW = (255, 220, 110)
 INK = (8, 16, 20)
@@ -53,8 +55,7 @@ STAGE_TOP = 4
 RAIL_W = 132
 CAT_Y = 54
 CAPTION_Y = 96
-BOOT_SHIFT = 46
-BOOT_CAT_Y = 50 + BOOT_SHIFT
+BOOT_CAT_Y = 50
 
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
 FONT_B = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
@@ -218,38 +219,22 @@ def icon_center(d, name, cx, cy, size, color):
 
 
 # ---------------------------------------------------------------------------
-# Boot cat: parse the real generated 4-bit header
+# Boot cat: the v5 DK_ICON_CAT glyph, black with a white outline and red eyes
 # ---------------------------------------------------------------------------
-_BOOT_CAT = None
-
-
-def boot_cat():
-    global _BOOT_CAT
-    if _BOOT_CAT is not None:
-        return _BOOT_CAT
-    text = open(os.path.join(ROOT, "src", "core", "deepkit_boot_cat.h"), encoding="utf-8").read()
-    w = int(re.search(r"DK_BOOT_CAT_W = (\d+)", text).group(1))
-    h = int(re.search(r"DK_BOOT_CAT_H = (\d+)", text).group(1))
-    pal = [rgb565(int(v, 16)) for v in re.findall(r"0x([0-9A-Fa-f]{4}), // \d+", text)]
-    data = [int(v, 16) for v in re.findall(r"0x([0-9A-Fa-f]{2})", text.split("DK_BOOT_CAT[")[1])]
-    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    px = img.load()
-    i = 0
-    for y in range(h):
-        for x in range(w):
-            byte = data[i >> 1]
-            idx = (byte >> 4) if (i & 1) == 0 else (byte & 0x0F)
-            if idx:
-                px[x, y] = (*pal[idx], 255)
-            i += 1
-    _BOOT_CAT = img
-    return img
-
-
 def draw_boot_cat(img, cx, cy):
-    cat = boot_cat()
-    sprite = cat.resize((cat.width * SS, cat.height * SS), Image.NEAREST)
-    img.paste(sprite, (s(cx - cat.width // 2), s(cy - cat.height // 2)), sprite)
+    d = ImageDraw.Draw(img)
+    size, border = 64, 3
+    icon(d, "cat", cx - (size + border * 2) // 2, cy - (size + border * 2) // 2,
+         size + border * 2, WHITE)
+    icon(d, "cat", cx - size // 2, cy - size // 2, size, BLACK)
+    x0, y0 = cx - size // 2, cy - size // 2
+    eye = size // 16
+    for ex in (3, 13):
+        d.rectangle(
+            [s(x0 + ex * eye - 1), s(y0 + 6 * eye - 1),
+             s(x0 + ex * eye + eye + 1) - 1, s(y0 + 6 * eye + eye + 1) - 1],
+            fill=RED,
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -435,11 +420,11 @@ def deep_sleep():
 def boot():
     img, d = new_screen(BOOT_W, BOOT_H)
     draw_boot_cat(img, BOOT_W // 2, BOOT_CAT_Y)
-    text_center(d, BOOT_W // 2, 88 + BOOT_SHIFT, "DEEPKIT", WHITE, 12.4, True)
-    text_center(d, BOOT_W // 2, 108 + BOOT_SHIFT, "hacker cat firmware", DIM, 5.6)
-    rrect(d, 34, 126 + BOOT_SHIFT, BOOT_W - 68, 4, 1, None, False, DIM2)
-    rect(d, 35, 127 + BOOT_SHIFT, int((BOOT_W - 70) * 0.72), 2, GREEN)
-    text_center(d, BOOT_W // 2, 118 + BOOT_SHIFT, "booting nyx...", GREEN_DIM, 5.6)
+    text_center(d, BOOT_W // 2, 90, "DEEPKIT", WHITE, 12.4, True)
+    text_center(d, BOOT_W // 2, 108, "hacker cat firmware", DIM, 5.6)
+    rrect(d, 34, 126, BOOT_W - 68, 4, 1, None, False, DIM2)
+    rect(d, 35, 127, int((BOOT_W - 70) * 0.72), 2, GREEN)
+    text_center(d, BOOT_W // 2, 118, "booting nyx...", GREEN_DIM, 5.6)
     return img
 
 
@@ -456,6 +441,12 @@ def home(rail=False, rail_sel=0, message=None):
     return img
 
 
+def cat_icon_preview():
+    img = Image.new("RGBA", (76 * SS, 76 * SS), (*BG, 255))
+    draw_boot_cat(img, 38, 38)
+    return img
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     shots = [
@@ -467,6 +458,7 @@ def main():
         ("deepkit_carousel", carousel("System", ["Clock", "Brightness", "Web UI", "Deep Sleep", "Flip Screen", "Display & UI", "System Config", "Power"], 2), W, H),
         ("deepkit_dialog", dialog("Power", "Power Off Device?", ("No", "Yes")), W, H),
         ("deepkit_deep_sleep", deep_sleep(), W, H),
+        ("deepkit_boot_cat", cat_icon_preview(), 76 * SS, 76 * SS),
     ]
     for name, img, w, h in shots:
         finish(img, name, w, h)
