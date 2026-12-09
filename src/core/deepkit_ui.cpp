@@ -32,7 +32,6 @@ constexpr uint16_t C_DIM = 0x5B50;
 constexpr uint16_t C_GREEN = 0x5FF2;
 constexpr uint16_t C_GREEN_DIM = 0x2D4C;
 constexpr uint16_t C_CYAN = 0x573F;
-constexpr uint16_t C_MAGENTA = 0xFA32;
 constexpr uint16_t C_WHITE = 0xF7BF;
 constexpr uint16_t C_RED = 0xF800;  // pure red, not the old coral
 constexpr uint16_t C_BLACK = 0x0000;
@@ -158,7 +157,7 @@ void drawFooter() {
         int x = (tftWidth - total) / 2;
         x += drawKeycap(x, y, "M5", "next", C_GREEN) + gap;
         x += drawKeycap(x, y, "SIDE", "prev", C_CYAN) + gap;
-        drawKeycap(x, y, "HOLD", "ok", C_MAGENTA);
+        drawKeycap(x, y, "HOLD", "ok", C_RED);
     } else {
         int w1 = keycapWidth("M5") + 4 + 4 * 6;
         int w2 = keycapWidth("SIDE") + 4 + 4 * 6;
@@ -463,7 +462,7 @@ void deepSleepInfo() {
     for (int i = 3; i > 0; i--) {
         snprintf(line, sizeof(line), "sleeping in %d", i);
         tft.fillRect(60, 110, tftWidth - 120, 12, C_BG);
-        tft.setTextColor(C_MAGENTA, C_BG);
+        tft.setTextColor(C_RED, C_BG);
         tft.drawCentreString(line, tftWidth / 2, 110, 1);
         unsigned long t = millis();
         while (millis() - t < 700) {

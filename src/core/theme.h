@@ -3,7 +3,7 @@
 #include "sd_functions.h"
 #include <ArduinoJson.h>
 
-#define DEFAULT_PRICOLOR 0xB81F
+#define DEFAULT_PRICOLOR 0xE1C6
 #define DEFAULT_SECCOLOR 0xFFFF
 
 struct themeFiles {

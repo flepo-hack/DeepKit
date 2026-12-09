@@ -143,10 +143,10 @@ void BruceConfig::fromFile(bool checkFS) {
         log_e("Fail");
     }
 
-    // DeepKit 3: migrate the old navy/cyan and red defaults to purple/white.
-    // Custom colours are preserved.
+    // DeepKit 4: migrate the old navy/cyan and DeepKit 3 purple defaults to
+    // red/white. Custom colours are preserved.
     if ((priColor == 0x269D && secColor == 0x3DFF && bgColor == 0x0884) ||
-        (priColor == 0xE1C6 && secColor == 0xFFFF && bgColor == 0x1800)) {
+        (priColor == 0xB81F && secColor == 0xFFFF && bgColor == 0x0802)) {
         priColor = DEFAULT_PRICOLOR;
         secColor = DEFAULT_SECCOLOR;
         bgColor = 0x0802;

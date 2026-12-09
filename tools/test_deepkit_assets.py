@@ -45,9 +45,16 @@ def main():
     for needle in ("drawBootCat", "drawBrandCaption", "DK_ICON_CAT", "C_BLACK", "C_RED", '"DeepKit"', '"S3"'):
         assert needle in ui, needle
     assert "C_RED = 0xF800" in ui, "eye red is not pure red"
+    assert "C_MAGENTA" not in ui and "0xFA32" not in ui, "pink HOLD accent is back"
     for old in ("pawDown", "termTick", "deepkit_cat_sprite", "TERM_COLS", "LAP_X",
                 "DK_BOOT_CAT", "deepkit_boot_cat", "BOOT_SHIFT"):
         assert old not in ui, old
+
+    theme = read("src/core/theme.h")
+    assert "DEFAULT_PRICOLOR 0xE1C6" in theme, "theme primary is not DeepKit red"
+    config = read("src/core/config.cpp")
+    assert "priColor == 0xB81F" in config, "old purple theme is not migrated"
+    assert "priColor == 0xE1C6" not in config, "red theme is being migrated away"
 
     preview = read("tools/deepkit_preview.py")
     for pattern in (
@@ -60,6 +67,8 @@ def main():
     assert "def draw_boot_cat" in preview
     assert 'icon(d, "cat"' in preview
     assert "DK_BOOT_CAT" not in preview
+    assert "PRI = (230, 57, 49)" in preview, "preview accent is not red"
+    assert "(189, 0, 255)" not in preview, "old purple preview accent is back"
 
     for path in (
         "src/core/deepkit_cat_sprite.h",

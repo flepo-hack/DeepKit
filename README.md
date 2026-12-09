@@ -98,7 +98,7 @@ Full list: [`FEATURES.md`](FEATURES.md). Bugs and limits: [`BUGS.md`](BUGS.md).
   has no external modules.
 
 Both images share the same UI, cat, icons and flashing tools. Current sizes:
-full **4,820,448 B**, lite **4,333,888 B**. `SHA256SUMS` contains the checksums.
+full **4,820,432 B**, lite **4,333,888 B**. `SHA256SUMS` contains the checksums.
 
 ## Build from source
 

@@ -13,7 +13,7 @@ list.
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
 | `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - bare-StickS3 build. RF, NRF24, LoRa, FM, GPS, RFID and Ethernet are removed from the menu, pin settings, startup apps, file actions and serial CLI. |
 
-Current images: full **4,820,448 B**, lite **4,333,888 B**. The app uses 93%
+Current images: full **4,820,432 B**, lite **4,333,888 B**. The app uses 93%
 of the 5 MB factory partition (lite: 84%). The boot cat is the v5
 `DK_ICON_CAT` glyph, a 16x16 1-bit icon drawn at 64px with a white outline and
 white eyes with red pupils; the boot animation is procedural and the 56-icon set is 1-bit, so

@@ -41,11 +41,10 @@ DIM = (90, 105, 135)
 GREEN = (90, 255, 150)
 GREEN_DIM = (40, 170, 100)
 CYAN = (80, 230, 255)
-MAGENTA = (255, 70, 150)
 WHITE = (240, 245, 255)
 RED = (255, 0, 0)
 BLACK = (0, 0, 0)
-PRI = (189, 0, 255)
+PRI = (230, 57, 49)  # 0xE1C6, DeepKit red (not the old 0xB81F purple)
 YELLOW = (255, 220, 110)
 INK = (8, 16, 20)
 
@@ -261,7 +260,7 @@ def draw_footer(d, rail=False):
         x = (W - total) // 2
         x += draw_keycap(d, x, y, "M5", "next", GREEN) + gap
         x += draw_keycap(d, x, y, "SIDE", "prev", CYAN) + gap
-        draw_keycap(d, x, y, "HOLD", "ok", MAGENTA)
+        draw_keycap(d, x, y, "HOLD", "ok", RED)
     else:
         total = w1 + w2 + gap
         x = (W - total) // 2
