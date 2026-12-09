@@ -15,7 +15,7 @@
 //
 // The old hacker-room scene typed on a laptop and is gone. The boot and home
 // screens use the v5 boot Nyx glyph (DK_ICON_CAT), drawn as a black cat with a
-// white outline, white eyes and red pupils. The small "DeepKit / S3" wordmark sits under the
+// white outline and black eyes. The small "DeepKit / S3" wordmark sits under the
 // home cat. The category rail is still a launcher, not part of the cat art.
 // ---------------------------------------------------------------------------
 
@@ -96,10 +96,9 @@ int drawKeycap(int x, int y, const char *key, const char *action, uint16_t fg) {
 }
 
 // ---------------------------------------------------------------------------
-// Boot cat: the v5 boot Nyx glyph, black with a white outline. The eyes are
-// white 6x6 sockets with 2x2 pure-red pupils, at glyph pixels (3, 6) and
-// (13, 6). The 70 px white layer is the border; the 64 px black layer is the
-// cat.
+// Boot cat: the v5 boot Nyx glyph, black with a white outline. The old v5
+// cat had dark, wide-set eyes; fill those holes black. The 70 px white layer
+// is the border; the 64 px black layer is the cat.
 // ---------------------------------------------------------------------------
 void drawBootCat(int cx, int cy) {
     constexpr int SIZE = 64;
@@ -108,18 +107,8 @@ void drawBootCat(int cx, int cy) {
     dkDrawIconCentered(DK_ICON_CAT, cx, cy, SIZE, C_BLACK);
     const int x0 = cx - SIZE / 2;
     const int y0 = cy - SIZE / 2;
-    // The v5 glyph's eye holes are wide-set and asymmetric. Cover them and
-    // draw a centred, symmetric pair (glyph columns 5 and 10).
     tft.fillRect(x0 + 11, y0 + 23, 6, 6, C_BLACK);
     tft.fillRect(x0 + 51, y0 + 23, 6, 6, C_BLACK);
-    auto drawEye = [&](int ex) {
-        const int ex0 = x0 + ex;
-        const int ey0 = y0 + 23;
-        tft.fillRect(ex0, ey0, 6, 6, C_WHITE);
-        tft.fillRect(ex0 + 2, ey0 + 2, 2, 2, C_RED);
-    };
-    drawEye(19);
-    drawEye(39);
 }
 
 // "DeepKit <red dot> S3" at text size 1. A real bullet glyph is not in the

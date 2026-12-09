@@ -13,10 +13,10 @@ list.
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
 | `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - bare-StickS3 build. RF, NRF24, LoRa, FM, GPS, RFID and Ethernet are removed from the menu, pin settings, startup apps, file actions and serial CLI. |
 
-Current images: full **4,820,432 B**, lite **4,333,888 B**. The app uses 93%
+Current images: full **4,820,320 B**, lite **4,333,776 B**. The app uses 93%
 of the 5 MB factory partition (lite: 84%). The boot cat is the v5
 `DK_ICON_CAT` glyph, a 16x16 1-bit icon drawn at 64px with a white outline and
-white eyes with red pupils; the boot animation is procedural and the 56-icon set is 1-bit, so
+black eyes; the boot animation is procedural and the 56-icon set is 1-bit, so
 the visual layer stays small.
 
 `installer.bat` and `flash.sh` ask which image to flash. **Lite is the
@@ -83,7 +83,7 @@ serial CLI commands.
 | 13 | Clock | Clock, timer, back/exit | Built in (no battery RTC) |
 | 14 | Extras | USB HID, USB keyboard/clicker/U2F, Shark Game, microphone, record, spectrum, QR, Key Reader | Mostly built in |
 | 15 | Pin Tools | I2C scan, SPI scan, serial monitor, JTAG scan, measure | Built in (probes) |
-| 16 | Nyx | v5 boot Nyx glyph: black cat, white eyes/red pupils, white outline, DeepKit / S3 wordmark, category rail | Built in |
+| 16 | Nyx | v5 boot Nyx glyph: black cat, black eyes, white outline, DeepKit / S3 wordmark, category rail | Built in |
 | 17 | System | Clock, brightness, Web UI, auto sleep, idle CPU, deep sleep, display/UI, LED, audio, power, about | Built in |
 
 ## Category details
@@ -312,7 +312,7 @@ and the category rail/grid.
   drawn from primitives.
 - **Nyx (home screen):** the same v5 boot Nyx, with the small
   **DeepKit / S3** wordmark underneath. The typing scene, laptop, terminal and
-  paw animation are gone. The cat is black with a white outline, white eyes and red pupils.
+  paw animation are gone. The cat is black with a white outline and black eyes.
 - **Controls:** **M5** (short or long) slides the category rail in from the
   right; **Side** (short or long) leaves Nyx and opens the normal main menu.
   In the rail, **M5** next, **Side** previous, **hold M5** selects, **hold Side** closes, and
@@ -399,7 +399,7 @@ the Bruce base does not have.
 
 | Old feature | In DeepKit now? |
 | --- | --- |
-| Nyx home screen | **Yes** (v5 boot Nyx glyph, black cat/white eyes/red pupils + category rail) |
+| Nyx home screen | **Yes** (v5 boot Nyx glyph, black cat/black eyes + category rail) |
 | Nyx XP / levels / bond / hunger / energy / passport | **No** (animations only) |
 | Command palette (108 commands, search) | **No** |
 | IR "search nearby" smart/step scan | **No** (Bruce has TV-B-Gone, Custom IR, Epson) |

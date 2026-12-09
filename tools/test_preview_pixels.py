@@ -35,24 +35,19 @@ def main():
     assert boot.size == (dp.BOOT_W * dp.SS, dp.BOOT_H * dp.SS), boot.size
     assert home.size == (dp.W * dp.SS, dp.H * dp.SS), home.size
 
-    # The v5 boot Nyx glyph is a black cat with a white outline, white eyes and red pupils.
+    # The v5 boot Nyx glyph is a black cat with a white outline and black eyes.
     assert count(boot, dp.BLACK, 30, 12, 105, 88) > 100, "boot cat is not black"
     assert count(home, dp.BLACK, 82, 16, 158, 92) > 100, "home cat is not black"
     assert count_where(boot, is_white, 30, 12, 105, 88) > 30, "boot cat has no white outline"
     assert count_where(home, is_white, 82, 16, 158, 92) > 30, "home cat has no white outline"
-    assert count_where(boot, is_red, 42, 38, 96, 50) > 4, "boot cat has no red pupils"
-    assert count_where(home, is_red, 95, 42, 150, 54) > 4, "home cat has no red pupils"
+    assert count_where(boot, is_red, 30, 12, 105, 88) == 0, "boot cat still has red eyes"
+    assert count_where(home, is_red, 82, 16, 158, 92) == 0, "home cat still has red eyes"
 
-    def assert_centered(img, cx, y0, y1):
-        xs = [x for x in range(cx - 45, cx + 45) for y in range(y0, y1) if is_red(at(img, x, y))]
-        left = [x for x in xs if x < cx]
-        right = [x for x in xs if x > cx]
-        assert left and right, (cx, len(left), len(right))
-        mid = ((min(left) + max(left)) / 2 + (min(right) + max(right)) / 2) / 2
-        assert abs(mid - cx) <= 2, (mid, cx, min(left), max(left), min(right), max(right))
-
-    assert_centered(boot, dp.BOOT_W // 2, 35, 55)
-    assert_centered(home, dp.W // 2, 38, 60)
+    # The old wide-set eye holes are filled black; no white shows through.
+    assert count(boot, dp.BLACK, 46, 41, 52, 47) > 10, "boot eye hole is not black"
+    assert count(home, dp.BLACK, 99, 45, 105, 51) > 10, "home eye hole is not black"
+    assert count_where(boot, is_white, 47, 42, 51, 46) == 0, "boot eye hole shows white"
+    assert count_where(home, is_white, 100, 46, 104, 50) == 0, "home eye hole shows white"
 
     # Boot screen: portrait, wordmark/subtitle/bar sit under the cat.
     assert count_where(boot, is_white, 20, 88, 115, 106) > 20, "DEEPKIT wordmark missing"
@@ -84,7 +79,7 @@ def main():
     for new in ("drawBootCat", "drawBrandCaption", "DK_ICON_CAT", "C_BLACK", "C_RED", '"DeepKit"', '"S3"'):
         assert new in ui, new
 
-    print("ok: 135x240 boot, 240x135 home, v5 black Nyx/white eyes/red pupils/white outline, caption/rail present")
+    print("ok: 135x240 boot, 240x135 home, v5 black Nyx/black eyes/white outline, caption/rail present")
 
 
 if __name__ == "__main__":

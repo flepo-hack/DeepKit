@@ -4,8 +4,8 @@ Unofficial firmware for the **M5StickS3** (ESP32-S3, 8 MB flash, 240x135),
 built from the real Bruce firmware source (AGPL-3.0) with a boot-cat home
 screen, a browser Web UI and an Epson projector remote.
 
-DeepKit is the cat: **Nyx**, the v5 boot Nyx glyph: a black cat with white eyes,
-red pupils and a white outline. The same static cat is the boot screen and the home
+DeepKit is the cat: **Nyx**, the v5 boot Nyx glyph: a black cat with black eyes and a
+white outline. The same static cat is the boot screen and the home
 screen; the small **DeepKit / S3** wordmark sits under it. **M5** opens the category rail;
 **Side** leaves the home screen and returns to the normal main menu. The UI
 uses one 16x16 icon set, a near-black navy palette, a red menu accent and
@@ -43,7 +43,7 @@ Full guide, phone/Termux steps, recovery and the 8 MB partition limit:
 
 - **Boot** - the v5 boot Nyx sits above the DeepKit wordmark, which types
   itself in with a cursor, and a progress bar fills. Any key skips it. The cat
-  is the `DK_ICON_CAT` glyph drawn at 64px with a white outline, white eyes and red pupils;
+  is the `DK_ICON_CAT` glyph drawn at 64px with a white outline and black eyes;
   the rest of the screen is drawn from primitives, so the boot layer stays
   small.
 - **Home / Nyx** - the same v5 boot Nyx, with the small **DeepKit / S3**
@@ -98,7 +98,7 @@ Full list: [`FEATURES.md`](FEATURES.md). Bugs and limits: [`BUGS.md`](BUGS.md).
   has no external modules.
 
 Both images share the same UI, cat, icons and flashing tools. Current sizes:
-full **4,820,432 B**, lite **4,333,888 B**. `SHA256SUMS` contains the checksums.
+full **4,820,320 B**, lite **4,333,776 B**. `SHA256SUMS` contains the checksums.
 
 ## Build from source
 
@@ -141,7 +141,7 @@ python3 tools/gen_icons.py            # regenerate the 16x16 icon set + contact 
 python3 tools/deepkit_preview.py      # boot, home, rail, grid, menus, dialog
 python3 tools/gen_menu_shots.py       # every menu + deepkit_all_menus.png contact sheet
 python3 tools/test_deepkit_assets.py  # icons, v5 Nyx glyph, layout constants
-python3 tools/test_preview_pixels.py  # boot/home pixels, white eyes/red pupils, caption, rail
+python3 tools/test_preview_pixels.py  # boot/home pixels, black eyes, caption, rail
 python3 tools/test_epson_codes.py      # Epson table, inverse pairs, raw NECext match
 python3 tools/test_lite_scope.py      # lite image has no external-module UI
 ```

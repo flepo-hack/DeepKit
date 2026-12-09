@@ -227,13 +227,9 @@ def draw_boot_cat(img, cx, cy):
          size + border * 2, WHITE)
     icon(d, "cat", cx - size // 2, cy - size // 2, size, BLACK)
     x0, y0 = cx - size // 2, cy - size // 2
-    # The v5 glyph's eye holes are wide-set and asymmetric. Cover them and
-    # draw a centred, symmetric pair (glyph columns 5 and 10).
+    # The old v5 cat had dark, wide-set eyes; fill those holes black.
     d.rectangle([s(x0 + 11), s(y0 + 23), s(x0 + 17) - 1, s(y0 + 29) - 1], fill=BLACK)
     d.rectangle([s(x0 + 51), s(y0 + 23), s(x0 + 57) - 1, s(y0 + 29) - 1], fill=BLACK)
-    for ex in (19, 39):
-        d.rectangle([s(x0 + ex), s(y0 + 23), s(x0 + ex + 6) - 1, s(y0 + 29) - 1], fill=WHITE)
-        d.rectangle([s(x0 + ex + 2), s(y0 + 25), s(x0 + ex + 4) - 1, s(y0 + 27) - 1], fill=RED)
 
 
 # ---------------------------------------------------------------------------

@@ -78,7 +78,7 @@ def main():
     ):
         assert not os.path.exists(os.path.join(ROOT, path)), path
 
-    print("ok: %d icons, v5 boot Nyx glyph, black cat/white eyes/red pupils, layout constants match, old sprites gone"
+    print("ok: %d icons, v5 boot Nyx glyph, black cat/black eyes, layout constants match, old sprites gone"
           % len(gen_icons.ICONS))
 
 

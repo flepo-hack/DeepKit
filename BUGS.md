@@ -13,7 +13,7 @@ The previous home screen was a black cat typing at a laptop, with a scrolling
 terminal, a rainy window, a desk and a paw that tapped once per character.
 **Fix:** the whole scene is gone: the animation frames, terminal, laptop, window,
 desk, paw animation and the `LOC` counter. The home screen uses the v5
-boot Nyx glyph (`DK_ICON_CAT`) as a black cat with white eyes, red pupils and a white
+boot Nyx glyph (`DK_ICON_CAT`) as a black cat with black eyes and a white
 outline. No new sprite was drawn. The small `DeepKit / S3` wordmark sits
 underneath. M5 opens
 the category rail; Side returns to the normal main menu. In the rail, M5 next,
