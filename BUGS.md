@@ -11,10 +11,11 @@ known limitation of the hardware or of the upstream Bruce base.
 ### 1. The typing scene was removed completely
 The previous home screen was a black cat typing at a laptop, with a scrolling
 terminal, a rainy window, a desk and a paw that tapped once per character.
-**Fix:** the whole scene is gone: sprite frames, terminal, laptop, window,
-desk, paw animation and the `LOC` counter. The home screen is now the same
-static boot cat as the boot screen: a white cat with red eyes, a red collar
-and a gold tag, with the small `DeepKit / S3` wordmark underneath. M5 opens
+**Fix:** the whole scene is gone: the animation frames, terminal, laptop, window,
+desk, paw animation and the `LOC` counter. The home screen keeps the
+original Nyx sprite and recolors it white with red eyes; the red collar and
+gold tag are unchanged. No new cat was drawn. The small `DeepKit / S3`
+wordmark sits underneath. M5 opens
 the category rail; Side returns to the normal main menu. In the rail, M5 next,
 Side previous, hold M5 selects and hold Side closes.
 
@@ -45,7 +46,7 @@ replaces the per-module drawings.
 
 ### 5. The boot screen used a 24 KB bitmap
 The old boot logo was a portrait bitmap and needed a 3 s still frame.
-**Fix:** boot is procedural: the 64x64 boot cat sits above `DEEPKIT`, which
+**Fix:** boot is procedural: the recolored Nyx sits above `DEEPKIT`, which
 types itself in with a cursor, a progress bar fills and `booting nyx...`
 appears. Any key skips it. The 24 KB bitmap and its generator/test are
 removed, which saves flash and makes the boot animation match the home screen.

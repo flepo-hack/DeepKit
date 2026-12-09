@@ -45,18 +45,21 @@ def main():
     got_data = [int(v, 16) for v in re.findall(r"0x([0-9A-Fa-f]{2})", m.group(2))]
     assert len(got_data) == 2048, len(got_data)
 
-    img = gen_boot_cat.draw_cat().resize((64, 64), Image.NEAREST)
-    indexed = gen_boot_cat.quantize(img)
-    want_data = gen_boot_cat.pack(indexed.load())
+    img = gen_boot_cat.draw_cat()
+    indexed = gen_boot_cat.to_indices(img)
+    want_data = []
+    for i in range(0, len(indexed), 2):
+        want_data.append((indexed[i] << 4) | (indexed[i + 1] if i + 1 < len(indexed) else 0))
     assert got_data == want_data, "boot cat header does not match the generator"
 
-    # The cat must be a white cat with red eyes, not the old dark typing cat.
-    px = indexed.load()
-    red = sum(1 for y in range(64) for x in range(64) if px[x, y] == 7)
-    fur = sum(1 for y in range(64) for x in range(64) if px[x, y] in (3, 4, 11))
-    assert red > 100, red
+    # The shape is the original Nyx; only the palette changed. It must be a
+    # white cat with red eyes, not the old dark typing cat.
+    red = sum(1 for v in indexed if v in (10, 11))
+    fur = sum(1 for v in indexed if v in (2, 3, 4, 5, 6, 7, 12))
+    assert red > 20, red
     assert fur > 100, fur
-    assert px[32, 25] == 0 or True  # the face is centered, not a flat block
+    assert gen_boot_cat.PALETTE[3][0] > 200, "fur is not white"
+    assert gen_boot_cat.PALETTE[10][0] > 200 and gen_boot_cat.PALETTE[10][1] < 100, "eyes are not red"
 
     ui = read("src/core/deepkit_ui.cpp")
     for const in ("CAT_Y = 54", "CAPTION_Y = 96", "FOOT_Y = 120", "BOOT_SHIFT = 46"):
@@ -79,7 +82,7 @@ def main():
     assert "DK_BOOT_CAT[" in preview
 
     assert not os.path.exists(os.path.join(ROOT, "src/core/deepkit_cat_sprite.h"))
-    print("ok: %d icons, 16-byte rows, 64x64 boot cat (%d red, %d fur), layout constants match, typing sprite gone"
+    print("ok: %d icons, 16-byte rows, 64x64 recolored Nyx (%d red, %d fur), layout constants match, typing sprite gone"
           % (len(gen_icons.ICONS), red, fur))
 
 

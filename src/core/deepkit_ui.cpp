@@ -15,9 +15,9 @@
 // DeepKit boot and home screens.
 //
 // The old hacker-room scene typed on a laptop and is gone. The home screen is
-// now the boot cat itself: a white cat with red eyes, a red collar and a gold
-// tag, with the small "DeepKit / S3" wordmark underneath. The category rail is
-// still a launcher, not part of the cat art.
+// the original Nyx sprite, recolored white with red eyes; the red collar and
+// gold tag are unchanged. The small "DeepKit / S3" wordmark sits underneath.
+// The category rail is still a launcher, not part of the cat art.
 // ---------------------------------------------------------------------------
 
 namespace {

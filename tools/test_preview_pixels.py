@@ -36,8 +36,8 @@ def main():
     assert home.size == (dp.W * dp.SS, dp.H * dp.SS), home.size
 
     # The cat is the bright element on both screens.
-    assert count_where(boot, is_red, 35, 64, 100, 128) > 80, "boot cat has no red eyes"
-    assert count_where(home, is_red, 88, 22, 152, 86) > 80, "home cat has no red eyes"
+    assert count_where(boot, is_red, 35, 64, 100, 128) > 20, "boot cat has no red eyes"
+    assert count_where(home, is_red, 88, 22, 152, 86) > 20, "home cat has no red eyes"
     assert count_where(boot, is_fur, 35, 64, 100, 128) > 100, "boot cat has no fur"
     assert count_where(home, is_fur, 88, 22, 152, 86) > 100, "home cat has no fur"
     assert count_where(boot, is_fur, 35, 64, 100, 128) > 30, "boot cat has no white chest"

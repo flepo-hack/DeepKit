@@ -3,11 +3,11 @@
 
 #include <globals.h>
 
-// Boot screen: the DeepKit wordmark types itself in under the boot cat and a
+// Boot screen: the DeepKit wordmark types itself in under the recolored Nyx and a
 // progress bar fills. Any key skips it.
 void deepkitBootScreen();
 
-// Nyx home screen, also opened by the Nyx tile. The static boot cat is the
+// Nyx home screen, also opened by the Nyx tile. The static Nyx is the
 // whole scene, with the small "DeepKit / S3" wordmark underneath. M5 (short or
 // long) opens the category rail; Side leaves the home screen and returns to
 // the normal main menu. The configured idle timeout still enters real deep
