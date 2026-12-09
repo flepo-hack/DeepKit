@@ -1,16 +1,16 @@
 # DeepKit
 
 Unofficial firmware for the **M5StickS3** (ESP32-S3, 8 MB flash, 240x135),
-built from the real Bruce firmware source (AGPL-3.0) with a hacker-cat home
+built from the real Bruce firmware source (AGPL-3.0) with a boot-cat home
 screen, a browser Web UI and an Epson projector remote.
 
-DeepKit is the cat: **Nyx**, a black cat with red eyes, sits beside a small
-laptop, looking left at the screen with one paw on the keyboard, and the
-terminal fills with code. **M5** opens the category rail; **Side**
-leaves the home screen and returns to the normal main menu. The UI uses one
-16x16 icon set, a near-black navy palette, a red menu accent and mint/cyan
-scene lights, so every menu, status icon and button belongs to the same
-system.
+DeepKit is the cat: **Nyx**, a white cat with red eyes, a red collar and a
+gold tag. The same static cat is the boot screen and the home screen; the
+small **DeepKit / S3** wordmark sits under it. **M5** opens the category rail;
+**Side** leaves the home screen and returns to the normal main menu. The UI
+uses one 16x16 icon set, a near-black navy palette, a red menu accent and
+mint/cyan highlights, so every menu, status icon and button belongs to the
+same system.
 
 ## Quick start (Windows)
 
@@ -41,21 +41,18 @@ Full guide, phone/Termux steps, recovery and the 8 MB partition limit:
 
 ## What is inside
 
-- **Boot** - the DeepKit wordmark types itself in, the cat mark pulses and a
-  progress bar fills. Any key skips it. No bitmap boot image: the screen is
-  drawn from primitives, so it costs almost nothing.
-- **Home / Nyx** - a hand-drawn black cat with red eyes, sitting beside the
-  laptop and looking left at the screen, one paw on the keyboard. She types
-  continuously, the terminal scrolls
-  real-looking commands (`ssh nyx@deepkit`, `[ok] wifi DeepKit`,
-  `ACCESS GRANTED`, ...), she blinks and her paw taps the keys. The room has a
-  rainy window and a clean desk; the cat never covers the terminal.
+- **Boot** - the white boot cat sits above the DeepKit wordmark, which types
+  itself in with a cursor, and a progress bar fills. Any key skips it. The cat
+  is a 64x64 4-bit sprite (2048 bytes); the rest of the screen is drawn from
+  primitives, so the boot layer stays small.
+- **Home / Nyx** - the same static boot cat, with the small **DeepKit / S3**
+  wordmark underneath. There is no typing scene, laptop, terminal or paw
+  animation.
   - **M5** short or long: slide the category rail in from the right.
   - **Side** short or long: leave Nyx and open the normal main menu.
   - In the rail: **M5** next, **Side** previous, **hold M5** selects, **hold Side** closes.
-  - The configured idle timeout still enters real deep sleep; there is no
-    separate cat sleep state that would hide the screen early.
-  - `LOC` counts completed terminal lines and survives deep sleep (RTC memory).
+  - The configured idle timeout still enters real deep sleep; the home screen
+    is static, so it cannot keep the stick awake on its own.
 - **Category rail** - **Wireless** (WiFi, Bluetooth, RF, NRF24, LoRa, FM,
   Ethernet), **IR Remote** (TV-B-Gone, Epson, Custom IR, IR Read, Jammer),
   **Files** (LittleFS/SD, Scripts), **Hardware** (Extras, Clock, Pin Tools, GPS,
@@ -81,11 +78,10 @@ Full guide, phone/Termux steps, recovery and the 8 MB partition limit:
   GPS, RFID, Files, Scripts, Clock, Extras, Pin Tools and System.
 - **Power** - 30 s idle enters real deep sleep: display and backlight off,
   WiFi stopped, Bluetooth controller disabled, wake on M5 or Side. The home
-  scene runs at 80 MHz and repaints only small dirty regions. After 3 s without
-  a key the rest of the UI drops to the configured idle clock (80 MHz by
-  default); any key restores 240 MHz. **System -> Power** adds one-press
-  **Battery Saver** (15 s sleep, 80 MHz, 60% brightness, 30 s dimmer) and
-  **Balanced** presets.
+  screen is static and runs at 80 MHz. After 3 s without a key the rest of the
+  UI drops to the configured idle clock (80 MHz by default); any key restores
+  240 MHz. **System -> Power** adds one-press **Battery Saver** (15 s sleep,
+  80 MHz, 60% brightness, 30 s dimmer) and **Balanced** presets.
 
 Full list: [`FEATURES.md`](FEATURES.md). Bugs and limits: [`BUGS.md`](BUGS.md).
 
@@ -101,7 +97,7 @@ Full list: [`FEATURES.md`](FEATURES.md). Bugs and limits: [`BUGS.md`](BUGS.md).
   has no external modules.
 
 Both images share the same UI, cat, icons and flashing tools. Current sizes:
-full **4,834,288 B**, lite **4,346,624 B**. `SHA256SUMS` contains the checksums.
+full **4,823,584 B**, lite **4,337,024 B**. `SHA256SUMS` contains the checksums.
 
 ## Build from source
 
@@ -140,14 +136,12 @@ The merge step writes `Bruce-m5stack-sticks3.bin`; the shipped
 ## Tests and previews
 
 ```bash
-python3 tools/gen_icons.py         # regenerate the 16x16 icon set + contact sheet
-python3 tools/gen_cat_sprite.py    # regenerate the 64x64 Nyx sprite + preview
-python3 tools/deepkit_preview.py   # boot, home, rail, grid, menus, dialog
-python3 tools/gen_home_gif.py      # animated Nyx typing preview (GIF)
-python3 tools/gen_menu_shots.py    # every menu + deepkit_all_menus.png contact sheet
-python3 tools/test_deepkit_assets.py  # icons, cat frames, paw/screen geometry
-python3 tools/test_cat_typing.py      # one paw press per typed character
-python3 tools/test_preview_pixels.py  # flat screen, keyboard slab, paw motion
+python3 tools/gen_icons.py            # regenerate the 16x16 icon set + contact sheet
+python3 tools/gen_boot_cat.py         # regenerate the 64x64 boot cat + preview
+python3 tools/deepkit_preview.py      # boot, home, rail, grid, menus, dialog
+python3 tools/gen_menu_shots.py       # every menu + deepkit_all_menus.png contact sheet
+python3 tools/test_deepkit_assets.py  # icons, boot cat bytes, layout constants
+python3 tools/test_preview_pixels.py  # boot/home pixels, red eyes, caption, rail
 python3 tools/test_lite_scope.py      # lite image has no external-module UI
 ```
 
@@ -157,14 +151,15 @@ device photos.
 
 ## Screenshots
 
-- Home: `screenshots/deepkit_home_typing.png` and the animated
-  `screenshots/deepkit_home.gif`
+- Boot (portrait 135x240): `screenshots/deepkit_boot.png`
+- Home (landscape 240x135): `screenshots/deepkit_home.png`
+- Boot cat sprite: `screenshots/deepkit_boot_cat.png`
+- Playwright review sheet: `screenshots/deepkit_boot_review.png`
 - Category rail: `screenshots/deepkit_rail.png`
 - All apps grid: `screenshots/deepkit_grid.png`
 - Menus: `screenshots/deepkit_list.png`, `deepkit_carousel.png`, `deepkit_dialog.png`
-- Boot and deep sleep: `screenshots/deepkit_boot.png`, `deepkit_deep_sleep.png`
+- Deep sleep: `screenshots/deepkit_deep_sleep.png`
 - Icon set: `screenshots/deepkit_icons.png`
-- Nyx sprite frames: `screenshots/cat_sprite_preview.png`
 - Full catalog: [`screenshots/deepkit_all_menus.png`](screenshots/deepkit_all_menus.png)
 
 ## License

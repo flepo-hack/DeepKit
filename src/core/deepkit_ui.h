@@ -3,18 +3,18 @@
 
 #include <globals.h>
 
-// Boot screen: the DeepKit wordmark types itself in, the cat mark pulses and a
+// Boot screen: the DeepKit wordmark types itself in under the boot cat and a
 // progress bar fills. Any key skips it.
 void deepkitBootScreen();
 
-// Nyx, the hacker cat home screen, also opened by the Nyx tile.
-// She types on a laptop and the terminal scrolls real-looking commands.
-// M5 (short or long) opens the category rail; Side leaves the home screen and
-// returns to the normal main menu. The configured idle timeout still enters
-// real deep sleep, so the scene never keeps the stick awake.
+// Nyx home screen, also opened by the Nyx tile. The static boot cat is the
+// whole scene, with the small "DeepKit / S3" wordmark underneath. M5 (short or
+// long) opens the category rail; Side leaves the home screen and returns to
+// the normal main menu. The configured idle timeout still enters real deep
+// sleep, so the scene never keeps the stick awake.
 void deepkitCatMenu();
 
-// Home screen at boot; the same scene, so boot and the Nyx tile match.
+// Home screen at boot; the same cat, so boot and the Nyx tile match.
 void deepkitHomeScreen();
 
 // Info screen shown before a manual deep sleep, then sleeps.

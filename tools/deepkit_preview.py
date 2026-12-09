@@ -1,76 +1,63 @@
 #!/usr/bin/env python3
 """Render DeepKit screens on the host.
 
-The layouts, palette and icon bitmaps mirror the firmware (src/core/deepkit_ui.cpp,
-src/core/display.cpp and the generated src/core/deepkit_icons_data.h). The
-pictures are host renders, not hardware captures, but every element that is
-drawn here has a matching C++ call.
+The boot cat is parsed from the generated firmware header, and the layout
+constants below match src/core/deepkit_ui.cpp. These are host renders, not
+hardware captures, but every element drawn here has a matching C++ call.
 
 Run:  /usr/local/bin/python3 tools/deepkit_preview.py
 """
 import os
+import re
 import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_icons
-import gen_cat_sprite as cat_sprite
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "screenshots")
 W, H = 240, 135
+BOOT_W, BOOT_H = 135, 240
 SS = 4
 
-# Palette (same RGB values as the RGB565 constants in deepkit_ui.cpp)
+
+def rgb565(v):
+    r = ((v >> 11) & 0x1F) * 255 // 31
+    g = ((v >> 5) & 0x3F) * 255 // 63
+    b = (v & 0x1F) * 255 // 31
+    return (r, g, b)
+
+
+# Palette used by the menu screens. The boot cat itself is parsed from the
+# generated RGB565 header, so its colours are exact.
 BG = (7, 10, 20)
-WALL = (11, 16, 32)
-WALL_DOT = (20, 28, 52)
 PANEL = (14, 20, 38)
 PANEL2 = (20, 28, 52)
-DESK = (24, 20, 34)
-DESK2 = (40, 34, 56)
-EDGE = (90, 105, 135)
-SCREEN = (3, 8, 12)
-SCREEN_BAR = (20, 28, 52)
+DIM2 = (55, 65, 90)
+DIM = (90, 105, 135)
 GREEN = (90, 255, 150)
 GREEN_DIM = (40, 170, 100)
 CYAN = (80, 230, 255)
 MAGENTA = (255, 70, 150)
-PRI = (189, 0, 255)  # bruceConfig.priColor default 0xB81F
 WHITE = (240, 245, 255)
-DIM = (90, 105, 135)
-DIM2 = (55, 65, 90)
-YELLOW = (255, 220, 110)
 RED = (255, 80, 80)
-CREAM = (255, 240, 220)
+PRI = (189, 0, 255)
+YELLOW = (255, 220, 110)
 INK = (8, 16, 20)
-WINDOW = (11, 16, 32)
-CITY = (18, 26, 48)
-MOON = (255, 250, 220)
 
 # Layout constants (must match deepkit_ui.cpp)
-HEADER_H = 18
 FOOT_Y = 120
-WIN_X, WIN_Y, WIN_W, WIN_H = 8, 28, 42, 58
-DESK_Y = 104
-LAP_X, LAP_Y, LAP_W, LAP_H = 62, 36, 116, 64
-SCR_X, SCR_Y, SCR_W, SCR_H = 66, 40, 108, 56
-TERM_X, TERM_Y, TERM_COLS, TERM_ROWS, TERM_LH = 69, 50, 17, 5, 8
-BASE_X, BASE_Y, BASE_W, BASE_H = 54, 96, 144, 8
-CAT_X, CAT_Y = 165, 40
+STAGE_TOP = 4
 RAIL_W = 132
+CAT_Y = 54
+CAPTION_Y = 96
+BOOT_SHIFT = 46
+BOOT_CAT_Y = 50 + BOOT_SHIFT
 
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
 FONT_B = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
-
-SOURCE = [
-    "$ ssh nyx@deepkit", "> ./hack --cat", "[ok] wifi DeepKit", "[ok] bt nyx-0x1f",
-    "[ok] ir 8355", "loading payload", "####------ 42%", "########-- 84%",
-    "########## 100%", "ACCESS GRANTED", "$ echo purr", "purr",
-    "$ cat secrets", "nyan nyan nyan", "$ ./nyx --type", "typing...",
-    "$ git commit -m", "[main 0xcat] meow", "$ exit", "connection closed",
-]
 
 _ICON_CACHE = {}
 
@@ -155,14 +142,14 @@ def font(size, bold=False):
         return ImageFont.load_default()
 
 
-def new_screen(bg=BG):
-    img = Image.new("RGB", (W * SS, H * SS), bg)
+def new_screen(w=W, h=H, bg=BG):
+    img = Image.new("RGB", (w * SS, h * SS), bg)
     return img, ImageDraw.Draw(img)
 
 
-def finish(img, name):
+def finish(img, name, w=W, h=H):
     os.makedirs(OUT, exist_ok=True)
-    img.resize((W, H), Image.LANCZOS).save(os.path.join(OUT, name + ".png"))
+    img.resize((w, h), Image.LANCZOS).save(os.path.join(OUT, name + ".png"))
 
 
 def text(d, x, y, value, color, size=6.3, bold=False):
@@ -231,133 +218,43 @@ def icon_center(d, name, cx, cy, size, color):
 
 
 # ---------------------------------------------------------------------------
-# Room
+# Boot cat: parse the real generated 4-bit header
 # ---------------------------------------------------------------------------
-def wall_rect(d, x, y, w, h):
-    rect(d, x, y, w, h, WALL)
-    start_y = ((y + 3) // 8) * 8 + 4
-    yy = start_y
-    while yy < y + h:
-        xx = ((x + 3) // 8) * 8 + 4
-        while xx < x + w:
-            rect(d, xx, yy, 1, 1, WALL_DOT)
-            xx += 8
-        yy += 8
+_BOOT_CAT = None
 
 
-def window_inner(d, now=0):
-    ix, iy, iw, ih = WIN_X + 3, WIN_Y + 3, WIN_W - 6, WIN_H - 6
-    rect(d, ix, iy, iw, ih, WINDOW)
-    circle(d, ix + iw - 11, iy + 13, 5, MOON)
-    circle(d, ix + iw - 8, iy + 11, 4, WINDOW)
-    for px, py in ((ix + 7, iy + 9), (ix + 15, iy + 18), (ix + 24, iy + 7)):
-        rect(d, px, py, 1, 1, CREAM)
-    skyline = [8, 14, 6, 18, 11, 16, 7, 13, 9]
-    for i, bh in enumerate(skyline):
-        bx = ix + 2 + i * 4
-        rect(d, bx, iy + ih - bh, 4, bh, CITY)
-        rect(d, bx + 1, iy + ih - bh + 3, 1, 1, YELLOW)
-        rect(d, bx + 3, iy + ih - bh + 7, 1, 1, YELLOW)
-    for i in range(4):
-        rx = ix + 4 + (i * 9 + int(now / 90) + i * 3) % (iw - 6)
-        ry = iy + 4 + (int(now / 70) + i * 17) % (ih - 16)
-        rect(d, rx, ry, 1, 4, CYAN)
+def boot_cat():
+    global _BOOT_CAT
+    if _BOOT_CAT is not None:
+        return _BOOT_CAT
+    text = open(os.path.join(ROOT, "src", "core", "deepkit_boot_cat.h"), encoding="utf-8").read()
+    w = int(re.search(r"DK_BOOT_CAT_W = (\d+)", text).group(1))
+    h = int(re.search(r"DK_BOOT_CAT_H = (\d+)", text).group(1))
+    pal = [rgb565(int(v, 16)) for v in re.findall(r"0x([0-9A-Fa-f]{4}), // \d+", text)]
+    data = [int(v, 16) for v in re.findall(r"0x([0-9A-Fa-f]{2})", text.split("DK_BOOT_CAT[")[1])]
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = img.load()
+    i = 0
+    for y in range(h):
+        for x in range(w):
+            byte = data[i >> 1]
+            idx = (byte >> 4) if (i & 1) == 0 else (byte & 0x0F)
+            if idx:
+                px[x, y] = (*pal[idx], 255)
+            i += 1
+    _BOOT_CAT = img
+    return img
 
 
-def draw_window(d):
-    rrect(d, WIN_X - 1, WIN_Y - 1, WIN_W + 2, WIN_H + 2, 3, DESK2)
-    rect(d, WIN_X + 1, WIN_Y + 1, WIN_W - 2, WIN_H - 2, WINDOW)
-    window_inner(d)
-    rect(d, WIN_X + WIN_W // 2 - 1, WIN_Y + 1, 2, WIN_H - 2, DESK2)
-    rect(d, WIN_X + 1, WIN_Y + WIN_H // 2 - 1, WIN_W - 2, 2, DESK2)
-    rrect(d, WIN_X - 1, WIN_Y - 1, WIN_W + 2, WIN_H + 2, 3, None, False, EDGE)
-
-
-def draw_desk(d):
-    rect(d, 0, DESK_Y, W, FOOT_Y - DESK_Y, DESK)
-    line(d, 0, DESK_Y, W, DESK_Y, EDGE)
-    rect(d, 0, FOOT_Y - 5, W, 5, DESK2)
-    line(d, 0, DESK_Y + 1, W, DESK_Y + 1, GREEN_DIM)
-
-
-def draw_laptop(d):
-    rrect(d, BASE_X, BASE_Y, BASE_W, BASE_H, 2, DESK2)
-    line(d, BASE_X + 2, BASE_Y, BASE_X + BASE_W - 2, BASE_Y, EDGE)
-    for row in range(2):
-        for i in range(20):
-            kx = BASE_X + 6 + i * 7
-            if kx + 4 > BASE_X + BASE_W - 4:
-                break
-            rect(d, kx, BASE_Y + 2 + row * 3, 4, 2, DIM)
-    rrect(d, LAP_X, LAP_Y, LAP_W, LAP_H, 4, DESK2)
-    rrect(d, LAP_X, LAP_Y, LAP_W, LAP_H, 4, None, False, EDGE)
-    rect(d, SCR_X, SCR_Y, SCR_W, SCR_H, SCREEN)
-    rect(d, SCR_X - 1, SCR_Y - 1, SCR_W + 2, SCR_H + 2, GREEN_DIM, False)
-    rect(d, SCR_X, SCR_Y, SCR_W, 8, SCREEN_BAR)
-    for i, c in enumerate((RED, YELLOW, GREEN)):
-        circle(d, SCR_X + 4 + i * 4, SCR_Y + 4, 1, c)
-    text(d, SCR_X + 18, SCR_Y + 0.5, "nyx@deepkit", DIM, 5.6)
-    rect(d, LAP_X + LAP_W // 2, LAP_Y + 2, 1, 1, DIM)
-
-
-# ---------------------------------------------------------------------------
-# Terminal
-# ---------------------------------------------------------------------------
-def term_lines_for(frame=0):
-    # Four finished lines plus the line currently being typed.
-    base = (frame // 3) % len(SOURCE)
-    lines = []
-    for i in range(4):
-        lines.append(SOURCE[(base + i) % len(SOURCE)])
-    cur = SOURCE[(base + 4) % len(SOURCE)]
-    typed = min(len(cur), 4 + (frame * 3) % max(1, len(cur)))
-    lines.append(cur[:typed])
-    return lines
-
-
-def line_color(line):
-    if line.startswith("$") or line.startswith(">"):
-        return CYAN
-    if line.startswith("[ok]"):
-        return GREEN
-    if line.startswith("ACCESS"):
-        return YELLOW
-    if line.startswith("loading") or line.startswith("#"):
-        return GREEN_DIM
-    return GREEN
-
-
-def draw_terminal(d, frame=0):
-    lines = term_lines_for(frame)
-    for i, ln in enumerate(lines):
-        if not ln:
-            continue
-        text(d, TERM_X, TERM_Y + i * TERM_LH, ln, line_color(ln), 5.6)
-    # Cursor
-    cur = lines[-1] if lines else ""
-    cx = TERM_X + min(len(cur), TERM_COLS - 1) * 6
-    cy = TERM_Y + (len(lines) - 1) * TERM_LH
-    rect(d, cx, cy, 5, 7, GREEN)
+def draw_boot_cat(img, cx, cy):
+    cat = boot_cat()
+    sprite = cat.resize((cat.width * SS, cat.height * SS), Image.NEAREST)
+    img.paste(sprite, (s(cx - cat.width // 2), s(cy - cat.height // 2)), sprite)
 
 
 # ---------------------------------------------------------------------------
 # Chrome
 # ---------------------------------------------------------------------------
-def draw_header(d, message=None, loc=42):
-    rect(d, 0, 0, W, HEADER_H, BG)
-    icon(d, "cat", 5, 2, 14, MAGENTA)
-    text(d, 23, 0.5, "NYX", WHITE, 12.4, True)
-    if message:
-        text(d, 62, 6, message, GREEN, 5.6)
-    else:
-        text(d, 62, 6, "// DEEPKIT", DIM, 5.6)
-    rect(d, W - 58, 2, 3, 3, GREEN)
-    text(d, W - 52, 1, "ONLINE", GREEN_DIM, 5.6)
-    text(d, W - 48, 9, "LOC", DIM, 5.6)
-    text(d, W - 26, 9, "%04d" % loc, GREEN, 5.6)
-    line(d, 0, HEADER_H - 1, W, HEADER_H - 1, DIM2)
-
-
 def draw_keycap(d, x, y, key, action, color):
     kw = len(key) * 6 + 8
     rrect(d, x, y, kw, 10, 2, PANEL)
@@ -370,7 +267,7 @@ def draw_keycap(d, x, y, key, action, color):
 def draw_footer(d, rail=False):
     rect(d, 0, FOOT_Y, W, H - FOOT_Y, BG)
     y = FOOT_Y + 2
-    gap = 7
+    gap = 9
     w1 = len("M5") * 6 + 8 + 4 + 4 * 6
     w2 = len("SIDE") * 6 + 8 + 4 + 4 * 6
     if rail:
@@ -381,14 +278,24 @@ def draw_footer(d, rail=False):
         x += draw_keycap(d, x, y, "SIDE", "prev", CYAN) + gap
         draw_keycap(d, x, y, "HOLD", "ok", MAGENTA)
     else:
-        total = w1 + w2 + 9
+        total = w1 + w2 + gap
         x = (W - total) // 2
-        x += draw_keycap(d, x, y, "M5", "menu", GREEN) + 9
+        x += draw_keycap(d, x, y, "M5", "menu", GREEN) + gap
         draw_keycap(d, x, y, "SIDE", "back", CYAN)
 
 
+def draw_caption(d, cx, y):
+    a, b = "DeepKit", "S3"
+    wa, wb = len(a) * 6, len(b) * 6
+    dot, gap = 3, 5
+    x = cx - (wa + gap + dot + gap + wb) // 2
+    text(d, x, y, a, WHITE, 5.6)
+    rect(d, x + wa + gap, y + 3, dot, dot, RED)
+    text(d, x + wa + gap + dot + gap, y, b, WHITE, 5.6)
+
+
 def draw_rail(d, sel=0, x=W - RAIL_W - 4):
-    y0, h = HEADER_H, FOOT_Y - HEADER_H
+    y0, h = STAGE_TOP, FOOT_Y - STAGE_TOP
     rrect(d, x, y0, RAIL_W, h, 4, PANEL)
     rrect(d, x, y0, RAIL_W, h, 4, None, False, DIM2)
     rrect(d, x, y0, RAIL_W, 14, 4, PANEL2)
@@ -413,34 +320,11 @@ def draw_rail(d, sel=0, x=W - RAIL_W - 4):
 
 
 # ---------------------------------------------------------------------------
-# Screens
+# Menu screens
 # ---------------------------------------------------------------------------
-def home(frame=8, rail=False, rail_sel=0, message=None):
-    img, d = new_screen()
-    wall_rect(d, 0, HEADER_H, W, FOOT_Y - HEADER_H)
-    draw_window(d)
-    draw_desk(d)
-    draw_laptop(d)
-    d.ellipse([s(CAT_X + 12), s(DESK_Y - 1), s(CAT_X + 56), s(DESK_Y + 3)], fill=DIM2)
-    draw_footer(d, rail)
-    draw_header(d, message)
-    draw_terminal(d, frame)
-
-    blink = (frame % 28) in (18, 19)
-    paw_up = (frame % 2) == 1
-    sprite = cat_sprite.draw_cat(blink=blink, paw_up=paw_up)
-    sprite = sprite.resize((cat_sprite.W * SS, cat_sprite.H * SS), Image.NEAREST)
-    img.paste(sprite, (CAT_X * SS, CAT_Y * SS), sprite)
-
-    if rail:
-        draw_rail(d, rail_sel)
-    return img
-
-
 def status_bar(d, title="DEEPKIT"):
     rect(d, 0, 0, W, 14, BG)
     text(d, 6, 3, title, WHITE, 5.8, True)
-    # battery pill
     x = W - 34
     rrect(d, x, 3, 22, 8, 2, None, False, DIM)
     rect(d, x + 22, 5, 2, 4, DIM)
@@ -534,43 +418,58 @@ def dialog(title, message, buttons=("No", "Yes")):
     return img
 
 
-def boot():
-    img, d = new_screen()
-    icon_center(d, "cat", W // 2, 50, 76, PANEL)
-    icon_center(d, "cat", W // 2, 50, 64, MAGENTA)
-    text_center(d, W // 2, 88, "DEEPKIT", WHITE, 12.4, True)
-    text_center(d, W // 2, 108, "hacker cat firmware", DIM, 5.6)
-    rrect(d, 34, 126, W - 68, 4, 1, None, False, DIM2)
-    rect(d, 35, 127, int((W - 70) * 0.72), 2, GREEN)
-    text_center(d, W // 2, 118, "booting nyx...", GREEN_DIM, 5.6)
-    return img
-
-
 def deep_sleep():
     img, d = new_screen()
     icon_center(d, "sleep", W // 2, 30, 32, CYAN)
     text_center(d, W // 2, 46, "Deep Sleep", WHITE, 12.4, True)
     text_center(d, W // 2, 70, "30 s idle -> deep sleep", GREEN, 5.8)
-    text_center(d, W // 2, 84, "WiFi + Bluetooth off   LOC kept", DIM, 5.6)
+    text_center(d, W // 2, 84, "WiFi + Bluetooth off   clock kept", DIM, 5.6)
     text_center(d, W // 2, 96, "wake: M5 or Side", DIM, 5.6)
     text_center(d, W // 2, 110, "sleeping in 2", PRI, 6.2)
+    return img
+
+
+# ---------------------------------------------------------------------------
+# Boot and home
+# ---------------------------------------------------------------------------
+def boot():
+    img, d = new_screen(BOOT_W, BOOT_H)
+    draw_boot_cat(img, BOOT_W // 2, BOOT_CAT_Y)
+    text_center(d, BOOT_W // 2, 88 + BOOT_SHIFT, "DEEPKIT", WHITE, 12.4, True)
+    text_center(d, BOOT_W // 2, 108 + BOOT_SHIFT, "hacker cat firmware", DIM, 5.6)
+    rrect(d, 34, 126 + BOOT_SHIFT, BOOT_W - 68, 4, 1, None, False, DIM2)
+    rect(d, 35, 127 + BOOT_SHIFT, int((BOOT_W - 70) * 0.72), 2, GREEN)
+    text_center(d, BOOT_W // 2, 118 + BOOT_SHIFT, "booting nyx...", GREEN_DIM, 5.6)
+    return img
+
+
+def home(rail=False, rail_sel=0, message=None):
+    img, d = new_screen()
+    rect(d, 0, 0, W, H, BG)
+    draw_boot_cat(img, W // 2, CAT_Y)
+    draw_caption(d, W // 2, CAPTION_Y)
+    draw_footer(d, rail)
+    if message:
+        text_center(d, W // 2, 2, message, RED, 5.6)
+    if rail:
+        draw_rail(d, rail_sel)
     return img
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
     shots = [
-        ("deepkit_boot", boot()),
-        ("deepkit_home_typing", home(8)),
-        ("deepkit_rail", home(8, rail=True, rail_sel=4)),
-        ("deepkit_grid", grid_menu(["Wireless", "IR Remote", "Files", "Hardware", "Nyx", "System"], 4)),
-        ("deepkit_list", list_menu("System", ["Clock", "Brightness", "Web UI", "Deep Sleep", "Flip Screen", "Display & UI", "Audio Config", "System Config", "Power"], 4)),
-        ("deepkit_carousel", carousel("System", ["Clock", "Brightness", "Web UI", "Deep Sleep", "Flip Screen", "Display & UI", "System Config", "Power"], 2)),
-        ("deepkit_dialog", dialog("Power", "Power Off Device?", ("No", "Yes"))),
-        ("deepkit_deep_sleep", deep_sleep()),
+        ("deepkit_boot", boot(), BOOT_W, BOOT_H),
+        ("deepkit_home", home(), W, H),
+        ("deepkit_rail", home(rail=True, rail_sel=4), W, H),
+        ("deepkit_grid", grid_menu(["Wireless", "IR Remote", "Files", "Hardware", "Nyx", "System"], 4), W, H),
+        ("deepkit_list", list_menu("System", ["Clock", "Brightness", "Web UI", "Deep Sleep", "Flip Screen", "Display & UI", "Audio Config", "System Config", "Power"], 4), W, H),
+        ("deepkit_carousel", carousel("System", ["Clock", "Brightness", "Web UI", "Deep Sleep", "Flip Screen", "Display & UI", "System Config", "Power"], 2), W, H),
+        ("deepkit_dialog", dialog("Power", "Power Off Device?", ("No", "Yes")), W, H),
+        ("deepkit_deep_sleep", deep_sleep(), W, H),
     ]
-    for name, img in shots:
-        finish(img, name)
+    for name, img, w, h in shots:
+        finish(img, name, w, h)
     print("wrote", len(shots), "screens to", OUT)
 
 

@@ -1,108 +1,51 @@
 #include "deepkit_ui.h"
 
-#include "deepkit_cat_sprite.h"
+#include "deepkit_boot_cat.h"
 #include "deepkit_icons.h"
 #include "display.h"
 #include "main_menu.h"
 #include "mykeyboard.h"
 
 #include <algorithm>
-#include <esp_attr.h>
 #include <stdio.h>
 #include <string.h>
 #include <vector>
 
 // ---------------------------------------------------------------------------
-// DeepKit "hacker cat" home screen.
+// DeepKit boot and home screens.
 //
-// Nyx sits beside a small laptop, one paw on the keyboard, and the terminal
-// fills with code. The room, laptop and chrome are drawn from primitives; Nyx
-// is a hand-built 64x64 4-bit sprite so she keeps a deliberate silhouette and
-// repaints only a small region. The look is deliberately close to Momentum:
-// near-black navy, one mint accent, one cyan secondary, no decoration that
-// does not carry information.
+// The old hacker-room scene typed on a laptop and is gone. The home screen is
+// now the boot cat itself: a white cat with red eyes, a red collar and a gold
+// tag, with the small "DeepKit / S3" wordmark underneath. The category rail is
+// still a launcher, not part of the cat art.
 // ---------------------------------------------------------------------------
 
 namespace {
 
-uint16_t priC, secC, bgC;
+uint16_t bgC;
 
 // Palette (RGB565)
 constexpr uint16_t C_BG = 0x0042;        // near-black navy
-constexpr uint16_t C_WALL = 0x0884;      // wall
-constexpr uint16_t C_WALL_DOT = 0x10E6;
 constexpr uint16_t C_PANEL = 0x08A4;
 constexpr uint16_t C_PANEL2 = 0x10E6;
-constexpr uint16_t C_DESK = 0x18A4;
-constexpr uint16_t C_DESK2 = 0x2907;
-constexpr uint16_t C_EDGE = 0x5B50;
-constexpr uint16_t C_SCREEN = 0x0041;
-constexpr uint16_t C_SCREEN_BAR = 0x10E6;
+constexpr uint16_t C_DIM2 = 0x320B;
+constexpr uint16_t C_DIM = 0x5B50;
 constexpr uint16_t C_GREEN = 0x5FF2;
 constexpr uint16_t C_GREEN_DIM = 0x2D4C;
 constexpr uint16_t C_CYAN = 0x573F;
 constexpr uint16_t C_MAGENTA = 0xFA32;
 constexpr uint16_t C_WHITE = 0xF7BF;
-constexpr uint16_t C_DIM = 0x5B50;
-constexpr uint16_t C_DIM2 = 0x320B;
-constexpr uint16_t C_YELLOW = 0xFEED;
 constexpr uint16_t C_RED = 0xFA8A;
-constexpr uint16_t C_CREAM = 0xFF9B;
-constexpr uint16_t C_WINDOW = 0x0884;
-constexpr uint16_t C_CITY = 0x10C6;
-constexpr uint16_t C_MOON = 0xFFDB;
 
-constexpr int HEADER_H = 18;
 constexpr int FOOT_Y = 120;
-constexpr int STAGE_TOP = HEADER_H;
-
-constexpr int WIN_X = 8, WIN_Y = 28, WIN_W = 42, WIN_H = 58;
-constexpr int DESK_Y = 104;
-constexpr int LAP_X = 62, LAP_Y = 36, LAP_W = 116, LAP_H = 64;
-constexpr int SCR_X = 66, SCR_Y = 40, SCR_W = 108, SCR_H = 56;
-constexpr int TERM_X = 69, TERM_Y = 50, TERM_COLS = 17, TERM_ROWS = 5, TERM_LH = 8;
-constexpr int BASE_X = 54, BASE_Y = 96, BASE_W = 144, BASE_H = 8;
-constexpr int CAT_X = 165, CAT_Y = 40;
-constexpr int CAT_CLEAR_X = 175;
+constexpr int STAGE_TOP = 4;
 constexpr int RAIL_W = 132;
-
-// ---------------------------------------------------------------------------
-// State
-// ---------------------------------------------------------------------------
-RTC_DATA_ATTR static uint16_t catLines = 0;
+constexpr int RAIL_ROWS = 7;
+constexpr int CAT_Y = 54;
+constexpr int CAPTION_Y = 96;
+constexpr int BOOT_SHIFT = 46;
 
 uint32_t lastKey = 0;
-uint32_t lastFrame = 0;
-uint32_t lastCatDraw = 0;
-int8_t lastCatFrame = -1;
-uint32_t lastChar = 0;
-bool pawDown = false;
-
-char term[TERM_ROWS][TERM_COLS + 1];
-uint8_t termLen[TERM_ROWS];
-uint16_t termColor[TERM_ROWS];
-uint8_t termRow = 0;
-uint8_t termCol = 0;
-uint8_t srcIndex = 0;
-const char *srcLine = nullptr;
-uint8_t srcLen = 0;
-bool lineDone = false;
-uint32_t lineDoneAt = 0;
-uint32_t cursorBlink = 0;
-bool cursorOn = false;
-uint16_t drawnLines = 0xFFFF;
-
-const char *headerMsg = nullptr;
-uint32_t headerMsgUntil = 0;
-
-const char *const SOURCE[] = {
-    "$ ssh nyx@deepkit",   "> ./hack --cat",    "[ok] wifi DeepKit", "[ok] bt nyx-0x1f",
-    "[ok] ir 8355",        "loading payload",   "####------ 42%",    "########-- 84%",
-    "########## 100%",     "ACCESS GRANTED",    "$ echo purr",       "purr",
-    "$ cat secrets",       "nyan nyan nyan",    "$ ./nyx --type",    "typing...",
-    "$ git commit -m",     "[main 0xcat] meow", "$ exit",            "connection closed",
-};
-constexpr int SOURCE_COUNT = sizeof(SOURCE) / sizeof(SOURCE[0]);
 
 // Rail
 bool railOpen = false;
@@ -111,23 +54,14 @@ MenuItemInterface *catEntries[6] = {};
 String catNames[6];
 bool catEnabled[6] = {};
 
-constexpr int RAIL_ROWS = 7;
 int railX() { return tftWidth - RAIL_W - 4; }
 
 // ---------------------------------------------------------------------------
 // Small helpers
 // ---------------------------------------------------------------------------
-struct Rect {
-    int16_t x, y, w, h;
-};
+void palette() { bgC = bruceConfig.bgColor; }
 
-void palette() {
-    priC = bruceConfig.priColor;
-    secC = bruceConfig.secColor;
-    bgC = bruceConfig.bgColor;
-}
-
-// Rotation helpers: the scene is laid out for the landscape panel, exactly
+// Rotation helpers: the home scene is laid out for the landscape panel, exactly
 // like the rest of the menus. Keep tftWidth/tftHeight in sync when the user
 // picked a portrait orientation in Flip Screen.
 void applyRotation(int rot) {
@@ -149,8 +83,6 @@ void keepSceneClock() {
     if (getCpuFrequencyMhz() != 80) setCpuFrequencyMhz(80);
 }
 
-// Keycap: one small rounded box plus the action word. This replaces the old
-// "M5 yarn  Side mood" sentence with something that reads at a glance.
 int keycapWidth(const char *key) { return (int)strlen(key) * 6 + 8; }
 
 int drawKeycap(int x, int y, const char *key, const char *action, uint16_t fg) {
@@ -165,314 +97,81 @@ int drawKeycap(int x, int y, const char *key, const char *action, uint16_t fg) {
     return kw + 4 + (int)strlen(action) * 6;
 }
 
-void drawWallRect(int x, int y, int w, int h) {
-    if (w <= 0 || h <= 0) return;
-    tft.fillRect(x, y, w, h, C_WALL);
-    int startY = ((y + 3) / 8) * 8 + 4;
-    for (int yy = startY; yy < y + h; yy += 8) {
-        if (yy < y) continue;
-        int startX = ((x + 3) / 8) * 8 + 4;
-        for (int xx = startX; xx < x + w; xx += 8) {
-            if (xx < x) continue;
-            tft.drawPixel(xx, yy, C_WALL_DOT);
-        }
-    }
-}
-
 // ---------------------------------------------------------------------------
-// Room: window, desk, laptop
+// Boot cat
 // ---------------------------------------------------------------------------
-void drawWindowInner(uint32_t now) {
-    const int ix = WIN_X + 3, iy = WIN_Y + 3, iw = WIN_W - 6, ih = WIN_H - 6;
-    tft.fillRect(ix, iy, iw, ih, C_WINDOW);
-
-    // Moon and stars
-    tft.fillCircle(ix + iw - 11, iy + 13, 5, C_MOON);
-    tft.fillCircle(ix + iw - 8, iy + 11, 4, C_WINDOW);
-    tft.drawPixel(ix + 7, iy + 9, C_CREAM);
-    tft.drawPixel(ix + 15, iy + 18, C_CREAM);
-    tft.drawPixel(ix + 24, iy + 7, C_CREAM);
-
-    // City silhouette
-    static const uint8_t skyline[9] = {8, 14, 6, 18, 11, 16, 7, 13, 9};
-    for (int i = 0; i < 9; i++) {
-        int bx = ix + 2 + i * 4;
-        int bh = skyline[i];
-        tft.fillRect(bx, iy + ih - bh, 4, bh, C_CITY);
-        tft.drawPixel(bx + 1, iy + ih - bh + 3, C_YELLOW);
-        tft.drawPixel(bx + 3, iy + ih - bh + 7, C_YELLOW);
-    }
-
-    // Rain: four drops, deterministic positions, drifting with time.
-    for (int i = 0; i < 4; i++) {
-        int rx = ix + 4 + (i * 9 + (int)(now / 90) + i * 3) % (iw - 6);
-        int ry = iy + 4 + ((int)(now / 70) + i * 17) % (ih - 16);
-        tft.drawFastVLine(rx, ry, 4, C_CYAN);
-        tft.drawPixel(rx - 1, ry + 4, C_GREEN_DIM);
-    }
-}
-
-void drawWindowStatic() {
-    tft.fillRoundRect(WIN_X - 1, WIN_Y - 1, WIN_W + 2, WIN_H + 2, 3, C_DESK2);
-    tft.fillRect(WIN_X + 1, WIN_Y + 1, WIN_W - 2, WIN_H - 2, C_WINDOW);
-    drawWindowInner(millis());
-    tft.fillRect(WIN_X + WIN_W / 2 - 1, WIN_Y + 1, 2, WIN_H - 2, C_DESK2);
-    tft.fillRect(WIN_X + 1, WIN_Y + WIN_H / 2 - 1, WIN_W - 2, 2, C_DESK2);
-    tft.drawRoundRect(WIN_X - 1, WIN_Y - 1, WIN_W + 2, WIN_H + 2, 3, C_EDGE);
-}
-
-void drawDeskStatic() {
-    tft.fillRect(0, DESK_Y, tftWidth, FOOT_Y - DESK_Y, C_DESK);
-    tft.drawFastHLine(0, DESK_Y, tftWidth, C_EDGE);
-    tft.fillRect(0, FOOT_Y - 5, tftWidth, 5, C_DESK2);
-    tft.drawFastHLine(0, DESK_Y + 1, tftWidth, C_GREEN_DIM);
-}
-
-void drawLaptopBase() {
-    tft.fillRoundRect(BASE_X, BASE_Y, BASE_W, BASE_H, 2, C_DESK2);
-    tft.drawFastHLine(BASE_X + 2, BASE_Y, BASE_W - 4, C_EDGE);
-    for (int row = 0; row < 2; row++) {
-        for (int i = 0; i < 20; i++) {
-            int kx = BASE_X + 6 + i * 7;
-            if (kx + 4 > BASE_X + BASE_W - 4) break;
-            tft.fillRect(kx, BASE_Y + 2 + row * 3, 4, 2, C_DIM);
-        }
-    }
-}
-
-void drawLaptopStatic() {
-    drawLaptopBase();
-    tft.fillRoundRect(LAP_X, LAP_Y, LAP_W, LAP_H, 4, C_DESK2);
-    tft.drawRoundRect(LAP_X, LAP_Y, LAP_W, LAP_H, 4, C_EDGE);
-    tft.fillRect(SCR_X, SCR_Y, SCR_W, SCR_H, C_SCREEN);
-    tft.drawRect(SCR_X - 1, SCR_Y - 1, SCR_W + 2, SCR_H + 2, C_GREEN_DIM);
-    tft.fillRect(SCR_X, SCR_Y, SCR_W, 8, C_SCREEN_BAR);
-    tft.fillCircle(SCR_X + 4, SCR_Y + 4, 1, C_RED);
-    tft.fillCircle(SCR_X + 8, SCR_Y + 4, 1, C_YELLOW);
-    tft.fillCircle(SCR_X + 12, SCR_Y + 4, 1, C_GREEN);
-    tft.setTextSize(1);
-    tft.setTextColor(C_DIM, C_SCREEN_BAR);
-    tft.drawString("nyx@deepkit", SCR_X + 18, SCR_Y + 1, 1);
-    tft.drawPixel(LAP_X + LAP_W / 2, LAP_Y + 2, C_DIM);
-}
-
-// ---------------------------------------------------------------------------
-// Terminal
-// ---------------------------------------------------------------------------
-uint16_t lineColorFor(const char *s) {
-    if (s[0] == '$' || s[0] == '>') return C_CYAN;
-    if (strncmp(s, "[ok]", 4) == 0) return C_GREEN;
-    if (strncmp(s, "ACCESS", 6) == 0) return C_YELLOW;
-    if (strncmp(s, "loading", 7) == 0) return C_GREEN_DIM;
-    if (s[0] == '#') return C_GREEN_DIM;
-    return C_GREEN;
-}
-
-void termClear() {
-    for (int i = 0; i < TERM_ROWS; i++) {
-        termLen[i] = 0;
-        termColor[i] = C_GREEN;
-        term[i][0] = 0;
-    }
-    termRow = 0;
-    termCol = 0;
-    pawDown = false;
-    srcIndex = 0;
-    srcLine = SOURCE[0];
-    srcLen = strlen(srcLine);
-    lineDone = false;
-    lineDoneAt = 0;
-}
-
-void termDrawRow(int row) {
-    int y = TERM_Y + row * TERM_LH;
-    tft.fillRect(TERM_X, y, SCR_W - 6, TERM_LH, C_SCREEN);
-    if (termLen[row] == 0) return;
-    tft.setTextSize(1);
-    tft.setTextColor(termColor[row], C_SCREEN);
-    tft.drawString(String(term[row]), TERM_X, y, 1);
-}
-
-void termDrawAll() {
-    tft.fillRect(TERM_X, TERM_Y, SCR_W - 6, TERM_ROWS * TERM_LH, C_SCREEN);
-    for (int i = 0; i < TERM_ROWS; i++) termDrawRow(i);
-    cursorOn = true;
-    cursorBlink = millis();
-    if (termCol < TERM_COLS) {
-        tft.fillRect(TERM_X + termCol * 6, TERM_Y + termRow * TERM_LH, 5, 7, C_GREEN);
-    }
-}
-
-void termCursor(bool on) {
-    if (termCol >= TERM_COLS) {
-        cursorOn = on;
-        return;
-    }
-    if (on == cursorOn) return;
-    cursorOn = on;
-    int x = TERM_X + termCol * 6;
-    int y = TERM_Y + termRow * TERM_LH;
-    if (on) tft.fillRect(x, y, 5, 7, C_GREEN);
-    else tft.fillRect(x, y, 5, 7, C_SCREEN);
-}
-
-void termNextSource() {
-    srcIndex = (srcIndex + 1) % SOURCE_COUNT;
-    srcLine = SOURCE[srcIndex];
-    srcLen = strlen(srcLine);
-    termCol = 0;
-}
-
-void termScroll() {
-    for (int i = 0; i < TERM_ROWS - 1; i++) {
-        memcpy(term[i], term[i + 1], TERM_COLS + 1);
-        termLen[i] = termLen[i + 1];
-        termColor[i] = termColor[i + 1];
-    }
-    termLen[TERM_ROWS - 1] = 0;
-    term[TERM_ROWS - 1][0] = 0;
-    termColor[TERM_ROWS - 1] = C_GREEN;
-    termRow = TERM_ROWS - 1;
-    termCol = 0;
-    termDrawAll();
-    termNextSource();
-    if (catLines < 9999) catLines++;
-}
-
-void termTick(uint32_t now) {
-    if (lineDone) {
-        if ((int32_t)(now - lineDoneAt) >= 0) {
-            lineDone = false;
-            termScroll();
-            lastChar = now;
-        }
-        return;
-    }
-
-    if (now - lastChar < 58) return;
-    lastChar = now;
-
-    if (termCol >= srcLen) {
-        lineDone = true;
-        lineDoneAt = now + 260;
-        return;
-    }
-
-    char ch = srcLine[termCol];
-    term[termRow][termCol] = ch;
-    term[termRow][termCol + 1] = 0;
-    termLen[termRow] = termCol + 1;
-    termColor[termRow] = lineColorFor(srcLine);
-    tft.setTextSize(1);
-    tft.setTextColor(termColor[termRow], C_SCREEN);
-    tft.drawString(String(ch), TERM_X + termCol * 6, TERM_Y + termRow * TERM_LH, 1);
-    termCol++;
-    pawDown = !pawDown;
-    termCursor(false);
-    termCursor(true);
-}
-
-// ---------------------------------------------------------------------------
-// Nyx sprite
-// ---------------------------------------------------------------------------
-uint8_t catPixel(uint8_t frame, int x, int y) {
-    const uint8_t *data = DK_CAT_FRAMES_PTR[frame];
-    int idx = y * DK_CAT_W + x;
-    uint8_t packed = data[idx >> 1];
+uint8_t bootCatPixel(int x, int y) {
+    int idx = y * DK_BOOT_CAT_W + x;
+    uint8_t packed = DK_BOOT_CAT[idx >> 1];
     return (idx & 1) ? (packed & 0x0F) : (packed >> 4);
 }
 
-void drawCatBackground() {
-    const int clearW = CAT_X + DK_CAT_W - CAT_CLEAR_X;
-    drawWallRect(CAT_CLEAR_X, CAT_Y, clearW, DESK_Y - CAT_Y);
-    tft.fillRect(CAT_CLEAR_X, DESK_Y, clearW, FOOT_Y - DESK_Y, C_DESK);
-    tft.fillRect(CAT_CLEAR_X, FOOT_Y - 5, clearW, 5, C_DESK2);
-    tft.drawFastHLine(CAT_CLEAR_X, DESK_Y, clearW, C_EDGE);
-    tft.drawFastHLine(CAT_CLEAR_X, DESK_Y + 1, clearW, C_GREEN_DIM);
-    // The paw reaches left of the keyboard redraw; clear its bottom row too.
-    tft.fillRect(CAT_X, DESK_Y, CAT_CLEAR_X - CAT_X, FOOT_Y - DESK_Y, C_DESK);
-    drawLaptopBase();
-    tft.fillEllipse(CAT_X + 34, DESK_Y + 1, 22, 2, C_DIM2);
-}
-
-void drawCatFrame(uint8_t frame) {
-    if (frame >= DK_CAT_FRAMES) frame = 0;
-    drawCatBackground();
-    for (int y = 0; y < DK_CAT_H; y++) {
+void drawBootCat(int cx, int cy) {
+    int x0 = cx - DK_BOOT_CAT_W / 2;
+    int y0 = cy - DK_BOOT_CAT_H / 2;
+    for (int y = 0; y < DK_BOOT_CAT_H; y++) {
         int x = 0;
-        while (x < DK_CAT_W) {
-            uint8_t v = catPixel(frame, x, y);
+        while (x < DK_BOOT_CAT_W) {
+            uint8_t v = bootCatPixel(x, y);
             int run = 1;
-            while (x + run < DK_CAT_W && catPixel(frame, x + run, y) == v) run++;
-            if (v) tft.drawFastHLine(CAT_X + x, CAT_Y + y, run, DK_CAT_PALETTE[v]);
+            while (x + run < DK_BOOT_CAT_W && bootCatPixel(x + run, y) == v) run++;
+            if (v) tft.drawFastHLine(x0 + x, y0 + y, run, DK_BOOT_CAT_PALETTE[v]);
             x += run;
         }
     }
 }
 
+// "DeepKit <red dot> S3" at text size 1. A real bullet glyph is not in the
+// built-in font, so the dot is a 3x3 filled square between the two words.
+void drawBrandCaption(int cx, int y) {
+    const char *a = "DeepKit";
+    const char *b = "S3";
+    const int wa = (int)strlen(a) * 6;
+    const int wb = (int)strlen(b) * 6;
+    const int dot = 3;
+    const int gap = 5;
+    int x = cx - (wa + gap + dot + gap + wb) / 2;
+    tft.setTextSize(1);
+    tft.setTextColor(C_WHITE, C_BG);
+    tft.drawString(a, x, y, 1);
+    x += wa + gap;
+    tft.fillRect(x, y + 3, dot, dot, C_RED);
+    x += dot + gap;
+    tft.setTextColor(C_WHITE, C_BG);
+    tft.drawString(b, x, y, 1);
+}
+
 // ---------------------------------------------------------------------------
 // Chrome
 // ---------------------------------------------------------------------------
-void drawLoc() {
-    char buf[8];
-    snprintf(buf, sizeof(buf), "%04u", (unsigned)catLines);
-    tft.fillRect(tftWidth - 48, 9, 46, 8, C_BG);
-    tft.setTextSize(1);
-    tft.setTextColor(C_DIM, C_BG);
-    tft.drawString("LOC", tftWidth - 48, 9, 1);
-    tft.setTextColor(C_GREEN, C_BG);
-    tft.drawString(buf, tftWidth - 26, 9, 1);
-    drawnLines = catLines;
-}
-
-void drawHeader(uint32_t now, const char *message, uint32_t messageUntil) {
-    tft.fillRect(0, 0, tftWidth, HEADER_H, C_BG);
-    dkDrawIcon(DK_ICON_CAT, 5, 2, 14, C_MAGENTA);
-    tft.setTextSize(2);
-    tft.setTextColor(C_WHITE, C_BG);
-    tft.drawString("NYX", 23, 1, 1);
-
-    tft.setTextSize(1);
-    bool msg = message && (int32_t)(now - messageUntil) < 0;
-    if (msg) {
-        tft.setTextColor(C_GREEN, C_BG);
-        tft.drawString(message, 62, 6, 1);
-    } else {
-        tft.setTextColor(C_DIM, C_BG);
-        tft.drawString("// DEEPKIT", 62, 6, 1);
-    }
-
-    bool on = (now % 1600) < 1100;
-    if (on) tft.fillRect(tftWidth - 58, 2, 3, 3, C_GREEN);
-    tft.setTextColor(C_GREEN_DIM, C_BG);
-    tft.drawString("ONLINE", tftWidth - 52, 1, 1);
-    drawLoc();
-
-    tft.drawFastHLine(0, HEADER_H - 1, tftWidth, C_DIM2);
-}
-
 void drawFooter() {
     tft.fillRect(0, FOOT_Y, tftWidth, tftHeight - FOOT_Y, C_BG);
     const int y = FOOT_Y + 2;
-    const int gap = 7;
-    int w1, w2, w3 = 0;
+    const int gap = 9;
     if (railOpen) {
-        w1 = keycapWidth("M5") + 4 + 4 * 6;
-        w2 = keycapWidth("SIDE") + 4 + 4 * 6;
-        w3 = keycapWidth("HOLD") + 4 + 2 * 6;
+        int w1 = keycapWidth("M5") + 4 + 4 * 6;
+        int w2 = keycapWidth("SIDE") + 4 + 4 * 6;
+        int w3 = keycapWidth("HOLD") + 4 + 2 * 6;
         int total = w1 + w2 + w3 + gap * 2;
         int x = (tftWidth - total) / 2;
         x += drawKeycap(x, y, "M5", "next", C_GREEN) + gap;
         x += drawKeycap(x, y, "SIDE", "prev", C_CYAN) + gap;
         drawKeycap(x, y, "HOLD", "ok", C_MAGENTA);
     } else {
-        w1 = keycapWidth("M5") + 4 + 4 * 6;
-        w2 = keycapWidth("SIDE") + 4 + 4 * 6;
-        int total = w1 + w2 + 9;
+        int w1 = keycapWidth("M5") + 4 + 4 * 6;
+        int w2 = keycapWidth("SIDE") + 4 + 4 * 6;
+        int total = w1 + w2 + gap;
         int x = (tftWidth - total) / 2;
-        x += drawKeycap(x, y, "M5", "menu", C_GREEN) + 9;
+        x += drawKeycap(x, y, "M5", "menu", C_GREEN) + gap;
         drawKeycap(x, y, "SIDE", "back", C_CYAN);
     }
+}
+
+void paintHome() {
+    tft.fillScreen(C_BG);
+    drawBootCat(tftWidth / 2, CAT_Y);
+    drawBrandCaption(tftWidth / 2, CAPTION_Y);
+    drawFooter();
 }
 
 // ---------------------------------------------------------------------------
@@ -529,46 +228,26 @@ void loadCategories() {
 }
 
 // ---------------------------------------------------------------------------
-// Scene painting
-// ---------------------------------------------------------------------------
-void paintStatic() {
-    tft.fillScreen(C_BG);
-    drawWallRect(0, STAGE_TOP, tftWidth, FOOT_Y - STAGE_TOP);
-    drawWindowStatic();
-    drawDeskStatic();
-    drawLaptopStatic();
-    drawFooter();
-}
-
-void paintFull(uint32_t now) {
-    keepSceneClock();
-    paintStatic();
-    drawHeader(now, nullptr, 0);
-    termDrawAll();
-    drawCatFrame(0);
-    lastCatFrame = 0;
-    lastCatDraw = now;
-}
-
-// ---------------------------------------------------------------------------
 // Behaviour
 // ---------------------------------------------------------------------------
 void showMessage(const char *msg, uint32_t now, uint32_t ms) {
-    headerMsg = msg;
-    headerMsgUntil = now + ms;
-    drawHeader(now, msg, headerMsgUntil);
+    (void)now;
+    tft.fillRect(0, 0, tftWidth, 12, C_BG);
+    tft.setTextSize(1);
+    tft.setTextColor(C_RED, C_BG);
+    tft.drawCentreString(msg, tftWidth / 2, 2, 1);
+    delay(ms);
+    paintHome();
 }
 
-// ---------------------------------------------------------------------------
-// Home loop
-// ---------------------------------------------------------------------------
 void openRail(uint32_t now) {
+    (void)now;
     railOpen = true;
     railSel = 0;
     const int target = railX();
     for (int step = 1; step <= 4; step++) {
         int x = tftWidth - (tftWidth - target) * step / 4;
-        paintFull(now);
+        paintHome();
         drawRail(x, railSel);
         delay(10);
     }
@@ -576,15 +255,16 @@ void openRail(uint32_t now) {
 }
 
 void closeRail(uint32_t now) {
+    (void)now;
     const int target = railX();
     for (int step = 3; step >= 0; step--) {
         int x = tftWidth - (tftWidth - target) * step / 4;
-        paintFull(now);
+        paintHome();
         drawRail(x, railSel);
         delay(8);
     }
     railOpen = false;
-    paintFull(now);
+    paintHome();
 }
 
 void catHome() {
@@ -597,22 +277,12 @@ void catHome() {
     if (prevCpu > 80) setCpuFrequencyMhz(80);
 
     loadCategories();
-    if (catLines > 9999) catLines = 0;
-
-    randomSeed(micros());
-    termClear();
     const uint32_t startMs = millis();
     lastKey = startMs;
-    lastChar = startMs;
-    lastFrame = 0;
     railOpen = false;
     railSel = 0;
-    headerMsg = nullptr;
 
-    paintFull(startMs);
-
-    Rect winRect = {WIN_X + 1, WIN_Y + 1, WIN_W - 2, WIN_H - 2};
-    uint32_t frameNo = 0;
+    paintHome();
 
     while (true) {
         uint32_t now = millis();
@@ -659,7 +329,7 @@ void catHome() {
                     now = millis();
                     lastKey = now;
                 }
-                paintFull(now);
+                paintHome();
                 continue;
             }
             if (next) {
@@ -680,52 +350,13 @@ void catHome() {
         keepSceneClock();
         if (check(AnyKeyPress)) lastKey = now;
 
-        if (headerMsg && (int32_t)(now - headerMsgUntil) >= 0) {
-            headerMsg = nullptr;
-            drawHeader(now, nullptr, 0);
-        }
-
         if (bruceConfig.sleepTimeout > 0 &&
             (now - lastKey) >= (uint32_t)bruceConfig.sleepTimeout * 1000UL && !isCharging()) {
             goToDeepSleep();
             break;
         }
 
-        if (railOpen) {
-            delay(10);
-            continue;
-        }
-
-        const uint32_t frameMs = 80;
-        if (now - lastFrame < frameMs) {
-            delay(4);
-            continue;
-        }
-        lastFrame = now;
-        frameNo++;
-
-        termTick(now);
-
-        bool blink = (now % 4600) < 110;
-        int8_t catFrame = (blink ? 2 : 0) + (pawDown ? 0 : 1);
-        if (catFrame != lastCatFrame || now - lastCatDraw >= 120) {
-            drawCatFrame((uint8_t)catFrame);
-            lastCatFrame = catFrame;
-            lastCatDraw = now;
-        }
-        if (frameNo % 4 == 0) {
-            tft.fillRect(winRect.x, winRect.y, winRect.w, winRect.h, C_WINDOW);
-            drawWindowInner(now);
-            tft.fillRect(WIN_X + WIN_W / 2 - 1, WIN_Y + 1, 2, WIN_H - 2, C_DESK2);
-            tft.fillRect(WIN_X + 1, WIN_Y + WIN_H / 2 - 1, WIN_W - 2, 2, C_DESK2);
-        }
-
-        if (now - cursorBlink > 500) {
-            cursorBlink = now;
-            termCursor(!cursorOn);
-        }
-
-        if (drawnLines != catLines) drawLoc();
+        delay(20);
     }
 
     if (prevCpu > 80) setCpuFrequencyMhz(prevCpu);
@@ -754,8 +385,7 @@ void deepkitBootScreen() {
     }
     tft.fillScreen(C_BG);
 
-    dkDrawIconCentered(DK_ICON_CAT, tftWidth / 2, 50, 76, C_PANEL);
-    dkDrawIconCentered(DK_ICON_CAT, tftWidth / 2, 50, 64, C_MAGENTA);
+    drawBootCat(tftWidth / 2, 50 + BOOT_SHIFT);
 
     const char *title = "DEEPKIT";
     int tx = tftWidth / 2 - (int)strlen(title) * 8;
@@ -763,17 +393,17 @@ void deepkitBootScreen() {
     tft.setTextColor(C_WHITE, C_BG);
     unsigned long t0 = millis();
     for (int i = 0; title[i]; i++) {
-        tft.drawString(String(title[i]), tx + i * 16, 90, 1);
-        tft.fillRect(tx + (i + 1) * 16, 90, 8, 16, C_GREEN);
+        tft.drawString(String(title[i]), tx + i * 16, 90 + BOOT_SHIFT, 1);
+        tft.fillRect(tx + (i + 1) * 16, 90 + BOOT_SHIFT, 8, 16, C_GREEN);
         delay(45);
-        tft.fillRect(tx + (i + 1) * 16, 90, 8, 16, C_BG);
+        tft.fillRect(tx + (i + 1) * 16, 90 + BOOT_SHIFT, 8, 16, C_BG);
         if (check(AnyKeyPress)) break;
     }
     tft.setTextSize(1);
     tft.setTextColor(C_DIM, C_BG);
-    tft.drawCentreString("hacker cat firmware", tftWidth / 2, 108, 1);
+    tft.drawCentreString("hacker cat firmware", tftWidth / 2, 108 + BOOT_SHIFT, 1);
 
-    const int barX = 34, barY = 126, barW = tftWidth - 68, barH = 4;
+    const int barX = 34, barY = 126 + BOOT_SHIFT, barW = tftWidth - 68, barH = 4;
     tft.drawRect(barX, barY, barW, barH, C_DIM2);
     while (millis() - t0 < 2300) {
         int p = (int)((millis() - t0) * (barW - 2) / 2300);
@@ -782,11 +412,10 @@ void deepkitBootScreen() {
         delay(30);
     }
     tft.setTextColor(C_GREEN_DIM, C_BG);
-    tft.drawCentreString("booting nyx...", tftWidth / 2, 118, 1);
+    tft.drawCentreString("booting nyx...", tftWidth / 2, 118 + BOOT_SHIFT, 1);
     delay(180);
 
-    tft.setRotation(rot);
-    tft.setRotation(rot);
+    applyRotation(rot);
     tft.fillScreen(bgC);
 }
 
@@ -803,6 +432,7 @@ void deepkitHomeScreen() {
     clearKeyEvents();
     catHome();
 }
+
 void deepkitCatMenu() {
     clearKeyEvents();
     catHome();
@@ -825,7 +455,7 @@ void deepSleepInfo() {
         snprintf(line, sizeof(line), "idle sleep is off");
     tft.drawCentreString(line, tftWidth / 2, 70, 1);
     tft.setTextColor(C_DIM, C_BG);
-    tft.drawCentreString("WiFi + Bluetooth off   LOC kept", tftWidth / 2, 84, 1);
+    tft.drawCentreString("WiFi + Bluetooth off   clock kept", tftWidth / 2, 84, 1);
     tft.drawCentreString("wake: M5 or Side", tftWidth / 2, 96, 1);
 
     for (int i = 3; i > 0; i--) {

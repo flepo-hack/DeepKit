@@ -13,10 +13,10 @@ list.
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
 | `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - bare-StickS3 build. RF, NRF24, LoRa, FM, GPS, RFID and Ethernet are removed from the menu, pin settings, startup apps, file actions and serial CLI. |
 
-Current images: full **4,834,288 B**, lite **4,346,624 B**. The app uses 93%
-of the 5 MB factory partition (lite: 84%). The Nyx cat is a 64x64 4-bit
-sprite sheet (four frames, about 8 KB), the boot animation is procedural and
-the 56-icon set is 1-bit, so the visual layer stays small.
+Current images: full **4,823,584 B**, lite **4,337,024 B**. The app uses 93%
+of the 5 MB factory partition (lite: 84%). The boot cat is a 64x64 4-bit
+sprite (2048 bytes), the boot animation is procedural and the 56-icon set is
+1-bit, so the visual layer stays small.
 
 `installer.bat` and `flash.sh` ask which image to flash. **Lite is the
 default.** The installer cannot detect modules over USB, so choose lite
@@ -54,7 +54,7 @@ unless you really have the external hardware.
 | **IR Remote** | IR: TV-B-Gone, Custom IR, Epson Projector, IR Read, IR Jammer, TX/RX pins | Built in |
 | **Files** | Files (LittleFS/SD, mass storage, WebUI, send/receive) and Scripts (JS) | Built in |
 | **Hardware** | Extras, Clock, Pin Tools, GPS, RFID | Extras/Clock/Pin Tools built in; GPS/RFID need modules |
-| **Nyx** | The typing cat home screen and category rail | Built in |
+| **Nyx** | The boot-cat home screen and category rail | Built in |
 | **System** | Clock, brightness, Web UI, deep sleep, display/UI, LED, audio, system, power, about | Built in |
 
 A footer under the grid shows `M5 next   Side prev`. Each tile opens a
@@ -82,7 +82,7 @@ serial CLI commands.
 | 13 | Clock | Clock, timer, back/exit | Built in (no battery RTC) |
 | 14 | Extras | USB HID, USB keyboard/clicker/U2F, Shark Game, microphone, record, spectrum, QR, Key Reader | Mostly built in |
 | 15 | Pin Tools | I2C scan, SPI scan, serial monitor, JTAG scan, measure | Built in (probes) |
-| 16 | Nyx | Pixel-art cat at a laptop: typing, blinking, paw taps, tail, category rail | Built in |
+| 16 | Nyx | Static pixel-art white cat with red eyes, DeepKit / S3 wordmark, category rail | Built in |
 | 17 | System | Clock, brightness, Web UI, auto sleep, idle CPU, deep sleep, display/UI, LED, audio, power, about | Built in |
 
 ## Category details
@@ -300,37 +300,32 @@ built-in mic. Key Reader needs a probe on GPIO.
 **Notes:** works with the Grove/pin header; some tools need probes or a
 target board.
 
-### Boot, hacker-cat home and categories - built in
+### Boot, boot-cat home and categories - built in
 
-**What it does:** a procedural boot animation, the Nyx typing scene and the
-category rail/grid.
+**What it does:** a procedural boot animation, the static boot-cat home screen
+and the category rail/grid.
 
-- **Boot:** the cat mark pulses, `DEEPKIT` types itself in with a cursor, a
-  progress bar fills and `booting nyx...` appears. Any key skips it. There is
-  no bitmap boot image; the screen is drawn from primitives.
-- **Nyx (home screen):** a hand-drawn black cat with red eyes and a bold
-  outline, sitting beside the laptop and looking left at the screen, with one
-  paw on the keyboard and a tail curling around the haunch. She types
-  continuously; the terminal scrolls
-  `$ ssh nyx@deepkit`, `[ok] wifi DeepKit`, `ACCESS GRANTED` and similar lines.
-  She blinks, and the paw presses once for every character that appears. The room has a rainy window and a clean desk; the cat
-  never covers the terminal. `LOC` counts completed terminal lines and
-  survives deep sleep in RTC memory.
+- **Boot:** the white boot cat sits above `DEEPKIT`, which types itself in with
+  a cursor; a progress bar fills and `booting nyx...` appears. Any key skips
+  it. The cat is a 64x64 4-bit sprite; the wordmark, cursor and bar are drawn
+  from primitives.
+- **Nyx (home screen):** the same static boot cat, with the small
+  **DeepKit / S3** wordmark underneath. The typing scene, laptop, terminal and
+  paw animation are gone. The cat has red eyes, a red collar and a gold tag.
 - **Controls:** **M5** (short or long) slides the category rail in from the
   right; **Side** (short or long) leaves Nyx and opens the normal main menu.
   In the rail, **M5** next, **Side** previous, **hold M5** selects, **hold Side** closes, and
-  **All apps** opens the classic grid. The scene has no separate sleep state;
-  the configured idle timeout still enters real deep sleep.
+  **All apps** opens the classic grid. The home screen is static; the
+  configured idle timeout still enters real deep sleep.
 - **Category rail:** Wireless, IR Remote, Files, Hardware, Nyx and System, plus
-  All apps. It is drawn over the live scene and opens the real menus directly,
+  All apps. It is drawn over the home screen and opens the real menus directly,
   so it is a launcher, not a second copy. **All apps** keeps the six-card 3x2
   grid with its one-level submenus. System > Hide/Show Apps can hide a whole
   category or a single module; a hidden category is dimmed in the rail and does
   not open from it.
-- **Battery:** the scene runs at 80 MHz and repaints only the head, paws, tail,
-  steam, rain and terminal cells that change. The idle policy drops the rest
-  of the UI to 80 MHz after 3 s and enters deep sleep after the configured
-  timeout (30 s by default, or 15 s with Battery Saver).
+- **Battery:** the home screen is static and runs at 80 MHz. The idle policy
+  drops the rest of the UI to 80 MHz after 3 s and enters deep sleep after the
+  configured timeout (30 s by default, or 15 s with Battery Saver).
 - **Theme:** near-black navy, mint accent, cyan secondary, white text. One
   generated 16x16 icon set is used by the rail, grid, list rows, status bar and
   cat tile.
@@ -403,7 +398,7 @@ the Bruce base does not have.
 
 | Old feature | In DeepKit now? |
 | --- | --- |
-| Nyx home screen, animations | **Yes** (hand-built pixel-art hacker cat: typing scene + category rail) |
+| Nyx home screen | **Yes** (static pixel-art boot cat + category rail) |
 | Nyx XP / levels / bond / hunger / energy / passport | **No** (animations only) |
 | Command palette (108 commands, search) | **No** |
 | IR "search nearby" smart/step scan | **No** (Bruce has TV-B-Gone, Custom IR, Epson) |

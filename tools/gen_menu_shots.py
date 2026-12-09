@@ -78,8 +78,8 @@ def main():
     # Main screens, rendered fresh so the contact sheet is self-contained.
     extras = [
         ("Boot", dp.boot()),
-        ("Home / typing", dp.home(8)),
-        ("Category rail", dp.home(8, rail=True, rail_sel=4)),
+        ("Home / Nyx", dp.home()),
+        ("Category rail", dp.home(rail=True, rail_sel=4)),
         ("All apps grid", dp.grid_menu(["Wireless", "IR Remote", "Files", "Hardware", "Nyx", "System"], 4)),
         ("List menu", dp.list_menu("System", ["Clock", "Brightness", "Web UI", "Deep Sleep", "Flip Screen", "Display & UI", "Power"], 4)),
         ("Carousel", dp.carousel("System", ["Clock", "Brightness", "Web UI", "Deep Sleep", "Flip Screen", "Display & UI", "Power"], 2)),
@@ -103,10 +103,19 @@ def main():
         fnt = ImageFont.truetype(dp.FONT, 11)
     except Exception:
         fnt = None
+    def thumb(img):
+        if img.size == (thumb_w, thumb_h):
+            return img
+        scale = min(thumb_w / img.width, thumb_h / img.height)
+        w, h = max(1, int(img.width * scale)), max(1, int(img.height * scale))
+        out = Image.new("RGB", (thumb_w, thumb_h), (0, 0, 0))
+        out.paste(img.resize((w, h), Image.LANCZOS), ((thumb_w - w) // 2, (thumb_h - h) // 2))
+        return out
+
     for i, (title, img) in enumerate(screens):
         c, r = i % cols, i // cols
         x, y = c * thumb_w, r * (thumb_h + cap)
-        sheet.paste(img.resize((thumb_w, thumb_h), Image.LANCZOS), (x, y))
+        sheet.paste(thumb(img), (x, y))
         draw.text((x + 6, y + thumb_h + 2), title, fill=(220, 225, 240), font=fnt)
     sheet.save(os.path.join(OUT, "deepkit_all_menus.png"))
 
@@ -115,7 +124,7 @@ def main():
         f.write("=====================================\n\n")
         for title, count, pages in catalog:
             f.write("%-18s %3d items  %d page(s)\n" % (title, count, pages))
-        f.write("\nMain screens: boot, home typing, rail, grid,\n")
+        f.write("\nMain screens: boot, home, rail, grid,\n")
         f.write("list, carousel, dialog, deep sleep.\n")
     print("wrote", len(screens), "screens + contact sheet")
 

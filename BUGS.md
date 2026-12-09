@@ -1,6 +1,6 @@
 # DeepKit bug and issue audit
 
-Date: 2026-12-07
+Date: 2026-12-09
 Target: `m5stack-sticks3` (ESP32-S3, 8 MB flash)
 
 This is the current audit. It separates what this branch fixed from what is a
@@ -8,16 +8,15 @@ known limitation of the hardware or of the upstream Bruce base.
 
 ## Fixed in this branch
 
-### 1. The old Nyx cat was replaced completely
-The previous home screen was a procedural side-view cat with a yarn ball.
-The brief asked for a cute cat typing on a keyboard with hacker text on the
-screen, in a Momentum-like presentation.
-**Fix:** `src/core/deepkit_ui.cpp` was rewritten. Nyx now sits beside the
-laptop with one paw on the keyboard, so the terminal stays readable. She is a
-hand-built 64x64 4-bit sprite with four frames (open/blink, paw down/up),
-outline, fur shading and a tail. The scene keeps the rainy window and a clean
-desk. M5 opens the category rail; Side returns to the normal main menu. In the
-rail, M5 next, Side previous, hold M5 selects and hold Side closes.
+### 1. The typing scene was removed completely
+The previous home screen was a black cat typing at a laptop, with a scrolling
+terminal, a rainy window, a desk and a paw that tapped once per character.
+**Fix:** the whole scene is gone: sprite frames, terminal, laptop, window,
+desk, paw animation and the `LOC` counter. The home screen is now the same
+static boot cat as the boot screen: a white cat with red eyes, a red collar
+and a gold tag, with the small `DeepKit / S3` wordmark underneath. M5 opens
+the category rail; Side returns to the normal main menu. In the rail, M5 next,
+Side previous, hold M5 selects and hold Side closes.
 
 ### 2. No shared icon language
 The old menus used a 10x10 label-guessed glyph for lists and each module drew
@@ -46,24 +45,22 @@ replaces the per-module drawings.
 
 ### 5. The boot screen used a 24 KB bitmap
 The old boot logo was a portrait bitmap and needed a 3 s still frame.
-**Fix:** boot is now procedural: the cat mark pulses, `DEEPKIT` types itself
-in with a cursor, a progress bar fills and `booting nyx...` appears. Any key
-skips it. The bitmap and its generator/test are removed, which saves flash and
-makes the boot animation match the home screen.
+**Fix:** boot is procedural: the 64x64 boot cat sits above `DEEPKIT`, which
+types itself in with a cursor, a progress bar fills and `booting nyx...`
+appears. Any key skips it. The 24 KB bitmap and its generator/test are
+removed, which saves flash and makes the boot animation match the home screen.
 
 ### 6. Idle power was higher than necessary
 The old default idle clock was 120 MHz and the UI dropped to it after 5 s.
 **Fix:** the default idle clock is 80 MHz and the drop happens after 3 s. The
-home scene runs at 80 MHz and repaints only small dirty regions. `System ->
-Power` adds **Battery Saver** (15 s sleep, 80 MHz, 60% brightness, 30 s dimmer)
-and **Balanced** presets. Deep sleep still stops WiFi and the Bluetooth
-controller and puts the panel to sleep, so the typing scene cannot keep the
-stick awake indefinitely.
+home screen is static and runs at 80 MHz. `System -> Power` adds **Battery
+Saver** (15 s sleep, 80 MHz, 60% brightness, 30 s dimmer) and **Balanced**
+presets. Deep sleep still stops WiFi and the Bluetooth controller and puts the
+panel to sleep, so the home screen cannot keep the stick awake indefinitely.
 
-### 7. The `LOC` counter replaces the yarn score
-The old yarn score no longer had a mechanic after the cat was replaced.
-**Fix:** `LOC` counts completed terminal lines and survives deep sleep in RTC
-memory. It is shown in the header and in the deep-sleep screen.
+### 7. The `LOC` counter was removed
+The counter only counted terminal lines. The terminal is gone, so the counter
+is gone too. Deep sleep still preserves the clock and settings.
 
 ### 8. Flashing needed manual esptool commands
 The old scripts assumed `/dev/ttyACM0` or a COM prompt and did not verify the
@@ -77,8 +74,9 @@ M5Launcher for a WiFi install.
 ### 9. Documentation described the old cat and boot logo
 `README.md`, `FEATURES.md` and `BUGS.md` referred to the yarn ball, the
 supplied boot image and the old 52-screen sheet.
-**Fix:** documentation and screenshots were regenerated for the typing cat,
-the shared icon set, the new menus, the power presets and the flashing routes.
+**Fix:** documentation and screenshots were regenerated for the static boot
+cat, the shared icon set, the new menus, the power presets and the flashing
+routes.
 
 ## Known limitations
 
