@@ -10,9 +10,14 @@ echo Select the firmware:
 echo   1 = Full  - every menu (RF, NRF24, LoRa, FM, GPS, RFID, Ethernet)
 echo   2 = Lite  - bare StickS3; external-module menus removed (default)
 echo.
+set "MODE="
+if /i "%~1"=="--lite" set "MODE=lite"
+if /i "%~1"=="--full" set "MODE=full"
+if defined MODE goto have_mode
 set "MODE=lite"
 set /p "CHOICE=Choose [1/2] (default 2): "
 if "%CHOICE%"=="1" set "MODE=full"
+:have_mode
 
 set "PY="
 where py >nul 2>nul

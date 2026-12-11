@@ -3,11 +3,25 @@
 DeepKit is a single image for the **M5StickS3** (ESP32-S3, 8 MB flash,
 240x135). There is no Arduino IDE step and no board selection.
 
+## Latest release
+
+<https://github.com/flepo-hack/DeepKit/releases/latest>
+
+| Asset | Use |
+| --- | --- |
+| `DeepKit-M5StickS3-8MB.bin` | full image, every module |
+| `DeepKit-M5StickS3-8MB-lite.bin` | lite image, bare StickS3 |
+| `DeepKit-Flasher-v5.7.6.zip` | Windows: both images, `installer.bat`, `flasher-lite.bat`, `flasher-full.bat`, `flash.py`, `SHA256SUMS` |
+| `SHA256SUMS` | checksums for both images |
+
+`flash.py` downloads the latest release images automatically.
+
 ## Pick a route
 
 | Route | Works on | Notes |
 | --- | --- | --- |
 | `installer.bat` | Windows | Double-click, choose full/lite. Installs esptool automatically. |
+| `flasher-lite.bat` / `flasher-full.bat` | Windows | One-click lite or full flash. |
 | `./flash.sh` | Linux, macOS | `./flash.sh [port] [full|lite]` |
 | `python3 flash.py` | Windows, Linux, macOS, Termux | Auto-detects the port, verifies the image, verifies the flash. |
 | `flash-web/index.html` | Chrome / Edge on desktop or ChromeOS | No install. Web Serial. |
@@ -39,7 +53,7 @@ python3 flash.py --file my.bin   # flash a local build
 python3 flash.py --check         # verify lite (add --mode full)
 ```
 
-The script downloads the release image when needed, checks the size and
+The script downloads the latest release image when needed, checks the size and
 `SHA256SUMS`, installs `esptool` if it is missing, auto-detects the port, writes
 the image at `0x0` and runs `verify-flash`.
 
@@ -103,7 +117,7 @@ If the port does not appear:
 
 | Image | Size | Notes |
 | --- | --- | --- |
-| `DeepKit-M5StickS3-8MB.bin` | 4,820,320 B | full, every module |
-| `DeepKit-M5StickS3-8MB-lite.bin` | 4,333,776 B | lite, bare-StickS3 scope |
+| [`DeepKit-M5StickS3-8MB.bin`](https://github.com/flepo-hack/DeepKit/releases/latest/download/DeepKit-M5StickS3-8MB.bin) | 4,820,320 B | full, every module |
+| [`DeepKit-M5StickS3-8MB-lite.bin`](https://github.com/flepo-hack/DeepKit/releases/latest/download/DeepKit-M5StickS3-8MB-lite.bin) | 4,333,776 B | lite, bare-StickS3 scope |
 
 `SHA256SUMS` contains the checksums of both images.

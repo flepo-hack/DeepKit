@@ -12,11 +12,21 @@ uses one 16x16 icon set, a near-black navy palette, a red menu accent and
 mint/cyan highlights, so every menu, status icon and button belongs to the
 same system.
 
+## Download
+
+Latest release: <https://github.com/flepo-hack/DeepKit/releases/latest>
+
+- **Full** image: `DeepKit-M5StickS3-8MB.bin`
+- **Lite** image: `DeepKit-M5StickS3-8MB-lite.bin`
+- **Windows flasher pack**: `DeepKit-Flasher-v5.7.6.zip` (both images + installer + `flash.py` + checksums)
+- **Checksums**: `SHA256SUMS`
+
 ## Quick start (Windows)
 
 1. Plug the stick into the PC with a USB-C **data** cable.
-2. Double-click **`installer.bat`**.
-3. Choose **Full** or **Lite** (Lite is the default).
+2. Download the flasher pack from the latest release and extract it.
+3. Double-click **`installer.bat`**, or use **`flasher-lite.bat`** / **`flasher-full.bat`** for a one-click choice.
+4. Choose **Full** or **Lite** (Lite is the default).
 
 The installer installs `esptool` if needed, downloads the image, flashes it at
 `0x0`, verifies it and tells you when to press the power button. No Arduino
@@ -88,7 +98,8 @@ Full list: [`FEATURES.md`](FEATURES.md). Bugs and limits: [`BUGS.md`](BUGS.md).
 
 ## Full vs lite
 
-`installer.bat`, `flash.sh`, `flash.py` and the browser flasher let you choose:
+`installer.bat`, `flasher-lite.bat`, `flasher-full.bat`, `flash.sh`, `flash.py`
+and the browser flasher let you choose:
 
 - **Full** (`DeepKit-M5StickS3-8MB.bin`) - every menu.
 - **Lite** (`DeepKit-M5StickS3-8MB-lite.bin`) - built for a bare StickS3:
@@ -99,6 +110,8 @@ Full list: [`FEATURES.md`](FEATURES.md). Bugs and limits: [`BUGS.md`](BUGS.md).
 
 Both images share the same UI, cat, icons and flashing tools. Current sizes:
 full **4,820,320 B**, lite **4,333,776 B**. `SHA256SUMS` contains the checksums.
+The release page carries both images, the checksum file and the Windows flasher
+pack.
 
 ## Build from source
 

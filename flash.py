@@ -26,7 +26,7 @@ import subprocess
 import sys
 import urllib.request
 
-BASE = "https://raw.githubusercontent.com/flepo-hack/DeepKit/main"
+BASE = "https://github.com/flepo-hack/DeepKit/releases/latest/download"
 FILES = {
     "full": "DeepKit-M5StickS3-8MB.bin",
     "lite": "DeepKit-M5StickS3-8MB-lite.bin",
