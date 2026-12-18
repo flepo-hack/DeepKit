@@ -1,10 +1,21 @@
 #!/usr/bin/env bash
 # DeepKit flasher for Linux/macOS.
-# Usage: ./flash.sh [port] [full|lite]   (default: auto port, lite)
+# Usage: ./flash.sh [port] [full|lite] [more flash.py options]
+# Default: auto port, lite.
 set -euo pipefail
-PORT="${1:-}"
-MODE="${2:-lite}"
+DIR="$(cd "$(dirname "$0")" && pwd)"
 ARGS=()
-[ -n "$PORT" ] && ARGS+=(--port "$PORT")
-ARGS+=(--mode "$MODE")
-exec python3 "$(dirname "$0")/flash.py" "${ARGS[@]}"
+if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then
+  ARGS+=(--port "$1")
+  shift
+fi
+if [ $# -gt 0 ] && { [ "$1" = "full" ] || [ "$1" = "lite" ]; }; then
+  ARGS+=(--mode "$1")
+  shift
+fi
+case " $* " in
+  *" --mode "*) ;;
+  *) ARGS+=(--mode lite) ;;
+esac
+ARGS+=("$@")
+exec python3 "$DIR/flash.py" "${ARGS[@]}"

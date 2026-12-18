@@ -1,16 +1,19 @@
 # DeepKit
 
 Unofficial firmware for the **M5StickS3** (ESP32-S3, 8 MB flash, 240x135),
-built from the real Bruce firmware source (AGPL-3.0) with a boot-cat home
-screen, a browser Web UI and an Epson projector remote.
+built from the real Bruce firmware source (AGPL-3.0) with a line-art cat
+home screen, a browser Web UI and an Epson projector remote.
 
-DeepKit is the cat: **Nyx**, the v5 boot Nyx glyph: a black cat with black eyes and a
-white outline. The same static cat is the boot screen and the home
-screen; the small **DeepKit / S3** wordmark sits under it. **M5** opens the category rail;
-**Side** leaves the home screen and returns to the normal main menu. The UI
-uses one 16x16 icon set, a near-black navy palette, a red menu accent and
-mint/cyan highlights, so every menu, status icon and button belongs to the
-same system.
+DeepKit is the cat: **Nyx**, a simple line-art cat head drawn with pixels - a
+black cat with a white outline, pointed ears, slightly angry slanted white
+eyes, a tiny nose and grumpy mouth, and short whiskers. Nyx is a 35x30 pixel
+glyph drawn at 3x (105x90) from `tools/gen_nyx.py`; the same glyph drives the
+boot screen, the home screen, the deep-sleep screen and the host previews.
+Nyx is static: no animation loop and no tail. The home screen shows
+the clock and battery in the top corners, the **DeepKit / S3** wordmark under
+the cat and key hints in the footer. The UI uses one 16x16 icon set, a near-black navy palette, a red
+menu accent and mint/cyan highlights, so every menu, status icon and button
+belongs to the same system.
 
 ## Download
 
@@ -18,7 +21,7 @@ Latest release: <https://github.com/flepo-hack/DeepKit/releases/latest>
 
 - **Full** image: `DeepKit-M5StickS3-8MB.bin`
 - **Lite** image: `DeepKit-M5StickS3-8MB-lite.bin`
-- **Windows flasher pack**: `DeepKit-Flasher-v5.7.6.zip` (both images + installer + `flash.py` + checksums)
+- **Windows flasher pack**: `DeepKit-Flasher-v5.7.7.zip` (both images + installer + `flash.py` + checksums)
 - **Checksums**: `SHA256SUMS`
 
 ## Quick start (Windows)
@@ -40,36 +43,44 @@ python3 flash.py --mode lite     # bare StickS3
 ./flash.sh /dev/ttyACM0 lite     # Linux/macOS shortcut
 ```
 
-`flash.py` auto-detects the port, checks the image and SHA256, installs
-`esptool` if it is missing, writes the image and verifies it. There is also a
-no-install browser flasher (`flash-web/index.html`, Chrome/Edge on desktop or
-ChromeOS) and a WiFi route through M5Launcher
-(`python3 tools/flash_wifi.py --mode lite`).
+`flash.py` auto-detects the port, checks the image size and SHA256 (the release
+`SHA256SUMS` for downloads, the local one for local files), installs `esptool`
+if it is missing, writes the image and verifies it. There is also a no-install
+browser flasher (`flash-web/index.html`, Chrome/Edge on desktop or ChromeOS):
+it checks the image against `SHA256SUMS`, writes it, reads the flash back and
+compares the SHA256 of the read-back. The esptool-js bundle is vendored in
+`flash-web/vendor/`, so the page does not load code from a CDN. A WiFi route
+through M5Launcher is available with `python3 tools/flash_wifi.py --mode lite`.
 
 Full guide, phone/Termux steps, recovery and the 8 MB partition limit:
 [`FLASHING.md`](FLASHING.md).
 
 ## What is inside
 
-- **Boot** - the v5 boot Nyx sits above the DeepKit wordmark, which types
-  itself in with a cursor, and a progress bar fills. Any key skips it. The cat
-  is the `DK_ICON_CAT` glyph drawn at 64px with a white outline and black eyes;
-  the rest of the screen is drawn from primitives, so the boot layer stays
+- **Boot** - the portrait splash (135x240) shows the Nyx cat head above
+  `DEEPKIT`, which types itself in with a cursor, followed by `hacker cat
+  firmware`, `booting nyx...` and a filling progress bar. Any key skips it. The
+  whole splash is the generated glyph and primitives, so the boot layer stays
   small.
-- **Home / Nyx** - the same v5 boot Nyx, with the small **DeepKit / S3**
-  wordmark underneath. There is no typing scene, laptop, terminal or paw
-  animation.
+- **Home / Nyx** - Nyx lives in the landscape home screen (240x135).
+  - The clock sits top-left and the battery percentage and bar top-right; both
+    refresh twice a second while you stay on the home screen.
+  - Nyx is a calm, static scene: the clock and battery are the only elements
+    that redraw while you stay on the home screen.
   - **M5** short or long: slide the category rail in from the right.
   - **Side** short or long: leave Nyx and open the normal main menu.
-  - In the rail: **M5** next, **Side** previous, **hold M5** selects, **hold Side** closes.
-  - The configured idle timeout still enters real deep sleep; the home screen
-    is static, so it cannot keep the stick awake on its own.
+  - In the rail: **M5** next, **Side** previous, **hold M5** selects, **hold
+    Side** closes. **Nyx** closes the rail (the home screen already shows the
+    cat); **All apps** opens the classic grid.
+  - Modules open in the rotation saved in Flip Screen; the home screen itself
+    is always drawn in landscape.
+  - The configured idle timeout still enters real deep sleep; the idle timer
+    is reset by every key press.
 - **Category rail** - **Wireless** (WiFi, Bluetooth, RF, NRF24, LoRa, FM,
   Ethernet), **IR Remote** (TV-B-Gone, Epson, Custom IR, IR Read, Jammer),
   **Files** (LittleFS/SD, Scripts), **Hardware** (Extras, Clock, Pin Tools, GPS,
-  RFID), **Nyx**, **System** and **All apps**. M5 next, Side previous, hold M5
-  opens, hold Side backs out. Each row has its own icon and a clear selected
-  state.
+  RFID), **Nyx**, **System** and **All apps**. Each row has its own icon and a
+  clear selected state.
 - **All apps grid** - six rounded cards in a 3x2 grid, each with the shared
   icon, a label and a cyan top accent on the selected card. Each tile opens a
   one-level submenu and returns to the grid on Back.
@@ -80,19 +91,25 @@ Full guide, phone/Termux steps, recovery and the 8 MB partition limit:
 - **Web UI** - **System -> Web UI** or **WiFi -> Web UI**. AP:
   `DeepKitNet` / `deepkitnet`, open `http://172.0.0.1` or
   `http://deepkit.local`. Live screen mirror, terminal, file manager, upload,
-  system info and reboot from a browser.
-- **Epson projector IR** - **IR -> Epson Projector** has the verified
-  EB-695Wi table (34 NECext codes) on `83 55`, the confirmed `81 03` power
-  toggle (`F0 0F`), and a safe discrete-off shutdown. HDMI 1 is `73 8C`;
-  `70 8F` is Video / HDMI.
+  system info and reboot from a browser. The login is rate limited (5 bad
+  tries pause logins for 30 s), the session cookie is `HttpOnly; SameSite=Strict`,
+  there is no wildcard CORS header, and the credentials endpoint is POST only
+  and no longer echoes the password. A banner in the Web UI warns while the
+  default `admin` / `deepkit` login and the default AP password `deepkitnet`
+  are active; change them in the Web UI Settings dialog.
+- **Epson projector IR** - **IR -> Epson Projector** has the verified EB-695Wi
+  table (34 NECext codes) on `83 55`, the confirmed `81 03` power toggle
+  (`F0 0F`), and a safe discrete-off shutdown (`91 6E` on `83 55` only).
+  HDMI 1 is `73 8C`; `70 8F` is Video / HDMI.
 - **All Bruce modules** - WiFi, Bluetooth, RF, NRF24, LoRa, FM, IR, Ethernet,
   GPS, RFID, Files, Scripts, Clock, Extras, Pin Tools and System.
 - **Power** - 30 s idle enters real deep sleep: display and backlight off,
   WiFi stopped, Bluetooth controller disabled, wake on M5 or Side. The home
-  screen is static and runs at 80 MHz. After 3 s without a key the rest of the
-  UI drops to the configured idle clock (80 MHz by default); any key restores
-  240 MHz. **System -> Power** adds one-press **Battery Saver** (15 s sleep,
-  80 MHz, 60% brightness, 30 s dimmer) and **Balanced** presets.
+  screen runs at 80 MHz. After 3 s without a key the rest of the UI drops to
+  the configured idle clock (80 MHz by default); any key restores 240 MHz.
+  **System -> Power** adds one-press **Battery Saver** (15 s sleep, 80 MHz, 60%
+  brightness, 30 s dimmer) and **Balanced** presets. **Deep Sleep** shows the
+  static Nyx cat head with the timeout and wake keys before it sleeps.
 
 Full list: [`FEATURES.md`](FEATURES.md). Bugs and limits: [`BUGS.md`](BUGS.md).
 
@@ -109,7 +126,7 @@ and the browser flasher let you choose:
   has no external modules.
 
 Both images share the same UI, cat, icons and flashing tools. Current sizes:
-full **4,820,320 B**, lite **4,333,776 B**. `SHA256SUMS` contains the checksums.
+full **4,822,160 B**, lite **4,336,832 B**. `SHA256SUMS` contains the checksums.
 The release page carries both images, the checksum file and the Windows flasher
 pack.
 
@@ -125,14 +142,19 @@ image to `DeepKit-M5StickS3-8MB-lite.bin` and updates `SHA256SUMS`.
 build-lite.bat                    :: build + package
 build-lite.bat --check            :: build + verify
 build-lite.bat --flash --port COM7
+build-lite.bat --mode both        :: build lite and full
 build-lite.bat --no-build         :: package an existing build
 ```
 
 The same core works on Linux and macOS:
 
 ```bash
-python3 tools/build_lite.py --check
+python3 tools/build_lite.py --mode both --check
 ```
+
+`pick_source()` refuses to package a stale image after a failed build; it only
+accepts an image written by the current build (or an existing one with
+`--no-build`).
 
 ### Manual PlatformIO build
 
@@ -147,28 +169,49 @@ The merge step writes `Bruce-m5stack-sticks3.bin`; the shipped
 `DeepKit-M5StickS3-8MB.bin` is a copy of that file (the lite build writes
 `Bruce-m5stack-sticks3-lite.bin`, copied to `DeepKit-M5StickS3-8MB-lite.bin`).
 
-## Tests and previews
+### Release pack
 
 ```bash
-python3 tools/gen_icons.py            # regenerate the 16x16 icon set + contact sheet
-python3 tools/deepkit_preview.py      # boot, home, rail, grid, menus, dialog
-python3 tools/gen_menu_shots.py       # every menu + deepkit_all_menus.png contact sheet
-python3 tools/test_deepkit_assets.py  # icons, v5 Nyx glyph, layout constants
-python3 tools/test_preview_pixels.py  # boot/home pixels, black eyes, caption, rail
-python3 tools/test_epson_codes.py      # Epson table, inverse pairs, raw NECext match
-python3 tools/test_lite_scope.py      # lite image has no external-module UI
+python3 tools/package_flasher.py --version 5.7.7   # -> dist/DeepKit-Flasher-v5.7.7.zip
+python3 tools/package_flasher.py --check-only      # verify both images against SHA256SUMS
 ```
 
-These need Pillow (`pip install pillow`). The previews use the same layout,
-palette and icon bitmaps as the firmware; they are host-side renders, not
-device photos.
+The zip holds both images, `installer.bat`, `flasher-lite.bat`,
+`flasher-full.bat`, `flash.py`, `SHA256SUMS` and `FLASHING.md`. The script
+refuses to package when an image does not match `SHA256SUMS`.
+
+## Tests and previews
+
+The GitHub Actions workflow `.github/workflows/ci.yml` runs every test below
+and builds the lite firmware on each push and pull request.
+
+```bash
+python3 tools/test_deepkit_assets.py  # icons, static Nyx glyph, layout constants (stdlib only)
+python3 tools/test_epson_codes.py     # Epson table, inverse pairs, raw NECext match
+python3 tools/test_lite_scope.py      # lite image has no external-module UI
+python3 tools/test_release_tools.py   # flash.py, build_lite.py, package_flasher.py, web flasher, docs
+python3 -m pip install -r requirements-dev.txt
+python3 tools/test_preview_pixels.py  # Nyx home/boot/rail/menu/deep-sleep pixels
+```
+
+Regenerators (Pillow needed for the PNG output):
+
+```bash
+python3 tools/gen_nyx.py              # static Nyx cat-head glyph (35x30)
+python3 tools/gen_icons.py            # regenerate the 16x16 icon set + contact sheet
+python3 tools/deepkit_preview.py      # boot, home, rail, grid, menus, dialog, deep sleep
+python3 tools/gen_menu_shots.py       # every menu + deepkit_all_menus.png contact sheet
+```
+
+The previews use the same generated Nyx glyph, layout, palette and icon
+bitmaps as the firmware; they are host-side renders, not device photos.
 
 ## Screenshots
 
 - Boot (portrait 135x240): `screenshots/deepkit_boot.png`
 - Home (landscape 240x135): `screenshots/deepkit_home.png`
-- Boot cat icon: `screenshots/deepkit_boot_cat.png`
-- Playwright review sheet: `screenshots/deepkit_boot_review.png`
+- Nyx close-up: `screenshots/deepkit_nyx.png`
+- Review sheet (boot, home, rail, all apps, deep sleep): `screenshots/deepkit_boot_review.png`
 - Category rail: `screenshots/deepkit_rail.png`
 - All apps grid: `screenshots/deepkit_grid.png`
 - Menus: `screenshots/deepkit_list.png`, `deepkit_carousel.png`, `deepkit_dialog.png`

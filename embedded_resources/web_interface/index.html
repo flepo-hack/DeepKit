@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Bruce</title>
+    <title>DeepKit</title>
     <link rel="stylesheet" href="/index.css" />
     <link rel="stylesheet" href="/theme.css" />
   </head>
@@ -12,7 +12,7 @@
     <div class="container">
       <div class="header">
         <div class="title" onclick="Dialog.show('info')">
-          Bruce [<span class="bruce-version">dev</span>]
+          DeepKit [<span class="bruce-version">dev</span>]
         </div>
         <div class="left-part">
           <button class="btn-action act-oinput" data-action="serial">
@@ -30,6 +30,9 @@
             Log Out
           </button>
         </div>
+      </div>
+      <div id="default-creds-warning" hidden style="background:#3a1d24;border:1px solid #ff6b8a;color:#ffd7df;border-radius:8px;padding:10px 14px;margin:0 0 12px;font-size:14px;">
+        Default Web UI login (admin / deepkit) and default access-point password (deepkitnet) are active. Change them in Web UI settings before using a shared network.
       </div>
       <div class="free-space">
         <span
@@ -605,26 +608,15 @@
         <div class="dialog-head">Info</div>
         <div class="dialog-body">
           <p>
-            Firmware for offensive pranks, pentest studies and analysis - for
-            educational purposes only. Do not use in environments where you are
-            not allowed. All responsibilities for irresponsible usage of this
-            firmware rest on your fin, sharky.
+            DeepKit firmware for the M5StickS3, built on the Bruce firmware
+            base (AGPL-3.0). Use the wireless tools only on equipment you own
+            or have permission to test.
           </p>
-          <p>Sincerely, Bruce.</p>
+          <p>Nyx says hi.</p>
           <p>
-            You can help develop the WebUI interface using
-            <a
-              href="https://github.com/pr3y/Bruce/wiki/Files#customizing-the-webui"
-              target="_blank"
-              >Custom&nbsp;WebUI</a
-            >
-            or
-            <a
-              href="https://github.com/lshaf/bruce-web-interface"
-              target="_blank"
-              >Local Bruce WebUI</a
-            >
-            by <a href="https://github.com/lshaf" target="_blank">lshaf</a>.
+            The Web UI is based on the Bruce WebUI by
+            <a href="https://github.com/lshaf" target="_blank">lshaf</a> and
+            the Bruce project.
           </p>
         </div>
         <div class="dialog-footer">

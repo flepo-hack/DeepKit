@@ -1,0 +1,2 @@
+# Host-side preview rendering and screenshot generation.
+pillow>=10

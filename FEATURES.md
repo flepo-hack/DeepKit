@@ -13,11 +13,13 @@ list.
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
 | `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - bare-StickS3 build. RF, NRF24, LoRa, FM, GPS, RFID and Ethernet are removed from the menu, pin settings, startup apps, file actions and serial CLI. |
 
-Current images: full **4,820,320 B**, lite **4,333,776 B**. The app uses 93%
-of the 5 MB factory partition (lite: 84%). The boot cat is the v5
-`DK_ICON_CAT` glyph, a 16x16 1-bit icon drawn at 64px with a white outline and
-black eyes; the boot animation is procedural and the 56-icon set is 1-bit, so
-the visual layer stays small.
+Current images: full **4,822,160 B**, lite **4,336,832 B**. That is 57% (full)
+and 52% (lite) of the 8 MB flash; the app fills about 94% (lite: 85%) of the
+5 MB app partition. Nyx is a generated 35x30
+line-art cat head (2 colours: black fill, white outline) drawn at 3x with
+run-length writes: pointed ears, slightly angry slanted eyes, tiny nose and
+grumpy mouth, short whiskers. There is no animation loop. The 56-icon menu set
+is 1-bit, so the visual layer stays small.
 
 `installer.bat` and `flash.sh` ask which image to flash. **Lite is the
 default.** The installer cannot detect modules over USB, so choose lite
@@ -55,7 +57,7 @@ unless you really have the external hardware.
 | **IR Remote** | IR: TV-B-Gone, Custom IR, Epson Projector, IR Read, IR Jammer, TX/RX pins | Built in |
 | **Files** | Files (LittleFS/SD, mass storage, WebUI, send/receive) and Scripts (JS) | Built in |
 | **Hardware** | Extras, Clock, Pin Tools, GPS, RFID | Extras/Clock/Pin Tools built in; GPS/RFID need modules |
-| **Nyx** | The boot-cat home screen and category rail | Built in |
+| **Nyx** | The Nyx home screen and category rail | Built in |
 | **System** | Clock, brightness, Web UI, deep sleep, display/UI, LED, audio, system, power, about | Built in |
 
 A footer under the grid shows `M5 next   Side prev`. Each tile opens a
@@ -83,7 +85,7 @@ serial CLI commands.
 | 13 | Clock | Clock, timer, back/exit | Built in (no battery RTC) |
 | 14 | Extras | USB HID, USB keyboard/clicker/U2F, Shark Game, microphone, record, spectrum, QR, Key Reader | Mostly built in |
 | 15 | Pin Tools | I2C scan, SPI scan, serial monitor, JTAG scan, measure | Built in (probes) |
-| 16 | Nyx | v5 boot Nyx glyph: black cat, black eyes, white outline, DeepKit / S3 wordmark, category rail | Built in |
+| 16 | Nyx | Static line-art Nyx cat head (black cat, white outline, slightly angry eyes), clock/battery HUD, DeepKit / S3 wordmark, category rail | Built in |
 | 17 | System | Clock, brightness, Web UI, auto sleep, idle CPU, deep sleep, display/UI, LED, audio, power, about | Built in |
 
 ## Category details
@@ -169,7 +171,7 @@ and regulated; use only with a licence/permission.
 
 **What it does:** sends and receives infrared. TV-B-Gone blasts the Bruce
 regional power-code database; Custom IR sends parsed or raw codes; Epson
-Projector has 29 ready codes; IR Read decodes NEC/Samsung/RC5/RC6/Sony/
+Projector has 34 ready codes; IR Read decodes NEC/Samsung/RC5/RC6/Sony/
 Panasonic/Pioneer; IR Jammer is frequency-adjustable.
 
 **Tools:** TV-B-Gone, Custom IR, **Epson Projector**, IR Read, IR Jammer,
@@ -185,10 +187,11 @@ the Flipper-IRDB Epson EB-695Wi profile and the Epson PowerLite code table.
 The `81 03` address uses its confirmed `F0 0F` power toggle; it does not reuse
 the `83 55` table.
 
-**Shutdown:** `Shutdown (all codes)` sends discrete Power Off (`91 6E`) to
-both addresses. It never sends a toggle, so it cannot turn the projector back
-on. The top level also has Power Off, Power toggle (`90 6F`), Freeze
-(`92 6D`) and A/V Mute (`93 6C`) on `83 55`.
+**Shutdown:** `Shutdown (discrete off)` sends the discrete Power Off code
+(`91 6E`) twice to `83 55` only. It never sends a toggle and never uses the
+unconfirmed `81 03` address, so it cannot turn the projector back on. The top
+level also has Power Off, Power toggle (`90 6F`), Freeze (`92 6D`) and A/V Mute
+(`93 6C`) on `83 55`, plus Power toggle (`F0 0F`) on `81 03`.
 
 **Full remote:** `Full remote (83 55)` lists the verified table:
 
@@ -213,7 +216,8 @@ on. The top level also has Power Off, Power toggle (`90 6F`), Freeze
 | Home / Help | `95 6A` | User | `9F 60` |
 
 **Shut down:** Power Off (`91 6E`) or Power toggle (`90 6F`). The
-`Shutdown (all codes)` entry sends only the discrete off code.
+`Shutdown (discrete off)` entry sends only the verified discrete off code on
+`83 55`.
 **Screen mirroring:** LAN / Screen Mirror (`74 8B`) is the remote's LAN button;
 it selects Screen Mirroring on models that have that source.
 **Correction:** `70 8F` is Video / HDMI, not a dedicated HDMI 1. HDMI 1 is
@@ -301,32 +305,40 @@ built-in mic. Key Reader needs a probe on GPIO.
 **Notes:** works with the Grove/pin header; some tools need probes or a
 target board.
 
-### Boot, boot-cat home and categories - built in
+### Boot, Nyx home and categories - built in
 
-**What it does:** a procedural boot animation, the static boot-cat home screen
-and the category rail/grid.
+**What it does:** a Nyx boot splash, the static Nyx home screen and the
+category rail/grid.
 
-- **Boot:** the v5 boot Nyx sits above `DEEPKIT`, which types itself in with
-  a cursor; a progress bar fills and `booting nyx...` appears. Any key skips
-  it. The cat is the `DK_ICON_CAT` glyph; the wordmark, cursor and bar are
-  drawn from primitives.
-- **Nyx (home screen):** the same v5 boot Nyx, with the small
-  **DeepKit / S3** wordmark underneath. The typing scene, laptop, terminal and
-  paw animation are gone. The cat is black with a white outline and black eyes.
+- **Boot:** the portrait splash shows the Nyx cat head above `DEEPKIT`, which
+  types itself in with a cursor; `hacker cat firmware`, `booting nyx...` and a
+  filling progress bar follow. Any key skips it. Nyx, the wordmark, cursor and
+  bar are the generated glyph and primitives.
+- **Nyx (home screen):** the static Nyx cat head - a black cat with a white
+  outline, pointed ears, slightly angry slanted white eyes, a tiny nose and
+  grumpy mouth, and short whiskers - sits above the small **DeepKit / S3**
+  wordmark. The clock is top-left; the battery percentage and bar are
+  top-right and refresh twice a second. No animation loop runs; the glyph is
+  35x30 pixels drawn at 3x (105x90) from `tools/gen_nyx.py`
+  (`src/core/deepkit_nyx_data.cpp`).
 - **Controls:** **M5** (short or long) slides the category rail in from the
   right; **Side** (short or long) leaves Nyx and opens the normal main menu.
-  In the rail, **M5** next, **Side** previous, **hold M5** selects, **hold Side** closes, and
-  **All apps** opens the classic grid. The home screen is static; the
-  configured idle timeout still enters real deep sleep.
+  In the rail, **M5** next, **Side** previous, **hold M5** selects, **hold Side**
+  closes, **Nyx** closes the rail (the home screen already shows the cat) and
+  **All apps** opens the classic grid. Modules open in the rotation saved in
+  Flip Screen; the home screen itself is always landscape. The configured idle
+  timeout still enters real deep sleep.
 - **Category rail:** Wireless, IR Remote, Files, Hardware, Nyx and System, plus
   All apps. It is drawn over the home screen and opens the real menus directly,
   so it is a launcher, not a second copy. **All apps** keeps the six-card 3x2
   grid with its one-level submenus. System > Hide/Show Apps can hide a whole
   category or a single module; a hidden category is dimmed in the rail and does
   not open from it.
-- **Battery:** the home screen is static and runs at 80 MHz. The idle policy
-  drops the rest of the UI to 80 MHz after 3 s and enters deep sleep after the
-  configured timeout (30 s by default, or 15 s with Battery Saver).
+- **Battery:** the home screen runs at 80 MHz. The idle policy drops the rest
+  of the UI to 80 MHz after 3 s and enters deep sleep after the configured
+  timeout (30 s by default, or 15 s with Battery Saver). The Deep Sleep entry
+  shows the static Nyx cat head next to the timeout and wake keys before
+  sleeping. **M5** or **Side** during the countdown sleeps at once.
 - **Theme:** near-black navy, mint accent, cyan secondary, white text. One
   generated 16x16 icon set is used by the rail, grid, list rows, status bar and
   cat tile.
@@ -361,10 +373,16 @@ controller disabled, then `esp_deep_sleep_start()`. It wakes on M5 or Side
 - **AP:** `DeepKitNet` / `deepkitnet`, open `http://172.0.0.1` or
   `http://deepkit.local`.
 - **WiFi:** open the IP shown on the stick.
-- **Login:** `admin` / `deepkit` (change it).
+- **Login:** `admin` / `deepkit` (change it in the Web UI Settings dialog).
+  A banner in the Web UI warns while the default login or the default AP
+  password `deepkitnet` is active.
+- **Hardening:** 5 failed logins pause logins for 30 s, the session cookie is
+  `HttpOnly; SameSite=Strict`, tokens come from the ESP32 hardware RNG, there
+  is no wildcard CORS header, and `/wifi` is POST only and does not echo the
+  password back.
 - **Endpoints:** `/getscreen` (live screen), `/cm` (terminal/commands),
   `/listfiles`, `/file`, `/edit`, `/upload`, `/rename`, `/systeminfo`,
-  `/wifi`, `/reboot`.
+  `/wifi` (POST), `/reboot`.
 
 ## Full vs lite
 
@@ -399,11 +417,11 @@ the Bruce base does not have.
 
 | Old feature | In DeepKit now? |
 | --- | --- |
-| Nyx home screen | **Yes** (v5 boot Nyx glyph, black cat/black eyes + category rail) |
-| Nyx XP / levels / bond / hunger / energy / passport | **No** (animations only) |
+| Nyx home screen | **Yes** (static line-art Nyx cat head, clock/battery HUD + category rail) |
+| Nyx XP / levels / bond / hunger / energy / passport | **No** (not implemented) |
 | Command palette (108 commands, search) | **No** |
 | IR "search nearby" smart/step scan | **No** (Bruce has TV-B-Gone, Custom IR, Epson) |
-| 16 themes | **Partly** (Bruce theme system, red/white default) |
+| 16 themes | **Partly** (Bruce theme system; DeepKit navy/red palette by default) |
 | Bad Portal | **Yes** (Evil Portal) |
 | WiFi/BLE spam and scanners | **Yes** |
 | Web Files | **Yes** (Web UI file manager) |

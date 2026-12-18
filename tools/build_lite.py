@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
-"""Build, package and optionally flash the DeepKit lite image.
+"""Build, package and optionally flash DeepKit images.
 
-This is the cross-platform core used by build-lite.bat. It finds PlatformIO,
-builds the m5stack-sticks3-lite environment, copies the merged image to
-DeepKit-M5StickS3-8MB-lite.bin, checks the ESP32-S3 header, and updates the
-lite line in SHA256SUMS.
+Cross-platform core used by build-lite.bat. It finds PlatformIO, builds the
+requested environment (lite by default, full or both with --mode), copies the
+merged image to the release file name, checks the ESP32-S3 header, and updates
+SHA256SUMS.
+
+    python3 tools/build_lite.py                 # build + package lite
+    python3 tools/build_lite.py --mode both     # lite and full
+    python3 tools/build_lite.py --no-build --check
+    python3 tools/build_lite.py --flash --port COM7
 """
 import argparse
-import hashlib
 import os
 import shutil
 import subprocess
@@ -15,10 +19,15 @@ import sys
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ENV = "m5stack-sticks3-lite"
-NAME = "DeepKit-M5StickS3-8MB-lite.bin"
-MERGED = os.path.join(ROOT, "Bruce-m5stack-sticks3-lite.bin")
-FACTORY = os.path.join(ROOT, ".pio", "build", ENV, "firmware.factory.bin")
+sys.path.insert(0, ROOT)
+import flash as _flash  # noqa: E402
+
+MODES = {
+    "lite": {"env": "m5stack-sticks3-lite", "name": "DeepKit-M5StickS3-8MB-lite.bin"},
+    "full": {"env": "m5stack-sticks3", "name": "DeepKit-M5StickS3-8MB.bin"},
+}
+ENV = MODES["lite"]["env"]
+NAME = MODES["lite"]["name"]
 SUMS = os.path.join(ROOT, "SHA256SUMS")
 MIN_SIZE = 4_000_000
 MISSING_PIO = 3
@@ -67,47 +76,55 @@ def install_pio():
     return pio
 
 
-def build(pio):
-    result = run(pio + ["run", "-e", ENV])
+def build(pio, env_name):
+    result = run(pio + ["run", "-e", env_name])
     if result.returncode != 0:
         raise SystemExit("PlatformIO build failed (exit %d)" % result.returncode)
 
 
-def pick_source(build_started):
-    candidates = [MERGED, FACTORY]
-    for path in candidates:
-        if os.path.exists(path) and os.path.getsize(path) >= MIN_SIZE:
-            # A stale merged image from an older build must not be shipped.
-            if os.path.getmtime(path) + 5 >= build_started:
-                return path
-    for path in candidates:
-        if os.path.exists(path) and os.path.getsize(path) >= MIN_SIZE:
-            return path
-    raise SystemExit("No built lite image found. Run without --no-build first.")
+def merged_path(env_name):
+    return os.path.join(ROOT, "Bruce-%s.bin" % env_name)
+
+
+def factory_path(env_name):
+    return os.path.join(ROOT, ".pio", "build", env_name, "firmware.factory.bin")
+
+
+def pick_source(env_name, build_started, require_fresh):
+    """Return the image produced by this build; never silently ship a stale one."""
+    candidates = [merged_path(env_name), factory_path(env_name)]
+    fresh = [p for p in candidates if os.path.exists(p) and os.path.getsize(p) >= MIN_SIZE
+             and os.path.getmtime(p) + 5 >= build_started]
+    if fresh:
+        return fresh[0]
+    if not require_fresh:
+        existing = [p for p in candidates if os.path.exists(p) and os.path.getsize(p) >= MIN_SIZE]
+        if existing:
+            return existing[0]
+    raise SystemExit(
+        "No fresh image for %s found. Run without --no-build, or rebuild that environment." % env_name
+    )
 
 
 def sha256(path):
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
+    return _flash.sha256(path)
 
 
 def verify(path):
     size = os.path.getsize(path)
     if size < MIN_SIZE:
-        raise SystemExit("Lite image is too small (%d bytes)" % size)
+        raise SystemExit("%s is too small (%d bytes)" % (os.path.basename(path), size))
     with open(path, "rb") as f:
         if f.read(1) != b"\xE9":
-            raise SystemExit("Lite image does not start with the ESP32-S3 magic byte 0xE9")
+            raise SystemExit("%s does not start with the ESP32-S3 magic byte 0xE9" % os.path.basename(path))
     return size
 
 
-def update_sums(name, digest):
+def update_sums(name, digest, sums_path=None):
+    sums_path = sums_path or SUMS
     lines = []
-    if os.path.exists(SUMS):
-        with open(SUMS, "r", encoding="utf-8") as f:
+    if os.path.exists(sums_path):
+        with open(sums_path, "r", encoding="utf-8") as f:
             lines = f.read().splitlines()
     out = []
     replaced = False
@@ -120,14 +137,32 @@ def update_sums(name, digest):
             out.append(line)
     if not replaced:
         out.append("%s  %s" % (digest, name))
-    tmp = SUMS + ".tmp"
+    tmp = sums_path + ".tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(out) + "\n")
-    os.replace(tmp, SUMS)
+    os.replace(tmp, sums_path)
+
+
+def package_mode(mode, build_started, no_build):
+    info = MODES[mode]
+    env_name, name = info["env"], info["name"]
+    source = pick_source(env_name, build_started, require_fresh=not no_build)
+    dest = os.path.join(ROOT, name)
+    shutil.copyfile(source, dest)
+    size = verify(dest)
+    digest = sha256(dest)
+    update_sums(name, digest)
+    print("")
+    print("%s image: %s" % (mode.capitalize(), name))
+    print("Size:       %d bytes" % size)
+    print("SHA256:     %s" % digest)
+    print("SHA256SUMS: updated")
+    return digest
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Build the DeepKit lite firmware")
+    ap = argparse.ArgumentParser(description="Build the DeepKit firmware")
+    ap.add_argument("--mode", choices=["lite", "full", "both"], default="lite")
     ap.add_argument("--no-build", action="store_true", help="package the existing build")
     ap.add_argument("--flash", action="store_true", help="flash after packaging")
     ap.add_argument("--check", action="store_true", help="verify the packaged image")
@@ -137,6 +172,10 @@ def main():
     args = ap.parse_args()
 
     started = time.time()
+    modes = ["lite", "full"] if args.mode == "both" else [args.mode]
+    if args.flash and len(modes) > 1:
+        print("error: --flash needs a single --mode (lite or full), not both", file=sys.stderr)
+        return 2
     if not args.no_build:
         pio = find_pio()
         if not pio:
@@ -147,27 +186,20 @@ def main():
                 print("Install it with:  py -3 -m pip install -U platformio", file=sys.stderr)
                 print("or run this script with --install-pio.", file=sys.stderr)
                 return MISSING_PIO
-        build(pio)
+        for mode in modes:
+            build(pio, MODES[mode]["env"])
 
-    source = pick_source(started)
-    dest = os.path.join(ROOT, NAME)
-    shutil.copyfile(source, dest)
-    size = verify(dest)
-    digest = sha256(dest)
-    update_sums(NAME, digest)
-
-    print("")
-    print("Lite image: %s" % NAME)
-    print("Size:       %d bytes" % size)
-    print("SHA256:     %s" % digest)
-    print("SHA256SUMS: updated")
+    for mode in modes:
+        package_mode(mode, started, args.no_build)
 
     if args.check:
-        check_cmd = [sys.executable, os.path.join(ROOT, "flash.py"), "--check", "--mode", "lite"]
-        if run(check_cmd).returncode != 0:
-            return 1
+        for mode in modes:
+            check_cmd = [sys.executable, os.path.join(ROOT, "flash.py"), "--check", "--mode", mode]
+            if run(check_cmd).returncode != 0:
+                return 1
     if args.flash:
-        flash_cmd = [sys.executable, os.path.join(ROOT, "flash.py"), "--mode", "lite", "--baud", str(args.baud)]
+        mode = modes[-1]
+        flash_cmd = [sys.executable, os.path.join(ROOT, "flash.py"), "--mode", mode, "--baud", str(args.baud)]
         if args.port:
             flash_cmd += ["--port", args.port]
         return run(flash_cmd).returncode

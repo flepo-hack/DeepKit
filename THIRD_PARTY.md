@@ -244,3 +244,11 @@ trimmed or adapted. Each retains its original author's license.
   `platformio-espressif32-sunton` board support.
 - **`lib/mquickjs_headers`** — headers generated from the **mquickjs** fork
   above (see `gen_mqjs_headers.py`).
+
+## Web flasher bundle
+
+- **`flash-web/vendor/esptool-js-0.5.4.js`** — esptool-js 0.5.4 browser bundle
+  from <https://github.com/espressif/esptool-js> (Apache-2.0, licence in
+  `flash-web/vendor/esptool-js-LICENSE.txt`). The bundle embeds pako 2.1.0
+  (MIT AND Zlib). It is vendored so the Web Serial flasher never loads code
+  from a third-party CDN at flash time.

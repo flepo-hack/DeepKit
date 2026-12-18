@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install preview dependency
+        run: python3 -m pip install -r requirements-dev.txt
+      - name: Asset and sprite data
+        run: python3 tools/test_deepkit_assets.py
+      - name: Epson IR codes
+        run: python3 tools/test_epson_codes.py
+      - name: Host preview pixels
+        run: python3 tools/test_preview_pixels.py
+      - name: Lite image scope
+        run: python3 tools/test_lite_scope.py
+      - name: Flasher, tools and docs
+        run: python3 tools/test_release_tools.py
+
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build lite firmware
+        run: |
+          python3 -m pip install platformio
+          pio run -e m5stack-sticks3-lite

@@ -4,7 +4,7 @@
 
 #### Types of Changes ####
 
-<!-- What types of changes does your code introduce to Bruce? Bugfix, New Feature, Breaking Change, etc -->
+<!-- What types of changes does your code introduce to DeepKit? Bugfix, New Feature, Breaking Change, etc -->
 
 #### Verification ####
 

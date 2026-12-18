@@ -68,18 +68,20 @@ void epsonCodes(const char *addr) {
 }
 
 void shutdownAll() {
-    // Discrete off on both addresses. Do not send a toggle afterwards: a
-    // projector that accepted the off code would turn back on.
+    // Only the 83 55 table has a confirmed discrete Power Off code (91 6E).
+    // Send it twice with a short gap so one missed frame does not leave the
+    // projector on. Never send a toggle here: 81 03 only has the confirmed
+    // F0 0F toggle, and a toggle would turn an already-off projector back on.
     sendCode(EPSON_ADDR, "91 6E");
     delay(150);
-    sendCode(EPSON_ALT, "91 6E");
+    sendCode(EPSON_ADDR, "91 6E");
 }
 
 } // namespace
 
 void epsonMenu() {
     std::vector<Option> opts = {
-        {"Shutdown (all codes)", shutdownAll},
+        {"Shutdown (discrete off)", shutdownAll},
         {"Power Off (83 55)", []() { sendCode(EPSON_ADDR, "91 6E"); }},
         {"Power toggle (83 55)", []() { sendCode(EPSON_ADDR, "90 6F"); }},
         {"Freeze (83 55)", []() { sendCode(EPSON_ADDR, "92 6D"); }},

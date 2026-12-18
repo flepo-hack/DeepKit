@@ -1,0 +1,53 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check version against existing releases
+        id: ver
+        run: |
+          VERSION=$(python3 -c "import sys; sys.path.insert(0, 'tools'); import package_flasher; print(package_flasher.VERSION)")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          if git ls-remote --tags origin "refs/tags/v$VERSION" | grep -q .; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release v$VERSION already exists; nothing to publish."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Verify images and build flasher zip
+        if: steps.ver.outputs.exists == 'false'
+        run: python3 tools/package_flasher.py
+
+      - name: Publish GitHub release
+        if: steps.ver.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.ver.outputs.tag }}"
+          VERSION="${{ steps.ver.outputs.version }}"
+          gh release create "$TAG" \
+            DeepKit-M5StickS3-8MB.bin \
+            DeepKit-M5StickS3-8MB-lite.bin \
+            SHA256SUMS \
+            "dist/DeepKit-Flasher-v${VERSION}.zip" \
+            FLASHING.md \
+            --target "${{ github.sha }}" \
+            --title "DeepKit $TAG" \
+            --generate-notes

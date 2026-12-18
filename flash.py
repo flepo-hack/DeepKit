@@ -10,8 +10,9 @@ One command, any OS, no Arduino IDE:
     python3 flash.py --check         # verify a local image only
 
 The script downloads the image from the repository when it is not present,
-checks its size (and SHA256SUMS when reachable), installs esptool if needed,
-auto-detects the USB-C port and verifies the flash afterwards.
+checks its size and SHA256 (the release SHA256SUMS is preferred for downloads,
+the local SHA256SUMS for local files), installs esptool if needed, auto-detects
+the USB-C port and verifies the flash afterwards.
 
 Android/Termux: install python + pyserial, connect a USB-C OTG cable, allow
 USB access for Termux and run `python flash.py --port /dev/ttyACM0`.
@@ -73,26 +74,62 @@ def sha256(path):
 def download(url, dest):
     say("Downloading %s ..." % url)
     tmp = dest + ".part"
-    with urllib.request.urlopen(url, timeout=60) as r, open(tmp, "wb") as f:
-        total = int(r.headers.get("Content-Length") or 0)
-        done = 0
-        while True:
-            chunk = r.read(1 << 20)
-            if not chunk:
-                break
-            f.write(chunk)
-            done += len(chunk)
-            if total:
-                sys.stdout.write("\r  %d%%" % (done * 100 // total))
-                sys.stdout.flush()
-    if total:
-        sys.stdout.write("\n")
-    os.replace(tmp, dest)
+    total = 0
+    try:
+        with urllib.request.urlopen(url, timeout=60) as r, open(tmp, "wb") as f:
+            total = int(r.headers.get("Content-Length") or 0)
+            done = 0
+            while True:
+                chunk = r.read(1 << 20)
+                if not chunk:
+                    break
+                f.write(chunk)
+                done += len(chunk)
+                if total:
+                    sys.stdout.write("\r  %d%%" % (done * 100 // total))
+                    sys.stdout.flush()
+        if total:
+            sys.stdout.write("\n")
+        if total and os.path.getsize(tmp) != total:
+            raise SystemExit("Download incomplete: got %d of %d bytes." % (os.path.getsize(tmp), total))
+        os.replace(tmp, dest)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
 
 
-def expected_sha(name):
-    sources = [os.path.join(os.path.dirname(os.path.abspath(__file__)), "SHA256SUMS")]
-    sources.append(BASE + "/SHA256SUMS")
+def parse_sums(text, name):
+    for line in text.splitlines():
+        parts = line.split()
+        if len(parts) == 2 and parts[1].lstrip("*") == name:
+            return parts[0].lower()
+    return None
+
+
+def read_sums_file(path):
+    sums = {}
+    with open(path, "r", encoding="utf-8") as f:
+        for line in f:
+            parts = line.split()
+            if len(parts) == 2:
+                sums[parts[1].lstrip("*")] = parts[0].lower()
+    return sums
+
+
+def expected_sha(name, remote_first=False, allow_remote=True):
+    """Return the expected SHA256 for `name`.
+
+    Downloaded release images are checked against the release SHA256SUMS first
+    (the local file can be older than the latest release). Local files are
+    checked against the repository SHA256SUMS first; pass allow_remote=False
+    for a local custom file so a missing entry does not wait on the network.
+    """
+    local = os.path.join(os.path.dirname(os.path.abspath(__file__)), "SHA256SUMS")
+    remote = BASE + "/SHA256SUMS"
+    if not allow_remote:
+        sources = [local]
+    else:
+        sources = [remote, local] if remote_first else [local, remote]
     for source in sources:
         try:
             if source.startswith("http"):
@@ -101,10 +138,9 @@ def expected_sha(name):
             else:
                 with open(source, "r", encoding="utf-8") as f:
                     text = f.read()
-            for line in text.splitlines():
-                parts = line.split()
-                if len(parts) == 2 and parts[1].lstrip("*") == name:
-                    return parts[0].lower()
+            digest = parse_sums(text, name)
+            if digest:
+                return digest
         except Exception:
             continue
     return None
@@ -147,20 +183,24 @@ def pick_port(given):
             n = int(input("Choose 1-%d: " % len(ports)))
             if 1 <= n <= len(ports):
                 return ports[n - 1]
-        except (ValueError, EOFError):
+        except ValueError:
             pass
+        except EOFError:
+            raise SystemExit("No port selected.")
 
 
 def resolve_image(args):
     if args.file:
         path = args.file
         if path.startswith("http://") or path.startswith("https://"):
-            path = os.path.basename(path.split("?")[0])
+            name = os.path.basename(path.split("?")[0])
+            path = name
             if not os.path.exists(path):
                 download(args.file, path)
+            return path, expected_sha(name, remote_first=True)
         if not os.path.exists(path):
-            raise SystemExit("File not found: " + path)
-        return path, None
+            raise SystemExit("File not found: %s" % path)
+        return path, expected_sha(os.path.basename(path), allow_remote=False)
 
     mode = args.mode
     if mode == "ask" and args.check:
@@ -179,6 +219,7 @@ def resolve_image(args):
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), name)
     if not os.path.exists(path):
         download(BASE + "/" + name, path)
+        return path, expected_sha(name, remote_first=True)
     return path, expected_sha(name)
 
 
@@ -194,6 +235,8 @@ def verify_image(path, want_sha):
         raise SystemExit("SHA256 mismatch!\n  expected %s\n  got      %s" % (want_sha, got))
     if want_sha:
         say("SHA256 matches SHA256SUMS")
+    else:
+        say("SHA256 not checked (no SHA256SUMS entry for this file)")
 
 
 def main():
@@ -230,7 +273,7 @@ def main():
         subprocess.check_call(base + [cmd_verify, "0x0", path])
 
     say("\nDone. Unplug the stick and press the power button.")
-    say("First boot takes ~5 s. Hold M5 or Side to open the menu.")
+    say("First boot takes ~5 s. M5 opens the category rail on the home screen.")
 
 
 if __name__ == "__main__":

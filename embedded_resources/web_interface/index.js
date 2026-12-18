@@ -465,6 +465,8 @@ async function fetchSystemInfo() {
   let req = await requestGet("/systeminfo");
   let info = JSON.parse(req);
   $(".bruce-version").textContent = info.BRUCE_VERSION;
+  const credsWarning = $("#default-creds-warning");
+  if (credsWarning) credsWarning.hidden = !info.defaultCreds;
   $(".free-space .free-sd span").innerHTML =
     `${info.SD.used} / ${info.SD.total}`;
   $(".free-space .free-fs span").innerHTML =
@@ -1135,8 +1137,8 @@ $(".act-save-credential").addEventListener("click", async (e) => {
     return;
   }
 
-  Dialog.loading.show("Saving WiFi Credentials...");
-  await requestGet("/wifi", {
+  Dialog.loading.show("Saving Web UI credentials...");
+  await requestPost("/wifi", {
     usr: username,
     pwd: password,
   });

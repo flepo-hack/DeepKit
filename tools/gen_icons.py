@@ -10,7 +10,8 @@ Run:  /usr/local/bin/python3 tools/gen_icons.py
 import math
 import os
 
-from PIL import Image, ImageDraw
+# Pillow is imported lazily in main(): the icon data itself is pure Python, so
+# tests can import gen_icons and compare icons without extra packages.
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_H = os.path.join(ROOT, "src", "core", "deepkit_icons_data.h")
@@ -441,6 +442,8 @@ ICONS = [
 
 
 def main():
+    from PIL import Image, ImageDraw
+
     os.makedirs(os.path.dirname(OUT_PNG), exist_ok=True)
     data = {n: make(n) for n in ICONS}
     with open(OUT_H, "w", encoding="utf-8") as f:

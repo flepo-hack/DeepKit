@@ -11,7 +11,7 @@ DeepKit is a single image for the **M5StickS3** (ESP32-S3, 8 MB flash,
 | --- | --- |
 | `DeepKit-M5StickS3-8MB.bin` | full image, every module |
 | `DeepKit-M5StickS3-8MB-lite.bin` | lite image, bare StickS3 |
-| `DeepKit-Flasher-v5.7.6.zip` | Windows: both images, `installer.bat`, `flasher-lite.bat`, `flasher-full.bat`, `flash.py`, `SHA256SUMS` |
+| `DeepKit-Flasher-v5.7.7.zip` | Windows: both images, `installer.bat`, `flasher-lite.bat`, `flasher-full.bat`, `flash.py`, `SHA256SUMS` |
 | `SHA256SUMS` | checksums for both images |
 
 `flash.py` downloads the latest release images automatically.
@@ -41,7 +41,8 @@ build-lite.bat --check
 build-lite.bat --flash --port COM7
 ```
 
-On Linux/macOS use `python3 tools/build_lite.py` with the same flags.
+On Linux/macOS use `python3 tools/build_lite.py` with the same flags. Add
+`--mode full` or `--mode both` to build the full image as well.
 
 ## USB in one command
 
@@ -54,15 +55,20 @@ python3 flash.py --check         # verify lite (add --mode full)
 ```
 
 The script downloads the latest release image when needed, checks the size and
-`SHA256SUMS`, installs `esptool` if it is missing, auto-detects the port, writes
-the image at `0x0` and runs `verify-flash`.
+SHA256 (release `SHA256SUMS` for downloads, local `SHA256SUMS` for local
+files), installs `esptool` if it is missing, auto-detects the port, writes the
+image at `0x0` and runs `verify-flash`. `./flash.sh` passes extra options
+through to `flash.py`.
 
 ## Browser flasher
 
 Open `flash-web/index.html` in Chrome or Edge on a desktop or ChromeOS. The
-page uses Web Serial and esptool-js, downloads the image from the repository,
-writes it and verifies it. It needs HTTPS or `localhost` (open it from GitHub
-Pages or run `python3 -m http.server` in `flash-web/`).
+page uses Web Serial and the vendored esptool-js 0.5.4 bundle
+(`flash-web/vendor/`), downloads the image and `SHA256SUMS`, checks the SHA256,
+writes the image, reads the flash back and compares the read-back SHA256. It
+needs HTTPS or `localhost` (open it from GitHub Pages or run
+`python3 -m http.server` in `flash-web/`). "Erase the whole flash first" is an
+optional checkbox and is off by default, like `flash.py` without `--erase`.
 
 Android browsers do not expose Web Serial. Use a USB-OTG cable with Termux and
 `flash.py`, or use a computer.
@@ -117,7 +123,9 @@ If the port does not appear:
 
 | Image | Size | Notes |
 | --- | --- | --- |
-| [`DeepKit-M5StickS3-8MB.bin`](https://github.com/flepo-hack/DeepKit/releases/latest/download/DeepKit-M5StickS3-8MB.bin) | 4,820,320 B | full, every module |
-| [`DeepKit-M5StickS3-8MB-lite.bin`](https://github.com/flepo-hack/DeepKit/releases/latest/download/DeepKit-M5StickS3-8MB-lite.bin) | 4,333,776 B | lite, bare-StickS3 scope |
+| [`DeepKit-M5StickS3-8MB.bin`](https://github.com/flepo-hack/DeepKit/releases/latest/download/DeepKit-M5StickS3-8MB.bin) | 4,822,160 B | full, every module |
+| [`DeepKit-M5StickS3-8MB-lite.bin`](https://github.com/flepo-hack/DeepKit/releases/latest/download/DeepKit-M5StickS3-8MB-lite.bin) | 4,336,832 B | lite, bare-StickS3 scope |
 
-`SHA256SUMS` contains the checksums of both images.
+`SHA256SUMS` contains the checksums of both images. To rebuild the Windows
+flasher pack, run `python3 tools/package_flasher.py` (version in `VERSION`); it
+verifies both images against `SHA256SUMS` before writing the zip.

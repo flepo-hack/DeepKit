@@ -1,9 +1,12 @@
 #include "deepkit_ui.h"
 
 #include "deepkit_icons.h"
+#include "deepkit_nyx.h"
 #include "display.h"
 #include "main_menu.h"
 #include "mykeyboard.h"
+#include "settings.h"
+#include "utils.h"
 
 #include <algorithm>
 #include <stdio.h>
@@ -13,18 +16,21 @@
 // ---------------------------------------------------------------------------
 // DeepKit boot and home screens.
 //
-// The old hacker-room scene typed on a laptop and is gone. The boot and home
-// screens use the v5 boot Nyx glyph (DK_ICON_CAT), drawn as a black cat with a
-// white outline and black eyes. The small "DeepKit / S3" wordmark sits under the
-// home cat. The category rail is still a launcher, not part of the cat art.
+// Nyx is the static line-art cat head from tools/gen_nyx.py
+// (src/core/deepkit_nyx_data.cpp): a black cat with a white outline, pointed
+// ears, slightly angry slanted eyes and short whiskers. The glyph is 35x30
+// pixels and is drawn at 3x (105x90) on the landscape home screen and at 2x on
+// the deep-sleep screen. There is no animation loop: the home screen only
+// refreshes the clock and battery in the top corners. The category rail is the
+// launcher; it is not part of the cat art.
 // ---------------------------------------------------------------------------
 
 namespace {
 
 uint16_t bgC;
 
-// Palette (RGB565)
-constexpr uint16_t C_BG = 0x0042;        // near-black navy
+// Palette (RGB565) - matches the generated Nyx glyph and the boot screen.
+constexpr uint16_t C_BG = 0x0042;  // near-black navy
 constexpr uint16_t C_PANEL = 0x08A4;
 constexpr uint16_t C_PANEL2 = 0x10E6;
 constexpr uint16_t C_DIM2 = 0x320B;
@@ -40,8 +46,13 @@ constexpr int FOOT_Y = 120;
 constexpr int STAGE_TOP = 4;
 constexpr int RAIL_W = 132;
 constexpr int RAIL_ROWS = 7;
-constexpr int CAT_Y = 54;
-constexpr int CAPTION_Y = 96;
+constexpr int NYX_SCALE = 3;
+constexpr int NYX_W_PX = DK_NYX_W * NYX_SCALE;  // 105
+constexpr int NYX_H_PX = DK_NYX_H * NYX_SCALE;  // 90
+constexpr int CAT_Y = 50;
+constexpr int CAPTION_Y = 101;
+constexpr int BOOT_CAT_Y = 58;
+constexpr uint32_t HUD_REFRESH_MS = 500;  // clock / battery redraw period
 
 uint32_t lastKey = 0;
 
@@ -96,19 +107,10 @@ int drawKeycap(int x, int y, const char *key, const char *action, uint16_t fg) {
 }
 
 // ---------------------------------------------------------------------------
-// Boot cat: the v5 boot Nyx glyph, black with a white outline. The old v5
-// cat had dark, wide-set eyes; fill those holes black. The 70 px white layer
-// is the border; the 64 px black layer is the cat.
+// Nyx glyph and HUD
 // ---------------------------------------------------------------------------
-void drawBootCat(int cx, int cy) {
-    constexpr int SIZE = 64;
-    constexpr int BORDER = 3;
-    dkDrawIconCentered(DK_ICON_CAT, cx, cy, SIZE + BORDER * 2, C_WHITE);
-    dkDrawIconCentered(DK_ICON_CAT, cx, cy, SIZE, C_BLACK);
-    const int x0 = cx - SIZE / 2;
-    const int y0 = cy - SIZE / 2;
-    tft.fillRect(x0 + 11, y0 + 23, 6, 6, C_BLACK);
-    tft.fillRect(x0 + 51, y0 + 23, 6, 6, C_BLACK);
+void drawNyx(int cx, int cy, int scale) {
+    dkNyxDraw(cx, cy, scale);
 }
 
 // "DeepKit <red dot> S3" at text size 1. A real bullet glyph is not in the
@@ -131,9 +133,54 @@ void drawBrandCaption(int cx, int y) {
     tft.drawString(b, x, y, 1);
 }
 
-// ---------------------------------------------------------------------------
-// Chrome
-// ---------------------------------------------------------------------------
+struct HudState {
+    char clockText[6] = "";
+    int battery = -1;
+    bool charging = false;
+};
+
+void drawHud(HudState &hud, bool force) {
+    char clockText[6] = "--:--";
+#if defined(HAS_RTC)
+    struct tm now = _rtc.getTimeStruct();
+#else
+    struct tm now = rtc.getTimeStruct();
+#endif
+    updateTimeStr(now);
+    snprintf(clockText, sizeof(clockText), "%.5s", timeStr);
+
+    int battery = getBattery();
+    if (battery > 100) battery = 100;
+    if (battery < 0) battery = 0;
+    bool charging = isCharging();
+
+    if (!force && strcmp(clockText, hud.clockText) == 0 && battery == hud.battery && charging == hud.charging) return;
+    strlcpy(hud.clockText, clockText, sizeof(hud.clockText));
+    hud.battery = battery;
+    hud.charging = charging;
+
+    // Clock, top-left.
+    tft.fillRect(4, 1, 42, 10, C_BG);
+    tft.setTextSize(1);
+    tft.setTextColor(C_WHITE, C_BG);
+    tft.drawString(clockText, 6, 2, 1);
+
+    // Battery, top-right: percentage text + a small 18x9 outline with fill.
+    const int battX = tftWidth - 26;
+    const int battY = 2;
+    uint16_t battColor = (battery <= 15 && !charging) ? C_RED : C_GREEN;
+    tft.fillRect(battX - 30, 1, 58, 11, C_BG);
+    tft.setTextColor(charging ? C_CYAN : C_WHITE, C_BG);
+    char pct[8];
+    snprintf(pct, sizeof(pct), "%d%%", battery);
+    tft.drawRightString(pct, battX - 4, 2, 1);
+    tft.drawRoundRect(battX, battY, 20, 10, 2, C_DIM);
+    tft.fillRect(battX + 20, battY + 3, 2, 4, C_DIM);
+    int fill = (battery * 14 + 50) / 100;
+    if (fill < 1 && battery > 0) fill = 1;
+    if (fill > 0) tft.fillRect(battX + 3, battY + 3, fill, 4, battColor);
+}
+
 void drawFooter() {
     tft.fillRect(0, FOOT_Y, tftWidth, tftHeight - FOOT_Y, C_BG);
     const int y = FOOT_Y + 2;
@@ -157,11 +204,17 @@ void drawFooter() {
     }
 }
 
-void paintHome() {
+void paintHome(HudState *hud = nullptr) {
     tft.fillScreen(C_BG);
-    drawBootCat(tftWidth / 2, CAT_Y);
+    drawNyx(tftWidth / 2, CAT_Y, NYX_SCALE);
     drawBrandCaption(tftWidth / 2, CAPTION_Y);
     drawFooter();
+    if (hud) {
+        drawHud(*hud, true);
+    } else {
+        HudState fresh;
+        drawHud(fresh, true);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -220,18 +273,16 @@ void loadCategories() {
 // ---------------------------------------------------------------------------
 // Behaviour
 // ---------------------------------------------------------------------------
-void showMessage(const char *msg, uint32_t now, uint32_t ms) {
-    (void)now;
+void showMessage(const char *msg, uint32_t ms, HudState *hud = nullptr) {
     tft.fillRect(0, 0, tftWidth, 12, C_BG);
     tft.setTextSize(1);
     tft.setTextColor(C_RED, C_BG);
     tft.drawCentreString(msg, tftWidth / 2, 2, 1);
     delay(ms);
-    paintHome();
+    paintHome(hud);
 }
 
-void openRail(uint32_t now) {
-    (void)now;
+void openRail() {
     railOpen = true;
     railSel = 0;
     const int target = railX();
@@ -244,8 +295,7 @@ void openRail(uint32_t now) {
     drawRail(target, railSel);
 }
 
-void closeRail(uint32_t now) {
-    (void)now;
+void closeRail() {
     const int target = railX();
     for (int step = 3; step >= 0; step--) {
         int x = tftWidth - (tftWidth - target) * step / 4;
@@ -267,12 +317,13 @@ void catHome() {
     if (prevCpu > 80) setCpuFrequencyMhz(80);
 
     loadCategories();
-    const uint32_t startMs = millis();
-    lastKey = startMs;
+    lastKey = millis();
     railOpen = false;
     railSel = 0;
 
-    paintHome();
+    HudState hud;
+    paintHome(&hud);
+    uint32_t lastHud = millis();
 
     while (true) {
         uint32_t now = millis();
@@ -288,7 +339,7 @@ void catHome() {
             side |= check(EscPress);
             if (m5) {
                 lastKey = now;
-                openRail(now);
+                openRail();
             } else if (side) {
                 lastKey = now;
                 break;
@@ -303,23 +354,35 @@ void catHome() {
             if (ok) {
                 lastKey = now;
                 int sel = railSel;
-                closeRail(now);
+                closeRail();
                 if (sel == 6) break;  // classic All apps grid
-                if (!catEnabled[sel]) {
-                    showMessage("hidden app", now, 1400);
+                if (sel == 4) {
+                    // Nyx row: the home screen is already showing the cat, so
+                    // selecting it simply closes the rail.
+                    lastHud = millis();
                     continue;
                 }
-                if (sel != 4 && catEntries[sel]) {
+                if (!catEnabled[sel]) {
+                    showMessage("hidden app", 1400, &hud);
+                    lastHud = millis();
+                    continue;
+                }
+                if (catEntries[sel]) {
+                    // Open the module in the user's saved rotation; the home
+                    // screen itself is always drawn in landscape.
+                    applyRotation(savedRot);
                     catEntries[sel]->optionsMenu();
                     returnToMenu = false;
-                    int rot = bruceConfigPins.rotation & 3;
-                    applyRotation((rot & 1) ? rot : (rot ^ 3));
+                    applyRotation(portrait ? (savedRot ^ 3) : savedRot);
                     palette();
                     loadCategories();
-                    now = millis();
-                    lastKey = now;
+                    lastKey = millis();
+                    lastHud = lastKey;
+                    paintHome(&hud);
+                } else {
+                    paintHome(&hud);
+                    lastHud = millis();
                 }
-                paintHome();
                 continue;
             }
             if (next) {
@@ -332,13 +395,20 @@ void catHome() {
                 drawRail(railX(), railSel);
             } else if (close) {
                 lastKey = now;
-                closeRail(now);
+                closeRail();
+                lastHud = millis();
                 continue;
             }
         }
 
         keepSceneClock();
         if (check(AnyKeyPress)) lastKey = now;
+
+        // Static scene: only the HUD (clock and battery) needs a refresh.
+        if (!railOpen && now - lastHud >= HUD_REFRESH_MS) {
+            lastHud = now;
+            drawHud(hud, false);
+        }
 
         if (bruceConfig.sleepTimeout > 0 &&
             (now - lastKey) >= (uint32_t)bruceConfig.sleepTimeout * 1000UL && !isCharging()) {
@@ -375,34 +445,36 @@ void deepkitBootScreen() {
     }
     tft.fillScreen(C_BG);
 
-    drawBootCat(tftWidth / 2, 50);
+    const int cx = tftWidth / 2;
+    drawNyx(cx, BOOT_CAT_Y, NYX_SCALE);
 
     const char *title = "DEEPKIT";
-    int tx = tftWidth / 2 - (int)strlen(title) * 8;
+    int tx = cx - (int)strlen(title) * 8;
     tft.setTextSize(2);
     tft.setTextColor(C_WHITE, C_BG);
     unsigned long t0 = millis();
     for (int i = 0; title[i]; i++) {
-        tft.drawString(String(title[i]), tx + i * 16, 90, 1);
-        tft.fillRect(tx + (i + 1) * 16, 90, 8, 16, C_GREEN);
+        tft.drawString(String(title[i]), tx + i * 16, 112, 1);
+        tft.fillRect(tx + (i + 1) * 16, 112, 8, 16, C_GREEN);
         delay(45);
-        tft.fillRect(tx + (i + 1) * 16, 90, 8, 16, C_BG);
+        tft.fillRect(tx + (i + 1) * 16, 112, 8, 16, C_BG);
         if (check(AnyKeyPress)) break;
     }
     tft.setTextSize(1);
     tft.setTextColor(C_DIM, C_BG);
-    tft.drawCentreString("hacker cat firmware", tftWidth / 2, 108, 1);
+    tft.drawCentreString("hacker cat firmware", cx, 132, 1);
+    tft.setTextColor(C_GREEN_DIM, C_BG);
+    tft.drawCentreString("booting nyx...", cx, 148, 1);
 
-    const int barX = 34, barY = 126, barW = tftWidth - 68, barH = 4;
+    const int barX = 34, barY = 162, barW = tftWidth - 68, barH = 4;
     tft.drawRect(barX, barY, barW, barH, C_DIM2);
     while (millis() - t0 < 2300) {
-        int p = (int)((millis() - t0) * (barW - 2) / 2300);
+        unsigned long elapsed = millis() - t0;
+        int p = (int)(elapsed * (barW - 2) / 2300);
         tft.fillRect(barX + 1, barY + 1, p, barH - 2, C_GREEN);
         if (check(AnyKeyPress)) break;
         delay(30);
     }
-    tft.setTextColor(C_GREEN_DIM, C_BG);
-    tft.drawCentreString("booting nyx...", tftWidth / 2, 118, 1);
     delay(180);
 
     applyRotation(rot);
@@ -431,10 +503,12 @@ void deepkitCatMenu() {
 void deepSleepInfo() {
     palette();
     tft.fillScreen(C_BG);
-    dkDrawIconCentered(DK_ICON_SLEEP, tftWidth / 2, 30, 32, C_CYAN);
+    // Static Nyx on the left; the sleep summary sits on the right.
+    drawNyx(48, 58, 2);
+
     tft.setTextSize(2);
     tft.setTextColor(C_WHITE, C_BG);
-    tft.drawCentreString("Deep Sleep", tftWidth / 2, 48, 1);
+    tft.drawString("Deep Sleep", 94, 16, 1);
 
     char line[48];
     tft.setTextSize(1);
@@ -443,16 +517,20 @@ void deepSleepInfo() {
         snprintf(line, sizeof(line), "%d s idle -> deep sleep", bruceConfig.sleepTimeout);
     else
         snprintf(line, sizeof(line), "idle sleep is off");
-    tft.drawCentreString(line, tftWidth / 2, 70, 1);
+    tft.drawString(line, 94, 40, 1);
     tft.setTextColor(C_DIM, C_BG);
-    tft.drawCentreString("WiFi + Bluetooth off   clock kept", tftWidth / 2, 84, 1);
-    tft.drawCentreString("wake: M5 or Side", tftWidth / 2, 96, 1);
+    tft.drawString("WiFi + Bluetooth off", 94, 54, 1);
+    tft.drawString("clock kept", 94, 66, 1);
+    tft.drawString("wake: M5 or Side", 94, 78, 1);
+    tft.setTextColor(C_DIM2, C_BG);
+    tft.drawCentreString("M5 or Side = sleep now", tftWidth / 2, 114, 1);
 
     for (int i = 3; i > 0; i--) {
         snprintf(line, sizeof(line), "sleeping in %d", i);
-        tft.fillRect(60, 110, tftWidth - 120, 12, C_BG);
+        tft.fillRect(94, 92, 136, 14, C_BG);
+        tft.setTextSize(1);
         tft.setTextColor(C_RED, C_BG);
-        tft.drawCentreString(line, tftWidth / 2, 110, 1);
+        tft.drawString(line, 94, 94, 1);
         unsigned long t = millis();
         while (millis() - t < 700) {
             if (check(AnyKeyPress)) {

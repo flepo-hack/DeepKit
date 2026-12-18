@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
 """Render DeepKit screens on the host.
 
-The boot cat is the v5 DK_ICON_CAT glyph, rendered with the same white
-outline, black fill and red eyes as the firmware. The layout constants below
-match src/core/deepkit_ui.cpp. These are host renders, not hardware captures,
-but every element drawn here has a matching C++ call.
+Nyx is rendered from the same generated glyph as the firmware
+(tools/gen_nyx.py -> src/core/deepkit_nyx_data.cpp), with the same palette and
+layout constants as src/core/deepkit_ui.cpp. These are host renders, not
+hardware captures, but every element drawn here has a matching C++ call.
 
-Run:  /usr/local/bin/python3 tools/deepkit_preview.py
+Run:  python3 tools/deepkit_preview.py
 """
 import os
-import re
 import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_icons
+import gen_nyx
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "screenshots")
@@ -31,8 +31,7 @@ def rgb565(v):
     return (r, g, b)
 
 
-# Palette used by the menu screens. The boot cat itself is parsed from the
-# generated RGB565 header, so its colours are exact.
+# Palette used by the menu screens and the boot/home scene.
 BG = (7, 10, 20)
 PANEL = (14, 20, 38)
 PANEL2 = (20, 28, 52)
@@ -48,13 +47,29 @@ PRI = (230, 57, 49)  # 0xE1C6, DeepKit red (not the old 0xB81F purple)
 YELLOW = (255, 220, 110)
 INK = (8, 16, 20)
 
-# Layout constants (must match deepkit_ui.cpp)
+# Exact firmware palette for the Nyx sprite and the boot/home chrome.
+C_BG = rgb565(0x0042)
+C_WHITE = rgb565(0xF7BF)
+C_RED = rgb565(0xF800)
+C_GREEN = rgb565(0x5FF2)
+C_GREEN_DIM = rgb565(0x2D4C)
+C_CYAN = rgb565(0x573F)
+C_DIM = rgb565(0x5B50)
+C_DIM2 = rgb565(0x320B)
+
+NYX_PAL = {
+    gen_nyx.BLACK: (0, 0, 0),
+    gen_nyx.WHITE: C_WHITE,
+}
+
+# Layout constants (must match src/core/deepkit_ui.cpp)
 FOOT_Y = 120
 STAGE_TOP = 4
 RAIL_W = 132
-CAT_Y = 54
-CAPTION_Y = 96
-BOOT_CAT_Y = 50
+NYX_SCALE = 3
+CAT_Y = 50
+CAPTION_Y = 101
+BOOT_CAT_Y = 58
 
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
 FONT_B = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
@@ -66,6 +81,10 @@ def icon_rows(name):
     if name not in _ICON_CACHE:
         _ICON_CACHE[name] = gen_icons.make(name)
     return _ICON_CACHE[name]
+
+
+def nyx_rows():
+    return gen_nyx.make()
 
 
 def icon_for_label(label):
@@ -218,18 +237,19 @@ def icon_center(d, name, cx, cy, size, color):
 
 
 # ---------------------------------------------------------------------------
-# Boot cat: the v5 DK_ICON_CAT glyph, black with a white outline and red eyes
+# Nyx glyph (35x30 line-art cat head from gen_nyx.py, drawn at NYX_SCALE)
 # ---------------------------------------------------------------------------
-def draw_boot_cat(img, cx, cy):
-    d = ImageDraw.Draw(img)
-    size, border = 64, 3
-    icon(d, "cat", cx - (size + border * 2) // 2, cy - (size + border * 2) // 2,
-         size + border * 2, WHITE)
-    icon(d, "cat", cx - size // 2, cy - size // 2, size, BLACK)
-    x0, y0 = cx - size // 2, cy - size // 2
-    # The old v5 cat had dark, wide-set eyes; fill those holes black.
-    d.rectangle([s(x0 + 11), s(y0 + 23), s(x0 + 17) - 1, s(y0 + 29) - 1], fill=BLACK)
-    d.rectangle([s(x0 + 51), s(y0 + 23), s(x0 + 57) - 1, s(y0 + 29) - 1], fill=BLACK)
+def draw_nyx(d, cx, cy, scale=NYX_SCALE):
+    rows = nyx_rows()
+    x0 = cx - gen_nyx.W * scale // 2
+    y0 = cy - gen_nyx.H * scale // 2
+    for y, row in enumerate(rows):
+        for x, v in enumerate(row):
+            if v == gen_nyx.NONE:
+                continue
+            px = x0 + x * scale
+            py = y0 + y * scale
+            d.rectangle([s(px), s(py), s(px + scale) - 1, s(py + scale) - 1], fill=NYX_PAL[v])
 
 
 # ---------------------------------------------------------------------------
@@ -245,7 +265,7 @@ def draw_keycap(d, x, y, key, action, color):
 
 
 def draw_footer(d, rail=False):
-    rect(d, 0, FOOT_Y, W, H - FOOT_Y, BG)
+    rect(d, 0, FOOT_Y, W, H - FOOT_Y, C_BG)
     y = FOOT_Y + 2
     gap = 9
     w1 = len("M5") * 6 + 8 + 4 + 4 * 6
@@ -254,14 +274,14 @@ def draw_footer(d, rail=False):
         w3 = len("HOLD") * 6 + 8 + 4 + 2 * 6
         total = w1 + w2 + w3 + gap * 2
         x = (W - total) // 2
-        x += draw_keycap(d, x, y, "M5", "next", GREEN) + gap
-        x += draw_keycap(d, x, y, "SIDE", "prev", CYAN) + gap
-        draw_keycap(d, x, y, "HOLD", "ok", RED)
+        x += draw_keycap(d, x, y, "M5", "next", C_GREEN) + gap
+        x += draw_keycap(d, x, y, "SIDE", "prev", C_CYAN) + gap
+        draw_keycap(d, x, y, "HOLD", "ok", C_RED)
     else:
         total = w1 + w2 + gap
         x = (W - total) // 2
-        x += draw_keycap(d, x, y, "M5", "menu", GREEN) + gap
-        draw_keycap(d, x, y, "SIDE", "back", CYAN)
+        x += draw_keycap(d, x, y, "M5", "menu", C_GREEN) + gap
+        draw_keycap(d, x, y, "SIDE", "back", C_CYAN)
 
 
 def draw_caption(d, cx, y):
@@ -269,9 +289,23 @@ def draw_caption(d, cx, y):
     wa, wb = len(a) * 6, len(b) * 6
     dot, gap = 3, 5
     x = cx - (wa + gap + dot + gap + wb) // 2
-    text(d, x, y, a, WHITE, 5.6)
-    rect(d, x + wa + gap, y + 3, dot, dot, RED)
-    text(d, x + wa + gap + dot + gap, y, b, WHITE, 5.6)
+    text(d, x, y, a, C_WHITE, 5.6)
+    rect(d, x + wa + gap, y + 3, dot, dot, C_RED)
+    text(d, x + wa + gap + dot + gap, y, b, C_WHITE, 5.6)
+
+
+def draw_hud(d, clock="12:30", battery=82, charging=False):
+    text(d, 6, 2, clock, C_WHITE, 5.6)
+    batt_x = W - 26
+    rect(d, batt_x - 30, 1, 58, 11, C_BG)
+    text_right(d, batt_x - 4, 2, "%d%%" % battery, C_CYAN if charging else C_WHITE, 5.6)
+    rrect(d, batt_x, 2, 20, 10, 2, None, False, C_DIM)
+    rect(d, batt_x + 20, 5, 2, 4, C_DIM)
+    fill = (battery * 14 + 50) // 100
+    if fill < 1 and battery > 0:
+        fill = 1
+    if fill:
+        rect(d, batt_x + 3, 5, fill, 4, C_RED if (battery <= 15 and not charging) else C_GREEN)
 
 
 def draw_rail(d, sel=0, x=W - RAIL_W - 4):
@@ -399,13 +433,15 @@ def dialog(title, message, buttons=("No", "Yes")):
 
 
 def deep_sleep():
-    img, d = new_screen()
-    icon_center(d, "sleep", W // 2, 30, 32, CYAN)
-    text_center(d, W // 2, 46, "Deep Sleep", WHITE, 12.4, True)
-    text_center(d, W // 2, 70, "30 s idle -> deep sleep", GREEN, 5.8)
-    text_center(d, W // 2, 84, "WiFi + Bluetooth off   clock kept", DIM, 5.6)
-    text_center(d, W // 2, 96, "wake: M5 or Side", DIM, 5.6)
-    text_center(d, W // 2, 110, "sleeping in 2", PRI, 6.2)
+    img, d = new_screen(bg=C_BG)
+    draw_nyx(d, 48, 58, 2)
+    text(d, 94, 16, "Deep Sleep", C_WHITE, 12.4, True)
+    text(d, 94, 40, "30 s idle -> deep sleep", C_GREEN, 5.6)
+    text(d, 94, 54, "WiFi + Bluetooth off", C_DIM, 5.6)
+    text(d, 94, 66, "clock kept", C_DIM, 5.6)
+    text(d, 94, 78, "wake: M5 or Side", C_DIM, 5.6)
+    text_center(d, W // 2, 114, "M5 or Side = sleep now", C_DIM2, 5.6)
+    text(d, 94, 94, "sleeping in 2", C_RED, 5.6)
     return img
 
 
@@ -413,33 +449,83 @@ def deep_sleep():
 # Boot and home
 # ---------------------------------------------------------------------------
 def boot():
-    img, d = new_screen(BOOT_W, BOOT_H)
-    draw_boot_cat(img, BOOT_W // 2, BOOT_CAT_Y)
-    text_center(d, BOOT_W // 2, 90, "DEEPKIT", WHITE, 12.4, True)
-    text_center(d, BOOT_W // 2, 108, "hacker cat firmware", DIM, 5.6)
-    rrect(d, 34, 126, BOOT_W - 68, 4, 1, None, False, DIM2)
-    rect(d, 35, 127, int((BOOT_W - 70) * 0.72), 2, GREEN)
-    text_center(d, BOOT_W // 2, 118, "booting nyx...", GREEN_DIM, 5.6)
+    img, d = new_screen(BOOT_W, BOOT_H, C_BG)
+    draw_nyx(d, BOOT_W // 2, BOOT_CAT_Y, NYX_SCALE)
+    text_center(d, BOOT_W // 2, 112, "DEEPKIT", C_WHITE, 12.4, True)
+    text_center(d, BOOT_W // 2, 132, "hacker cat firmware", C_DIM, 5.6)
+    text_center(d, BOOT_W // 2, 148, "booting nyx...", C_GREEN_DIM, 5.6)
+    rrect(d, 34, 162, BOOT_W - 68, 4, 1, None, False, C_DIM2)
+    rect(d, 35, 163, int((BOOT_W - 70) * 0.72), 2, C_GREEN)
     return img
 
 
-def home(rail=False, rail_sel=0, message=None):
-    img, d = new_screen()
-    rect(d, 0, 0, W, H, BG)
-    draw_boot_cat(img, W // 2, CAT_Y)
+def home(rail=False, rail_sel=0, message=None, clock="12:30", battery=82, charging=False):
+    img, d = new_screen(bg=C_BG)
+    draw_nyx(d, W // 2, CAT_Y, NYX_SCALE)
     draw_caption(d, W // 2, CAPTION_Y)
     draw_footer(d, rail)
+    draw_hud(d, clock=clock, battery=battery, charging=charging)
     if message:
-        text_center(d, W // 2, 2, message, RED, 5.6)
+        text_center(d, W // 2, 2, message, C_RED, 5.6)
     if rail:
         draw_rail(d, rail_sel)
     return img
 
 
-def cat_icon_preview():
-    img = Image.new("RGBA", (76 * SS, 76 * SS), (*BG, 255))
-    draw_boot_cat(img, 38, 38)
+def nyx_closeup():
+    img = Image.new("RGBA", (124 * SS, 100 * SS), (*C_BG, 255))
+    d = ImageDraw.Draw(img)
+    draw_nyx(d, 62, 50, NYX_SCALE)
     return img
+
+
+def _sheet_font(px, bold=False):
+    for path in ((FONT_B, FONT) if bold else (FONT, FONT_B)):
+        try:
+            return ImageFont.truetype(path, px)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+def review_sheet():
+    """Compose the boot, home, rail, menus and deep-sleep renders into one sheet."""
+    W_sheet = 760
+    pad = 24
+    title_h = 78
+    cols = [135, 240, 240]
+    gap = 20
+    row_h = 135
+    H_sheet = title_h + 2 * (row_h + 34) + pad
+    sheet = Image.new("RGB", (W_sheet, H_sheet), (8, 11, 20))
+    d = ImageDraw.Draw(sheet)
+    d.text((pad, 18), "DeepKit Nyx review", font=_sheet_font(24, True), fill=C_WHITE)
+    d.text((pad, 50), "Host renders from the real firmware assets. Boot is 135x240 portrait; home, rail, menus and deep sleep are 240x135 landscape.",
+           font=_sheet_font(12), fill=(150, 165, 190))
+    x0, y0 = pad, title_h
+    mid_x = x0 + cols[0] + gap + 10
+    right_x = mid_x + cols[1] + gap
+
+    def box(x, y, w, h):
+        d.rounded_rectangle([x - 8, y - 4, x + w + 8, y + h + 34], radius=10,
+                            fill=(14, 20, 34), outline=(38, 48, 72))
+
+    box(x0, y0, cols[0], 240)
+    sheet.paste(boot().resize((BOOT_W, BOOT_H), Image.LANCZOS), (x0, y0 + 4))
+    d.text((x0, y0 + 250), "boot - 135x240", font=_sheet_font(12), fill=(210, 220, 240))
+
+    tiles = [
+        (home(), mid_x, y0, "home - 240x135"),
+        (home(rail=True, rail_sel=4), mid_x, y0 + row_h + 34, "rail - 240x135"),
+        (grid_menu(["Wireless", "IR Remote", "Files", "Hardware", "Nyx", "System"], 4), right_x, y0, "all apps - 240x135"),
+        (deep_sleep(), right_x, y0 + row_h + 34, "deep sleep - 240x135"),
+    ]
+    for img, x, y, cap in tiles:
+        box(x, y, cols[1], row_h)
+        sheet.paste(img.resize((W, H), Image.LANCZOS), (x, y + 2))
+        d.text((x, y + row_h + 10), cap, font=_sheet_font(12), fill=(210, 220, 240))
+    os.makedirs(OUT, exist_ok=True)
+    sheet.save(os.path.join(OUT, "deepkit_boot_review.png"))
 
 
 def main():
@@ -453,11 +539,12 @@ def main():
         ("deepkit_carousel", carousel("System", ["Clock", "Brightness", "Web UI", "Deep Sleep", "Flip Screen", "Display & UI", "System Config", "Power"], 2), W, H),
         ("deepkit_dialog", dialog("Power", "Power Off Device?", ("No", "Yes")), W, H),
         ("deepkit_deep_sleep", deep_sleep(), W, H),
-        ("deepkit_boot_cat", cat_icon_preview(), 76 * SS, 76 * SS),
+        ("deepkit_nyx", nyx_closeup(), 124 * SS, 100 * SS),
     ]
     for name, img, w, h in shots:
         finish(img, name, w, h)
-    print("wrote", len(shots), "screens to", OUT)
+    review_sheet()
+    print("wrote", len(shots), "screens + deepkit_boot_review.png to", OUT)
 
 
 if __name__ == "__main__":

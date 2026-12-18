@@ -39,6 +39,8 @@
   label.choice strong { display: block; font-size: 14px; }
   label.choice span { color: var(--muted); font-size: 12px; }
   input[type=radio] { accent-color: var(--accent); margin-right: 6px; }
+  .opt { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; margin-top: 12px; }
+  .opt input { accent-color: var(--accent); }
   .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   button {
     appearance: none; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink);
@@ -97,6 +99,7 @@
   <section>
     <h2><span class="step">2</span>Connect and flash</h2>
     <p class="note">Use Chrome or Edge on a desktop or ChromeOS. Plug the stick in with a USB-C <strong>data</strong> cable. If the port does not appear, hold the power button while plugging it in.</p>
+    <label class="opt"><input type="checkbox" id="erase"> Erase the whole flash first (removes saved settings)</label>
     <div class="row" style="margin-top:14px">
       <button id="flash">Connect and flash</button>
       <button id="download" class="secondary">Download .bin</button>
@@ -108,7 +111,7 @@
 
   <section>
     <h2><span class="step">3</span>What happens next</h2>
-    <p class="note">The flasher writes the image at <code>0x0</code> and verifies it. The stick reboots into DeepKit. Hold <strong>M5</strong> or <strong>Side</strong> on the home screen to open the category rail. <strong>M5</strong> short = hack burst, <strong>Side</strong> short = pet.</p>
+    <p class="note">The flasher downloads the image and its <code>SHA256SUMS</code>, checks the hash, writes the image at <code>0x0</code>, reads it back and checks the read-back hash. The stick reboots into DeepKit. On the home screen, <strong>M5</strong> opens the category rail (Wireless, IR Remote, Files, Hardware, Nyx, System, All apps) and <strong>Side</strong> opens the main menu.</p>
     <p class="note">Android browsers do not expose Web Serial. On a phone, use a USB-OTG cable with a serial app, or run <code>python flash.py</code> on a computer. Wireless firmware flashing is not possible on the 8 MB StickS3 because the application is ~4.8 MB and a second OTA slot does not fit; see <a href="../FLASHING.md">FLASHING.md</a>.</p>
   </section>
 </main>
@@ -143,6 +146,27 @@ function setProgress(pct) {
   progressEl.style.width = Math.max(0, Math.min(100, pct)) + "%";
 }
 
+function toHex(buffer) {
+  return Array.from(new Uint8Array(buffer), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function sha256Hex(bytes) {
+  if (!(globalThis.crypto && crypto.subtle)) {
+    throw new Error("This browser cannot calculate SHA-256 here. Open the page over HTTPS or localhost.");
+  }
+  return toHex(await crypto.subtle.digest("SHA-256", bytes));
+}
+
+async function expectedHash(name) {
+  const res = await fetch(BASE + "/SHA256SUMS", { cache: "no-store" });
+  if (!res.ok) throw new Error("Could not download SHA256SUMS: HTTP " + res.status);
+  const text = await res.text();
+  for (const line of text.split(/\r?\n/)) {
+    const parts = line.trim().split(/\s+/);
+    if (parts.length === 2 && parts[1].replace(/^\*/, "") === name) return parts[0].toLowerCase();
+  }
+  throw new Error("No checksum for " + name + " in SHA256SUMS");
+}
+
 async function loadImage() {
   const name = FILES[mode()];
   setStatus("Downloading " + name + " ...");
@@ -151,7 +175,12 @@ async function loadImage() {
   const buf = await res.arrayBuffer();
   if (buf.byteLength < MIN_SIZE) throw new Error("Image looks too small: " + buf.byteLength + " bytes");
   log("Image: " + name + " (" + buf.byteLength + " bytes)");
-  return { name, data: new Uint8Array(buf) };
+  setStatus("Checking SHA256 ...");
+  const want = await expectedHash(name);
+  const got = await sha256Hex(buf);
+  if (got !== want) throw new Error("SHA256 mismatch for " + name + ". Download it again.");
+  log("SHA256 ok: " + got);
+  return { name, data: new Uint8Array(buf), hash: got };
 }
 
 async function flash() {
@@ -160,6 +189,7 @@ async function flash() {
   $("flash").disabled = true;
   setProgress(0);
   logEl.textContent = "";
+  let transport = null;
   try {
     if (!("serial" in navigator)) {
       throw new Error("This browser has no Web Serial. Use Chrome/Edge on a desktop or ChromeOS.");
@@ -167,8 +197,8 @@ async function flash() {
     const image = await loadImage();
     setStatus("Choose the USB-C port in the browser dialog ...");
     const port = await navigator.serial.requestPort();
-    const { ESPLoader, Transport } = await import("https://unpkg.com/esptool-js@0.5.4/bundle.js");
-    const transport = new Transport(port);
+    const { ESPLoader, Transport } = await import("./vendor/esptool-js-0.5.4.js");
+    transport = new Transport(port);
     const terminal = {
       clean() { logEl.textContent = ""; },
       writeLine(data) { log(data); },
@@ -184,7 +214,7 @@ async function flash() {
       flashSize: "8MB",
       flashMode: "keep",
       flashFreq: "keep",
-      eraseAll: true,
+      eraseAll: $("erase").checked,
       compress: true,
       reportProgress: (index, written, total) => {
         const pct = total ? (written * 100) / total : 0;
@@ -192,7 +222,17 @@ async function flash() {
         setStatus("Writing ... " + pct.toFixed(0) + "%");
       },
     });
-    setStatus("Verifying ...");
+    setStatus("Verifying read-back ...");
+    const readBack = await loader.readFlash(0, image.data.length, (packet, done, total) => {
+      const pct = total ? (done * 100) / total : 0;
+      setProgress(pct);
+      setStatus("Verifying ... " + pct.toFixed(0) + "%");
+    });
+    const verifyHash = await sha256Hex(readBack);
+    if (verifyHash !== image.hash) {
+      throw new Error("Read-back mismatch: flash contents differ from the image.");
+    }
+    log("Verified read-back SHA256: " + verifyHash);
     setProgress(100);
     try { await loader.hardReset(); } catch (e) { /* some boards reboot on their own */ }
     log("Flash complete.");
@@ -201,6 +241,9 @@ async function flash() {
     log("ERROR: " + (err && err.message ? err.message : String(err)));
     setStatus((err && err.message) ? err.message : String(err), "err");
   } finally {
+    if (transport) {
+      try { await transport.disconnect(); } catch (e) { /* port already closed */ }
+    }
     busy = false;
     $("flash").disabled = false;
   }

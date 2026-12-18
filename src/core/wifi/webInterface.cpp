@@ -29,11 +29,15 @@ const char *host = "deepkit";
 String uploadFolder = "";
 static bool mdnsRunning = false;
 
-// Generate random token
+// Login throttling: 5 bad tries pause logins for 30 s.
+static uint8_t webLoginFailCount = 0;
+static uint32_t webLoginLockUntil = 0;
+
+// Generate a random session token from the ESP32 hardware RNG.
 String generateToken(int length = 24) {
     String token = "";
     const char charset[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-    for (int i = 0; i < length; i++) { token += charset[random(0, sizeof(charset) - 1)]; }
+    for (int i = 0; i < length; i++) { token += charset[esp_random() % (sizeof(charset) - 1)]; }
     return token;
 }
 
@@ -395,7 +399,8 @@ static bool startMdnsResponder() {
 **********************************************************************/
 void configureWebServer() {
     mdnsRunning = startMdnsResponder();
-    DefaultHeaders::Instance().addHeader("Access-Control-Allow-Origin", "*");
+    // No wildcard CORS header: the Web UI is same-origin, and a wildcard would
+    // let any web page read responses from an open StickS3 on the same network.
     server->onNotFound(notFound);
 
     // Index
@@ -405,21 +410,31 @@ void configureWebServer() {
         }
     });
 
-    // Login
+    // Login (rate limited: 5 bad tries pause logins for 30 s)
     server->on("/login", HTTP_POST, [](AsyncWebServerRequest *request) {
+        if (webLoginLockUntil != 0 && (int32_t)(millis() - webLoginLockUntil) < 0) {
+            AsyncWebServerResponse *busy = request->beginResponse(429, "text/plain", "Too many attempts. Wait 30 s.");
+            request->send(busy);
+            return;
+        }
         if (request->hasParam("username", true) && request->hasParam("password", true)) {
             String username = request->getParam("username", true)->value();
             String password = request->getParam("password", true)->value();
 
             if (username == bruceConfig.webUI.user && password == bruceConfig.webUI.pwd) {
+                webLoginFailCount = 0;
                 String token = generateToken();
                 AsyncWebServerResponse *response = request->beginResponse(302);
                 response->addHeader("Location", "/");
-                response->addHeader("Set-Cookie", "BRUCESESSION=" + token + "; Path=/; HttpOnly");
+                response->addHeader("Set-Cookie", "BRUCESESSION=" + token + "; Path=/; HttpOnly; SameSite=Strict");
                 request->send(response);
                 bruceConfig.addWebUISession(token);
                 return;
             }
+        }
+        if (++webLoginFailCount >= 5) {
+            webLoginFailCount = 0;
+            webLoginLockUntil = millis() + 30000;
         }
         AsyncWebServerResponse *response = request->beginResponse(302);
         response->addHeader("Location", "/?failed");
@@ -442,7 +457,7 @@ void configureWebServer() {
         }
         AsyncWebServerResponse *response = request->beginResponse(302);
         response->addHeader("Location", "/?loggedout");
-        response->addHeader("Set-Cookie", "BRUCESESSION=0; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT");
+        response->addHeader("Set-Cookie", "BRUCESESSION=0; Path=/; HttpOnly; SameSite=Strict; Expires=Thu, 01 Jan 1970 00:00:00 GMT");
         request->send(response);
     });
 
@@ -460,18 +475,20 @@ void configureWebServer() {
     // System Info
     server->on("/systeminfo", HTTP_GET, [](AsyncWebServerRequest *request) {
         if (checkUserWebAuth(request)) {
-            char response_body[300];
+            char response_body[384];
             uint64_t LittleFSTotalBytes = LittleFS.totalBytes();
             uint64_t LittleFSUsedBytes = LittleFS.usedBytes();
             uint64_t SDTotalBytes = SD.totalBytes();
             uint64_t SDUsedBytes = SD.usedBytes();
+            bool defaultCreds = bruceConfig.webUI.user == "admin" && bruceConfig.webUI.pwd == "deepkit";
             snprintf(
                 response_body,
                 sizeof(response_body),
-                "{\"%s\":\"%s\",\"SD\":{\"%s\":\"%s\",\"%s\":\"%s\",\"%s\":\"%s\"},"
+                "{\"%s\":\"%s\",\"DEEPKIT\":1,\"defaultCreds\":%s,\"SD\":{\"%s\":\"%s\",\"%s\":\"%s\",\"%s\":\"%s\"},"
                 "\"LittleFS\":{\"%s\":\"%s\",\"%s\":\"%s\",\"%s\":\"%s\"}}",
                 "BRUCE_VERSION",
                 BRUCE_VERSION,
+                defaultCreds ? "true" : "false",
                 "free",
                 humanReadableSize(SDTotalBytes - SDUsedBytes).c_str(),
                 "used",
@@ -724,17 +741,17 @@ void configureWebServer() {
         handleUpload
     );
 
-    // Wi-Fi configuration
-    server->on("/wifi", HTTP_GET, [](AsyncWebServerRequest *request) {
-        if (checkUserWebAuth(request)) {
-            if (request->hasArg("usr") && request->hasArg("pwd")) {
-                const char *usr = request->arg("usr").c_str();
-                const char *pwd = request->arg("pwd").c_str();
-                bruceConfig.setWebUICreds(usr, pwd);
-                request->send(
-                    200, "text/plain", "User: " + String(usr) + " configured with password: " + String(pwd)
-                );
-            }
+    // Web UI credentials. POST only, so a link or image on another site can
+    // never change the login; the password is not echoed back.
+    server->on("/wifi", HTTP_POST, [](AsyncWebServerRequest *request) {
+        if (!checkUserWebAuth(request)) return;
+        if (request->hasParam("usr", true) && request->hasParam("pwd", true)) {
+            String usr = request->getParam("usr", true)->value();
+            String pwd = request->getParam("pwd", true)->value();
+            bruceConfig.setWebUICreds(usr.c_str(), pwd.c_str());
+            request->send(200, "text/plain", "Web UI credentials updated.");
+        } else {
+            request->send(400, "text/plain", "Missing credentials.");
         }
     });
     server->begin();

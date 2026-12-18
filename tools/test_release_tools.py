@@ -1,0 +1,287 @@
+#!/usr/bin/env python3
+"""Checks for the flashing/packaging tools, the web flasher and the docs.
+
+Standard library only; no network access.
+"""
+import argparse
+import contextlib
+import hashlib
+import io
+import os
+import re
+import sys
+import tempfile
+import time
+import zipfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+
+import build_lite  # noqa: E402
+import flash as fl  # noqa: E402
+import package_flasher  # noqa: E402
+
+IMAGES = ("DeepKit-M5StickS3-8MB.bin", "DeepKit-M5StickS3-8MB-lite.bin")
+
+
+def read(path):
+    with open(os.path.join(ROOT, path), encoding="utf-8") as f:
+        return f.read()
+
+
+def test_flash_helpers():
+    sums = "abc123  DeepKit-M5StickS3-8MB.bin\nDEF456 *DeepKit-M5StickS3-8MB-lite.bin\n"
+    assert fl.parse_sums(sums, "DeepKit-M5StickS3-8MB.bin") == "abc123"
+    assert fl.parse_sums(sums, "DeepKit-M5StickS3-8MB-lite.bin") == "def456"
+    assert fl.parse_sums(sums, "other.bin") is None
+
+    repo_sums = fl.read_sums_file(os.path.join(ROOT, "SHA256SUMS"))
+    for name in IMAGES:
+        assert re.match(r"^[0-9a-f]{64}$", repo_sums.get(name, "")), name
+
+    with tempfile.TemporaryDirectory() as d:
+        small = os.path.join(d, "small.bin")
+        with open(small, "wb") as f:
+            f.write(b"\xE9" * 10)
+        with contextlib.redirect_stdout(io.StringIO()):
+            try:
+                fl.verify_image(small, None)
+                raise AssertionError("small image accepted")
+            except SystemExit as exc:
+                assert "too small" in str(exc)
+
+        big = os.path.join(d, "big.bin")
+        with open(big, "wb") as f:
+            f.write(b"\xE9" * fl.MIN_SIZE)
+        digest = hashlib.sha256(b"\xE9" * fl.MIN_SIZE).hexdigest()
+        assert fl.sha256(big) == digest
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            fl.verify_image(big, digest)
+        assert "matches SHA256SUMS" in out.getvalue()
+        with contextlib.redirect_stdout(io.StringIO()):
+            try:
+                fl.verify_image(big, "0" * 64)
+                raise AssertionError("bad SHA accepted")
+            except SystemExit as exc:
+                assert "mismatch" in str(exc).lower()
+
+        # Local images resolve their checksum from the repository SHA256SUMS
+        # without touching the network.
+        assert fl.expected_sha("DeepKit-M5StickS3-8MB-lite.bin", allow_remote=False) == \
+            fl.sha256(os.path.join(ROOT, "DeepKit-M5StickS3-8MB-lite.bin"))
+        assert fl.expected_sha("custom-name.bin", allow_remote=False) is None
+
+        # --file with a missing path fails cleanly (no traceback, no network).
+        with contextlib.redirect_stdout(io.StringIO()):
+            try:
+                fl.resolve_image(argparse.Namespace(file=os.path.join(d, "nope.bin"), mode="lite", check=True))
+                raise AssertionError("missing local file accepted")
+            except SystemExit as exc:
+                assert "File not found" in str(exc)
+
+        # --file with a local custom image resolves offline and has no checksum.
+        path, want = fl.resolve_image(argparse.Namespace(file=big, mode="lite", check=True))
+        assert path == big and want is None
+
+        # Local release-named file gets the local checksum, not a network fetch.
+        release_like = os.path.join(d, "DeepKit-M5StickS3-8MB-lite.bin")
+        with open(release_like, "wb") as f:
+            f.write(b"\xE9" * fl.MIN_SIZE)
+        path, want = fl.resolve_image(argparse.Namespace(file=release_like, mode="lite", check=True))
+        assert path == release_like and want == repo_sums["DeepKit-M5StickS3-8MB-lite.bin"]
+
+    assert fl.FILES == {
+        "full": "DeepKit-M5StickS3-8MB.bin",
+        "lite": "DeepKit-M5StickS3-8MB-lite.bin",
+    }
+
+
+def test_build_helpers():
+    assert build_lite.MODES["lite"]["env"] == "m5stack-sticks3-lite"
+    assert build_lite.MODES["full"]["env"] == "m5stack-sticks3"
+    assert build_lite.MODES["lite"]["name"] == "DeepKit-M5StickS3-8MB-lite.bin"
+    assert build_lite.MODES["full"]["name"] == "DeepKit-M5StickS3-8MB.bin"
+
+    orig_argv = sys.argv
+    try:
+        sys.argv = ["build_lite.py", "--mode", "both", "--flash", "--no-build"]
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = build_lite.main()
+        assert rc == 2, rc
+        assert "--flash needs a single --mode" in err.getvalue()
+    finally:
+        sys.argv = orig_argv
+
+    with tempfile.TemporaryDirectory() as d:
+        sums = os.path.join(d, "SHA256SUMS")
+        with open(sums, "w", encoding="utf-8") as f:
+            f.write("old  DeepKit-M5StickS3-8MB-lite.bin\nkeep  other.bin\n")
+        build_lite.update_sums("DeepKit-M5StickS3-8MB-lite.bin", "new", sums_path=sums)
+        text = open(sums, encoding="utf-8").read()
+        assert "new  DeepKit-M5StickS3-8MB-lite.bin" in text
+        assert "keep  other.bin" in text and "old" not in text
+        build_lite.update_sums("DeepKit-M5StickS3-8MB.bin", "full", sums_path=sums)
+        text = open(sums, encoding="utf-8").read()
+        assert "full  DeepKit-M5StickS3-8MB.bin" in text
+
+        old = os.path.join(d, "old.bin")
+        fresh = os.path.join(d, "fresh.bin")
+        for path, mtime in ((old, time.time() - 3600), (fresh, time.time() + 5)):
+            with open(path, "wb") as f:
+                f.write(b"\xE9" * build_lite.MIN_SIZE)
+            os.utime(path, (mtime, mtime))
+        orig_m, orig_f = build_lite.merged_path, build_lite.factory_path
+        try:
+            build_lite.merged_path = lambda env: old
+            build_lite.factory_path = lambda env: os.path.join(d, "missing.bin")
+            try:
+                build_lite.pick_source("m5stack-sticks3-lite", time.time(), require_fresh=True)
+                raise AssertionError("stale image accepted for a fresh build")
+            except SystemExit:
+                pass
+            assert build_lite.pick_source("m5stack-sticks3-lite", time.time(), require_fresh=False) == old
+            build_lite.merged_path = lambda env: fresh
+            assert build_lite.pick_source("m5stack-sticks3-lite", time.time(), require_fresh=True) == fresh
+        finally:
+            build_lite.merged_path, build_lite.factory_path = orig_m, orig_f
+
+        # verify() rejects a wrong header byte and accepts a valid one.
+        bad = os.path.join(d, "bad.bin")
+        with open(bad, "wb") as f:
+            f.write(b"\x00" + b"\x00" * (build_lite.MIN_SIZE - 1))
+        try:
+            build_lite.verify(bad)
+            raise AssertionError("bad magic accepted")
+        except SystemExit:
+            pass
+        assert build_lite.verify(fresh) == build_lite.MIN_SIZE
+
+
+def test_package_flasher():
+    assert re.match(r"^\d+\.\d+\.\d+$", package_flasher.VERSION), package_flasher.VERSION
+    with tempfile.TemporaryDirectory() as d:
+        lines = []
+        for name in package_flasher.IMAGES:
+            path = os.path.join(d, name)
+            with open(path, "wb") as f:
+                f.write(b"image:" + name.encode())
+            lines.append("%s  %s" % (package_flasher.sha256(path), name))
+        for name in package_flasher.WINDOWS + package_flasher.EXTRA:
+            if name == "SHA256SUMS":
+                continue
+            with open(os.path.join(d, name), "w", encoding="utf-8") as f:
+                f.write("x")
+        with open(os.path.join(d, "SHA256SUMS"), "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+
+        out, names = package_flasher.build_zip("9.9.9", out_dir=os.path.join(d, "dist"), root=d)
+        assert os.path.basename(out) == "DeepKit-Flasher-v9.9.9.zip"
+        with zipfile.ZipFile(out) as zf:
+            assert sorted(zf.namelist()) == sorted(names)
+            assert "SHA256SUMS" in zf.namelist() and "installer.bat" in zf.namelist()
+            assert "FLASHING.md" in zf.namelist() and "flash.py" in zf.namelist()
+
+        os.remove(os.path.join(d, package_flasher.IMAGES[0]))
+        try:
+            package_flasher.verify_images(root=d)
+            raise AssertionError("missing image accepted")
+        except SystemExit:
+            pass
+
+
+def test_web_flasher():
+    html = read("flash-web/index.html")
+    assert "./vendor/esptool-js-0.5.4.js" in html
+    assert "unpkg.com" not in html, "flasher still loads code from a CDN"
+    assert "readFlash" in html, "flasher does not verify the read-back"
+    assert "SHA256SUMS" in html and "expectedHash" in html
+    assert "hack burst" not in html and "Side short = pet" not in html
+    assert "pet the cat" not in html.lower() and "Pick <strong>Nyx</strong>" not in html
+    # The serial port is released after success or error so a retry works.
+    assert "let transport = null" in html
+    assert "const transport" not in html
+    assert "transport = new Transport(port)" in html
+    assert "transport.disconnect()" in html
+    assert os.path.getsize(os.path.join(ROOT, "flash-web/vendor/esptool-js-0.5.4.js")) > 100_000
+    assert os.path.exists(os.path.join(ROOT, "flash-web/vendor/esptool-js-LICENSE.txt"))
+
+
+def test_tools_and_docs():
+    sh = read("flash.sh")
+    assert 'ARGS+=("$@")' in sh, "flash.sh drops extra options"
+    assert "exec python3" in sh
+
+    epson = read("src/modules/ir/epson_ir.cpp")
+    found = re.findall(r'\{"[^"]+",\s*"[0-9A-Fa-f]{2} [0-9A-Fa-f]{2}"\}', epson)
+    assert len(found) == 34, len(found)
+    features = read("FEATURES.md")
+    readme = read("README.md")
+    bugs = read("BUGS.md")
+    flashing = read("FLASHING.md")
+    for doc in (features, readme):
+        assert "29 ready codes" not in doc
+        assert "Shutdown (all codes)" not in doc
+    assert "34 ready codes" in features
+    assert "81 03" in features
+
+    # Docs describe the static line-art Nyx, not the removed animated sprite.
+    for name, doc in (("README.md", readme), ("FEATURES.md", features), ("BUGS.md", bugs)):
+        low = doc.lower()
+        for old in ("40x32", "purr", "zzz", "sway", "swaying", "blink", "6-frame"):
+            assert old not in low, (name, old)
+    assert "35x30" in readme and "35x30" in features
+    assert "line-art" in readme.lower()
+    assert "v5 boot Nyx glyph" not in readme and "v5 boot Nyx glyph" not in features
+    assert "DK_ICON_CAT" not in readme
+    assert "gen_nyx.py" in readme
+
+    # Docs match the shipped images and the release pack version.
+    for name in IMAGES:
+        size = "{:,} B".format(os.path.getsize(os.path.join(ROOT, name)))
+        assert size in flashing, ("FLASHING.md size", name, size)
+        assert "**%s**" % size in readme, ("README.md size", name, size)
+        assert "**%s**" % size in features, ("FEATURES.md size", name, size)
+    zip_name = "DeepKit-Flasher-v%s.zip" % package_flasher.VERSION
+    assert zip_name in readme, "README.md release pack name"
+    assert zip_name in flashing, "FLASHING.md release pack name"
+    assert "--version %s" % package_flasher.VERSION in readme
+
+    web = read("src/core/wifi/webInterface.cpp")
+    assert "Access-Control-Allow-Origin" not in web, "wildcard CORS is back"
+    assert "SameSite=Strict" in web, "cookie is not SameSite=Strict"
+    assert "SameSite=Lax" not in web
+    assert "defaultCreds" in web
+    assert "esp_random()" in web
+    assert "configured with password" not in web
+    assert "webLoginLockUntil" in web and "webLoginFailCount" in web
+    assert '"/wifi", HTTP_POST' in web, "/wifi must be POST only"
+    assert 'request->getParam("pwd", true)' in web
+    assert 'hasArg("usr")' not in web
+
+    js = read("embedded_resources/web_interface/index.js")
+    html = read("embedded_resources/web_interface/index.html")
+    assert "default-creds-warning" in js
+    assert "Saving WiFi Credentials" not in js
+    assert "Saving Web UI credentials..." in js
+    assert 'requestPost("/wifi"' in js
+    assert "deepkitnet" in html and "admin / deepkit" in html
+    for path in ("embedded_resources/web_interface/index.html", "embedded_resources/web_interface/login.html"):
+        assert "<title>Bruce</title>" not in read(path), path
+    assert not os.path.exists(os.path.join(ROOT, ".github/workflows/PR_All_envs.yml"))
+    assert os.path.exists(os.path.join(ROOT, ".github/workflows/ci.yml"))
+
+
+def main():
+    test_flash_helpers()
+    test_build_helpers()
+    test_package_flasher()
+    test_web_flasher()
+    test_tools_and_docs()
+    print("ok: flash.py, build_lite.py, package_flasher.py, flash.sh, web flasher and docs checks pass")
+
+
+if __name__ == "__main__":
+    main()

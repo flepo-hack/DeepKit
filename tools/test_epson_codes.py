@@ -67,11 +67,16 @@ def main():
     # This is the exact 32-bit payload of a real Epson power-off capture.
     assert f"{nec_ext_data('83 55', '91 6E'):032b}" == RAW_POWER_OFF
 
-    # Shutdown must not send a toggle after the discrete off.
+    # Shutdown must send only the verified discrete off on 83 55, never a
+    # toggle and never the unconfirmed 81 03 address.
     body = re.search(r"void shutdownAll\(\) \{(.*?)\n\}", src, re.S).group(1)
-    assert "91 6E" in body
+    body = re.sub(r"//.*", "", body)  # comments may explain why a toggle is not used
+    assert body.count('sendCode(EPSON_ADDR, "91 6E")') == 2
     assert "90 6F" not in body
     assert "F0 0F" not in body
+    assert "EPSON_ALT" not in body
+    assert '"Shutdown (discrete off)"' in src
+    assert "Shutdown (all codes)" not in src
 
     # 81 03 uses its confirmed F0 0F power code, not the 83 55 table.
     assert '"Power toggle (81 03)"' in src
@@ -83,6 +88,7 @@ def main():
         "ok: %d Epson codes, inverse pairs, EB-695Wi core, "
         "raw Power Off bit match, safe shutdown, 81 03 uses F0 0F" % len(codes)
     )
+    assert len(codes) == 34, len(codes)
 
 
 if __name__ == "__main__":
