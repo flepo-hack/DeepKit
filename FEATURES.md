@@ -13,7 +13,7 @@ list.
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
 | `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - bare-StickS3 build. RF, NRF24, LoRa, FM, GPS, RFID and Ethernet are removed from the menu, pin settings, startup apps, file actions and serial CLI. |
 
-Current images: full **4,822,160 B**, lite **4,336,832 B**. That is 57% (full)
+Current images: full **4,825,120 B**, lite **4,338,416 B**. That is 57% (full)
 and 52% (lite) of the 8 MB flash; the app fills about 94% (lite: 85%) of the
 5 MB app partition. Nyx is a generated 35x30
 line-art cat head (2 colours: black fill, white outline) drawn at 3x with
@@ -337,8 +337,9 @@ category rail/grid.
 - **Battery:** the home screen runs at 80 MHz. The idle policy drops the rest
   of the UI to 80 MHz after 3 s and enters deep sleep after the configured
   timeout (30 s by default, or 15 s with Battery Saver). The Deep Sleep entry
-  shows the static Nyx cat head next to the timeout and wake keys before
-  sleeping. **M5** or **Side** during the countdown sleeps at once.
+  shows the static Nyx cat head, the timeout, `preparing sleep` and the wake
+  keys before it goes dark. **M5** or **Side** during the countdown sleeps at
+  once; one press of either button after that wakes the stick.
 - **Theme:** near-black navy, mint accent, cyan secondary, white text. One
   generated 16x16 icon set is used by the rail, grid, list rows, status bar and
   cat tile.
@@ -361,9 +362,13 @@ default 80 MHz). After 3 s without a key the CPU drops to the idle clock; any
 key restores 240 MHz. Power -> **Battery Saver** sets 15 s sleep, 80 MHz, 60%
 brightness and a 30 s dimmer in one press; **Balanced** restores 30 s sleep,
 80 MHz, 100% brightness and a 60 s dimmer. The configured timeout enters real
-ESP deep sleep: backlight and panel off, `esp_wifi_stop()`, Bluetooth
-controller disabled, then `esp_deep_sleep_start()`. It wakes on M5 or Side
-(GPIO11/12). Charging keeps it awake.
+ESP deep sleep. Before `esp_deep_sleep_start()` it silences the speaker and
+microphone, shuts the ES8311 codec and the speaker amplifier, cuts the Grove 5V
+boost, drives the IR LED low, parks the module chip selects, puts the LCD panel
+to sleep, detaches the backlight PWM and drives its pin low, calls
+`esp_wifi_stop()` and disables the Bluetooth controller. Both buttons are armed
+as EXT1 low-level wake sources with RTC pull-ups, so one press of M5 or Side
+(GPIO11/12) starts the stick again. Charging keeps it awake.
 
 ### Web UI - built in
 

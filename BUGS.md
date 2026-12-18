@@ -57,7 +57,11 @@ which saves flash and makes the boot splash match the home screen.
 The old default idle clock was 120 MHz and the UI dropped to it after 5 s.
 **Fix:** the default idle clock is 80 MHz and the drop happens after 3 s. The
 home screen runs at 80 MHz and redraws only the HUD when the clock or battery
-actually changes. `System -> Power` adds **Battery Saver** (15 s sleep,
+actually changes. Before deep sleep the firmware now also stops the speaker
+and mic, shuts the ES8311 codec and PA, cuts the Grove 5V boost, drives the IR
+LED low, parks the module chip selects, holds the backlight pin low, stops
+WiFi and disables the Bluetooth controller. Both buttons are armed as EXT1
+wake sources (RTC pull-ups), so one press of M5 or Side wakes the stick. `System -> Power` adds **Battery Saver** (15 s sleep,
 80 MHz, 60% brightness, 30 s dimmer) and **Balanced** presets. Deep sleep still
 stops WiFi and the Bluetooth controller and puts the panel to sleep, so the
 home screen cannot keep the stick awake indefinitely.

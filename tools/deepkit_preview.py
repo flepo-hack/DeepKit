@@ -435,7 +435,7 @@ def deep_sleep():
     draw_nyx(d, 48, 58, 2)
     text(d, 94, 16, "Deep Sleep", C_WHITE, 12.4, True)
     text(d, 94, 40, "30 s idle -> deep sleep", C_GREEN, 5.6)
-    text(d, 94, 54, "WiFi + Bluetooth off", C_DIM, 5.6)
+    text(d, 94, 54, "preparing sleep", C_WHITE, 5.6)
     text(d, 94, 66, "clock kept", C_DIM, 5.6)
     text(d, 94, 78, "wake: M5 or Side", C_DIM, 5.6)
     text_center(d, W // 2, 114, "M5 or Side = sleep now", C_DIM2, 5.6)

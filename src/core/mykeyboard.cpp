@@ -6,6 +6,7 @@
 #include "powerSave.h"
 #include "sd_functions.h"
 #include <ArduinoJson.h>
+#include <driver/rtc_io.h>
 #include <esp_bt.h>
 #include <esp_wifi.h>
 
@@ -1441,25 +1442,43 @@ String num_keyboard(const String &current_text, int max_size, const String &text
 }
 
 void powerOff() { displayWarning("Not available", true); }
+void __attribute__((weak)) boardPeripheralSleep() {}
 void goToDeepSleep() {
 #if DEEPSLEEP_WAKEUP_PIN >= 0
 #if defined(DEEPSLEEP_WAKEUP_PIN2) && SOC_PM_SUPPORT_EXT1_WAKEUP
+    // Both buttons wake the stick: EXT1 ANY_LOW on the two button pins, so one
+    // press of M5 or Side starts it again. Keep the pins pulled up in the RTC
+    // domain so a released button never fires a wake event.
     uint64_t mask = (1ULL << DEEPSLEEP_WAKEUP_PIN) | (1ULL << DEEPSLEEP_WAKEUP_PIN2);
     esp_sleep_enable_ext1_wakeup(mask, ESP_EXT1_WAKEUP_ANY_LOW);
+#if SOC_RTCIO_INPUT_OUTPUT_SUPPORTED
+    rtc_gpio_pullup_en((gpio_num_t)DEEPSLEEP_WAKEUP_PIN);
+    rtc_gpio_pulldown_dis((gpio_num_t)DEEPSLEEP_WAKEUP_PIN);
+    rtc_gpio_pullup_en((gpio_num_t)DEEPSLEEP_WAKEUP_PIN2);
+    rtc_gpio_pulldown_dis((gpio_num_t)DEEPSLEEP_WAKEUP_PIN2);
+#endif
 #elif SOC_PM_SUPPORT_EXT0_WAKEUP
     esp_sleep_enable_ext0_wakeup((gpio_num_t)DEEPSLEEP_WAKEUP_PIN, DEEPSLEEP_PIN_ACT);
 #elif SOC_PM_SUPPORT_EXT1_WAKEUP
     esp_sleep_enable_ext1_wakeup(1ULL << DEEPSLEEP_WAKEUP_PIN, ESP_EXT1_WAKEUP_ANY_LOW);
 #endif
+    // Everything off before the chip drops to its deep-sleep current: audio
+    // codec/PA, Grove 5V, IR LED and module chip selects (board hook), LCD
+    // panel sleep, backlight pin low, WiFi stopped and BLE disabled.
+    boardPeripheralSleep();
     tft.fillScreen(TFT_BLACK);
     turnOffDisplay();
+#if defined(TFT_BL) && TFT_BL >= 0
+    ledcDetach(TFT_BL);
+    pinMode(TFT_BL, OUTPUT);
+    digitalWrite(TFT_BL, LOW);
+#endif
     panelSleep(true);
-    // Shut the radios down first: leaving WiFi/BT initialised keeps their
-    // state machines (and their leakage) powered through the sleep.
     esp_wifi_stop();
 #if defined(CONFIG_BT_ENABLED)
     esp_bt_controller_disable();
 #endif
+    delay(20);
     esp_deep_sleep_start();
 #else
     displayWarning("Not available", true);

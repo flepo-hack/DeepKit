@@ -61,6 +61,14 @@ void powerOff();
 void goToDeepSleep();
 
 /*********************************************************************
+** Function: boardPeripheralSleep
+** location: mykeyboard.cpp
+** Optional board hook: cut audio, external power and LED lines
+** before the chip enters deep sleep. Weak no-op by default.
+**********************************************************************/
+void boardPeripheralSleep();
+
+/*********************************************************************
 ** Function: checkReboot
 ** location: mykeyboard.cpp
 ** Btn logic to turnoff the device (name is odd btw)

@@ -71,6 +71,8 @@ def main():
     assert count(sleep, black, *scat) > 2000, "deep-sleep Nyx is not black"
     assert count(sleep, white, *scat) > 500, "deep-sleep Nyx has no outline"
     assert count(sleep, white, 92, 12, 220, 34) > 20, "Deep Sleep title missing"
+    assert count(sleep, white, 92, 52, 200, 64) > 15, "preparing sleep line missing"
+    assert "preparing sleep" in open(os.path.join(ROOT, "src/core/deepkit_ui.cpp"), encoding="utf-8").read()
 
     # --- Rail, grid and menus -------------------------------------------------
     assert at(rail, 110, 30) == dp.PANEL, "rail panel missing"

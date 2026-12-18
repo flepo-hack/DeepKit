@@ -130,6 +130,37 @@ void InputHandler(void) { hal_buttons_poll_2(); }
 void powerOff() { M5.Power.powerOff(); }
 
 /*********************************************************************
+** Function: boardPeripheralSleep
+** location: mykeyboard.cpp
+** Cuts audio, Grove 5V and LED/chip-select lines before deep sleep
+**********************************************************************/
+void boardPeripheralSleep() {
+    // Audio: stop playback, release I2S, shut the ES8311 codec (speaker and
+    // mic) and drive the speaker amplifier enable low (PM1 GPIO3).
+    M5.Speaker.stop();
+    M5.Speaker.end();
+    M5.Mic.end();
+    static constexpr const uint8_t codec_off[] = {0};
+    i2c_bulk_write(&Wire1, ES8311_ADDR, codec_off);
+    M5.In_I2C.bitOff(0x6E, 0x11, 1 << 3, 100000);
+    // Grove 5V boost off so external modules lose power too.
+    M5.Power.setExtOutput(false);
+    // IR LED and the 433 MHz module off, SPI chip selects idle high.
+    pinMode(bruceConfigPins.irTx, OUTPUT);
+    digitalWrite(bruceConfigPins.irTx, LOW);
+    pinMode(bruceConfigPins.rfTx, OUTPUT);
+    digitalWrite(bruceConfigPins.rfTx, LOW);
+    pinMode(7, OUTPUT);
+    digitalWrite(7, HIGH); // SD card CS
+    pinMode(2, OUTPUT);
+    digitalWrite(2, HIGH); // CC1101 CS
+    pinMode(8, OUTPUT);
+    digitalWrite(8, HIGH); // NRF24 CS
+    pinMode(43, OUTPUT);
+    digitalWrite(43, HIGH); // PN532 CS
+}
+
+/*********************************************************************
 ** Function: checkReboot
 ** location: mykeyboard.cpp
 ** Btn logic to tornoff the device (name is odd btw)

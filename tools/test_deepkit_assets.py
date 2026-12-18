@@ -112,8 +112,10 @@ def main():
     for needle in (
         '#include "deepkit_nyx.h"', "dkNyxDraw", "drawNyx", "drawHud",
         '"DeepKit"', '"S3"', "C_RED = 0xF800", "M5 or Side = sleep now",
+        "preparing sleep",
     ):
         assert needle in ui, needle
+    assert "WiFi + Bluetooth off" not in ui, "old deep-sleep radio text is back"
     for old in ("drawBootCat", "pawDown", "termTick", "deepkit_cat_sprite", "TERM_COLS", "LAP_X",
                 "DK_BOOT_CAT", "deepkit_boot_cat", "BOOT_SHIFT", "C_MAGENTA",
                 "DK_NYX_IDLE", "DK_NYX_HAPPY", "DK_NYX_SLEEP", "DK_NYX_BLINK",
@@ -143,8 +145,9 @@ def main():
     assert "def nyx_rows" in preview
     assert "DK_BOOT_CAT" not in preview and "(189, 0, 255)" not in preview
     for old in ("build_frames", "NYX_ROSE", "NYX_GREY", "NYX_FRAMES", "frame=",
-                "dp_finish_img", "Nyx purr", "Nyx nap"):
+                "dp_finish_img", "Nyx purr", "Nyx nap", "WiFi + Bluetooth off"):
         assert old not in preview, old
+    assert "preparing sleep" in preview
 
     for path in (
         "src/core/deepkit_cat_sprite.h",

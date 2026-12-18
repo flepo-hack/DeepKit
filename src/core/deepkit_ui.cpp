@@ -518,8 +518,9 @@ void deepSleepInfo() {
     else
         snprintf(line, sizeof(line), "idle sleep is off");
     tft.drawString(line, 94, 40, 1);
+    tft.setTextColor(C_WHITE, C_BG);
+    tft.drawString("preparing sleep", 94, 54, 1);
     tft.setTextColor(C_DIM, C_BG);
-    tft.drawString("WiFi + Bluetooth off", 94, 54, 1);
     tft.drawString("clock kept", 94, 66, 1);
     tft.drawString("wake: M5 or Side", 94, 78, 1);
     tft.setTextColor(C_DIM2, C_BG);

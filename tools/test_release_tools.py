@@ -244,6 +244,7 @@ def test_tools_and_docs():
         assert size in flashing, ("FLASHING.md size", name, size)
         assert "**%s**" % size in readme, ("README.md size", name, size)
         assert "**%s**" % size in features, ("FEATURES.md size", name, size)
+    assert "preparing sleep" in readme and "preparing sleep" in features
     zip_name = "DeepKit-Flasher-v%s.zip" % package_flasher.VERSION
     assert zip_name in readme, "README.md release pack name"
     assert zip_name in flashing, "FLASHING.md release pack name"
@@ -272,6 +273,21 @@ def test_tools_and_docs():
         assert "<title>Bruce</title>" not in read(path), path
     assert not os.path.exists(os.path.join(ROOT, ".github/workflows/PR_All_envs.yml"))
     assert os.path.exists(os.path.join(ROOT, ".github/workflows/ci.yml"))
+
+    # Deep sleep shuts everything down and wakes on one button press.
+    kb = read("src/core/mykeyboard.cpp")
+    for needle in ("boardPeripheralSleep();", "esp_sleep_enable_ext1_wakeup(mask, ESP_EXT1_WAKEUP_ANY_LOW)",
+                   "rtc_gpio_pullup_en", "turnOffDisplay();", "panelSleep(true);",
+                   "ledcDetach(TFT_BL);", "esp_wifi_stop();", "esp_bt_controller_disable();",
+                   "esp_deep_sleep_start();"):
+        assert needle in kb, needle
+    ini = read("boards/m5stack-sticks3/m5stack-sticks3.ini")
+    assert "DEEPSLEEP_WAKEUP_PIN=11" in ini and "DEEPSLEEP_WAKEUP_PIN2=12" in ini
+    iface = read("boards/m5stack-sticks3/interface.cpp")
+    for needle in ("void boardPeripheralSleep()", "M5.Speaker.stop();", "M5.Speaker.end();",
+                   "M5.Mic.end();", "ES8311_ADDR", "setExtOutput(false)",
+                   "digitalWrite(bruceConfigPins.irTx, LOW)"):
+        assert needle in iface, needle
 
 
 def main():
