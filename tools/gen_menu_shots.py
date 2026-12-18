@@ -96,13 +96,10 @@ def main():
     thumb_w, thumb_h = 240, 135
     cap = 16
     rows = (len(screens) + cols - 1) // cols
-    from PIL import Image, ImageDraw, ImageFont
+    from PIL import Image, ImageDraw
     sheet = Image.new("RGB", (cols * thumb_w, rows * (thumb_h + cap)), (6, 8, 16))
     draw = ImageDraw.Draw(sheet)
-    try:
-        fnt = ImageFont.truetype(dp.FONT, 11)
-    except Exception:
-        fnt = None
+    fnt = dp._sheet_font(11)
     def thumb(img):
         if img.size == (thumb_w, thumb_h):
             return img

@@ -71,8 +71,8 @@ CAT_Y = 50
 CAPTION_Y = 101
 BOOT_CAT_Y = 58
 
-FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"
-FONT_B = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
+# Pillow's bundled scalable default font: no system font is needed, so the
+# renders and the pixel tests are identical on every OS and on CI.
 
 _ICON_CACHE = {}
 
@@ -148,17 +148,15 @@ def s(v):
     return int(round(v * SS))
 
 
-def font(size, bold=False):
-    px = max(6, int(size * SS))
-    for path in ((FONT_B, FONT, "DejaVuSans-Bold.ttf") if bold else (FONT, FONT_B, "DejaVuSans.ttf")):
-        try:
-            return ImageFont.truetype(path, px)
-        except OSError:
-            continue
+def _bundled_font(px):
     try:
         return ImageFont.load_default(px)
-    except TypeError:
+    except TypeError:  # Pillow < 10.1 has no sized default font
         return ImageFont.load_default()
+
+
+def font(size, bold=False):
+    return _bundled_font(max(6, int(size * SS)))
 
 
 def new_screen(w=W, h=H, bg=BG):
@@ -480,12 +478,7 @@ def nyx_closeup():
 
 
 def _sheet_font(px, bold=False):
-    for path in ((FONT_B, FONT) if bold else (FONT, FONT_B)):
-        try:
-            return ImageFont.truetype(path, px)
-        except OSError:
-            continue
-    return ImageFont.load_default()
+    return _bundled_font(px)
 
 
 def review_sheet():
