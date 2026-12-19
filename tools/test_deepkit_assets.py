@@ -111,11 +111,19 @@ def main():
         assert const in ui, const
     for needle in (
         '#include "deepkit_nyx.h"', "dkNyxDraw", "drawNyx", "drawHud",
-        '"DeepKit"', '"S3"', "C_RED = 0xF800", "M5 or Side = sleep now",
-        "preparing sleep",
+        '"DeepKit"', '"S3"', "C_RED = 0xF800",
     ):
         assert needle in ui, needle
-    assert "WiFi + Bluetooth off" not in ui, "old deep-sleep radio text is back"
+    for old in ("WiFi + Bluetooth off", "preparing sleep", "sleeping in",
+                "M5 or Side = sleep now"):
+        assert old not in ui, old
+    m = re.search(r"void deepSleepInfo\(\) \{(.*?)\n\}", ui, re.S)
+    assert m, "deepSleepInfo missing"
+    body = m.group(1)
+    assert "drawNyx(tftWidth / 2, tftHeight / 2, 2)" in body
+    assert "goToDeepSleep();" in body
+    for bad in ("drawString", "drawCentreString", "drawRightString", "setTextColor", '"'):
+        assert bad not in body, "deep-sleep screen still draws text: " + bad
     for old in ("drawBootCat", "pawDown", "termTick", "deepkit_cat_sprite", "TERM_COLS", "LAP_X",
                 "DK_BOOT_CAT", "deepkit_boot_cat", "BOOT_SHIFT", "C_MAGENTA",
                 "DK_NYX_IDLE", "DK_NYX_HAPPY", "DK_NYX_SLEEP", "DK_NYX_BLINK",
@@ -145,9 +153,13 @@ def main():
     assert "def nyx_rows" in preview
     assert "DK_BOOT_CAT" not in preview and "(189, 0, 255)" not in preview
     for old in ("build_frames", "NYX_ROSE", "NYX_GREY", "NYX_FRAMES", "frame=",
-                "dp_finish_img", "Nyx purr", "Nyx nap", "WiFi + Bluetooth off"):
+                "dp_finish_img", "Nyx purr", "Nyx nap", "WiFi + Bluetooth off",
+                "preparing sleep", "sleeping in", "sleep now"):
         assert old not in preview, old
-    assert "preparing sleep" in preview
+    dm = re.search(r"def deep_sleep\(\):(.*?)\n\n\n", preview, re.S)
+    assert dm and "draw_nyx(d, W // 2, H // 2, 2)" in dm.group(1)
+    for bad in ("text", "Deep Sleep"):
+        assert bad not in dm.group(1), "deep-sleep preview still draws text"
 
     for path in (
         "src/core/deepkit_cat_sprite.h",

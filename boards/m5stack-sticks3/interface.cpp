@@ -5,6 +5,7 @@
 #include "core/powerSave.h"
 #include "core/utils.h"
 #include <M5Unified.h>
+#include <SD.h>
 #include <interface.h>
 
 #define SEL_BTN 11
@@ -143,6 +144,21 @@ void boardPeripheralSleep() {
     static constexpr const uint8_t codec_off[] = {0};
     i2c_bulk_write(&Wire1, ES8311_ADDR, codec_off);
     M5.In_I2C.bitOff(0x6E, 0x11, 1 << 3, 100000);
+    // IMU (BMI270): advanced power save on, then accel/gyro/temp/aux off so
+    // the sensor drops to suspend mode (~3.5 uA instead of ~0.7 mA).
+    for (uint8_t bmi_addr : {(uint8_t)0x69, (uint8_t)0x68}) {
+        if (M5.In_I2C.readRegister8(bmi_addr, 0x00, 100000) != 0x24) continue;
+        M5.In_I2C.writeRegister8(bmi_addr, 0x7C, 0x01, 100000); // PWR_CONF: adv_power_save on
+        delay(100);
+        M5.In_I2C.writeRegister8(bmi_addr, 0x7D, 0x00, 100000); // PWR_CTRL: all sensors off
+        break;
+    }
+    // SD card: unmount and release the bus so the card stays idle.
+    extern bool sdcardMounted;
+    if (sdcardMounted) {
+        SD.end();
+        sdcardMounted = false;
+    }
     // Grove 5V boost off so external modules lose power too.
     M5.Power.setExtOutput(false);
     // IR LED and the 433 MHz module off, SPI chip selects idle high.

@@ -432,14 +432,7 @@ def dialog(title, message, buttons=("No", "Yes")):
 
 def deep_sleep():
     img, d = new_screen(bg=C_BG)
-    draw_nyx(d, 48, 58, 2)
-    text(d, 94, 16, "Deep Sleep", C_WHITE, 12.4, True)
-    text(d, 94, 40, "30 s idle -> deep sleep", C_GREEN, 5.6)
-    text(d, 94, 54, "preparing sleep", C_WHITE, 5.6)
-    text(d, 94, 66, "clock kept", C_DIM, 5.6)
-    text(d, 94, 78, "wake: M5 or Side", C_DIM, 5.6)
-    text_center(d, W // 2, 114, "M5 or Side = sleep now", C_DIM2, 5.6)
-    text(d, 94, 94, "sleeping in 2", C_RED, 5.6)
+    draw_nyx(d, W // 2, H // 2, 2)
     return img
 
 

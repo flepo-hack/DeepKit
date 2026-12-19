@@ -503,35 +503,10 @@ void deepkitCatMenu() {
 void deepSleepInfo() {
     palette();
     tft.fillScreen(C_BG);
-    // Static Nyx on the left; the sleep summary sits on the right.
-    drawNyx(48, 58, 2);
-
-    tft.setTextSize(2);
-    tft.setTextColor(C_WHITE, C_BG);
-    tft.drawString("Deep Sleep", 94, 16, 1);
-
-    char line[48];
-    tft.setTextSize(1);
-    tft.setTextColor(C_GREEN, C_BG);
-    if (bruceConfig.sleepTimeout > 0)
-        snprintf(line, sizeof(line), "%d s idle -> deep sleep", bruceConfig.sleepTimeout);
-    else
-        snprintf(line, sizeof(line), "idle sleep is off");
-    tft.drawString(line, 94, 40, 1);
-    tft.setTextColor(C_WHITE, C_BG);
-    tft.drawString("preparing sleep", 94, 54, 1);
-    tft.setTextColor(C_DIM, C_BG);
-    tft.drawString("clock kept", 94, 66, 1);
-    tft.drawString("wake: M5 or Side", 94, 78, 1);
-    tft.setTextColor(C_DIM2, C_BG);
-    tft.drawCentreString("M5 or Side = sleep now", tftWidth / 2, 114, 1);
+    // Only the static Nyx cat head, no text: the stick goes dark right after.
+    drawNyx(tftWidth / 2, tftHeight / 2, 2);
 
     for (int i = 3; i > 0; i--) {
-        snprintf(line, sizeof(line), "sleeping in %d", i);
-        tft.fillRect(94, 92, 136, 14, C_BG);
-        tft.setTextSize(1);
-        tft.setTextColor(C_RED, C_BG);
-        tft.drawString(line, 94, 94, 1);
         unsigned long t = millis();
         while (millis() - t < 700) {
             if (check(AnyKeyPress)) {

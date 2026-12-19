@@ -66,13 +66,14 @@ def main():
     assert count(boot, white, 8, 110, 127, 131) > 20, "DEEPKIT wordmark missing"
     assert count(boot, dp.C_GREEN, 36, 163, 100, 166) > 10, "progress bar missing"
 
-    # --- Deep sleep: 2x static cat on the left, text on the right ------------
-    scat = (12, 27, 84, 89)
+    # --- Deep sleep: only the centered 2x static cat, no text at all ----------
+    scat = (84, 36, 156, 98)
     assert count(sleep, black, *scat) > 2000, "deep-sleep Nyx is not black"
     assert count(sleep, white, *scat) > 500, "deep-sleep Nyx has no outline"
-    assert count(sleep, white, 92, 12, 220, 34) > 20, "Deep Sleep title missing"
-    assert count(sleep, white, 92, 52, 200, 64) > 15, "preparing sleep line missing"
-    assert "preparing sleep" in open(os.path.join(ROOT, "src/core/deepkit_ui.cpp"), encoding="utf-8").read()
+    assert count(sleep, white, 0, 0, dp.W, dp.H) == count(sleep, white, *scat), "unexpected white outside Nyx"
+    for col in (dp.C_DIM, dp.C_DIM2, dp.C_GREEN, dp.C_RED):
+        assert count(sleep, col, 0, 0, dp.W, dp.H) == 0, "deep-sleep screen still draws text"
+    assert count(sleep, dp.PRI, 0, 0, dp.W, dp.H) == 0
 
     # --- Rail, grid and menus -------------------------------------------------
     assert at(rail, 110, 30) == dp.PANEL, "rail panel missing"
@@ -95,8 +96,9 @@ def main():
                 "PURR_MS", "NAP_AFTER_MS", "redrawNyx"):
         assert old not in ui, old
     for new in ("dkNyxDraw", "drawNyx", "HUD_REFRESH_MS = 500", "C_RED = 0xF800",
-                '"DeepKit"', '"S3"', "M5 or Side = sleep now"):
+                '"DeepKit"', '"S3"'):
         assert new in ui, new
+    assert "M5 or Side = sleep now" not in ui
 
     assert (gen_nyx.W, gen_nyx.H) == (35, 30)
     assert len(gen_nyx.make()) == 30

@@ -1462,10 +1462,10 @@ void goToDeepSleep() {
 #elif SOC_PM_SUPPORT_EXT1_WAKEUP
     esp_sleep_enable_ext1_wakeup(1ULL << DEEPSLEEP_WAKEUP_PIN, ESP_EXT1_WAKEUP_ANY_LOW);
 #endif
-    // Everything off before the chip drops to its deep-sleep current: audio
-    // codec/PA, Grove 5V, IR LED and module chip selects (board hook), LCD
-    // panel sleep, backlight pin low, WiFi stopped and BLE disabled.
-    boardPeripheralSleep();
+    // Screen off first, then everything else off before the chip drops to
+    // its deep-sleep current: LCD panel sleep and backlight pin low, audio
+    // codec/PA, IMU, SD card, Grove 5V, IR LED and module chip selects (board
+    // hook), WiFi stopped and BLE disabled.
     tft.fillScreen(TFT_BLACK);
     turnOffDisplay();
 #if defined(TFT_BL) && TFT_BL >= 0
@@ -1474,6 +1474,7 @@ void goToDeepSleep() {
     digitalWrite(TFT_BL, LOW);
 #endif
     panelSleep(true);
+    boardPeripheralSleep();
     esp_wifi_stop();
 #if defined(CONFIG_BT_ENABLED)
     esp_bt_controller_disable();

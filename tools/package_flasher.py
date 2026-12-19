@@ -21,7 +21,7 @@ import flash as _flash  # noqa: E402
 IMAGES = ["DeepKit-M5StickS3-8MB.bin", "DeepKit-M5StickS3-8MB-lite.bin"]
 WINDOWS = ["installer.bat", "flasher-lite.bat", "flasher-full.bat"]
 EXTRA = ["flash.py", "SHA256SUMS", "FLASHING.md"]
-VERSION = "5.7.8"
+VERSION = "5.7.9"
 
 
 def sha256(path):

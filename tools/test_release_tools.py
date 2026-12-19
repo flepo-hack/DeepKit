@@ -244,7 +244,8 @@ def test_tools_and_docs():
         assert size in flashing, ("FLASHING.md size", name, size)
         assert "**%s**" % size in readme, ("README.md size", name, size)
         assert "**%s**" % size in features, ("FEATURES.md size", name, size)
-    assert "preparing sleep" in readme and "preparing sleep" in features
+    assert "preparing sleep" not in readme and "preparing sleep" not in features
+    assert "no text" in readme and "no text" in features
     zip_name = "DeepKit-Flasher-v%s.zip" % package_flasher.VERSION
     assert zip_name in readme, "README.md release pack name"
     assert zip_name in flashing, "FLASHING.md release pack name"
@@ -286,7 +287,9 @@ def test_tools_and_docs():
     iface = read("boards/m5stack-sticks3/interface.cpp")
     for needle in ("void boardPeripheralSleep()", "M5.Speaker.stop();", "M5.Speaker.end();",
                    "M5.Mic.end();", "ES8311_ADDR", "setExtOutput(false)",
-                   "digitalWrite(bruceConfigPins.irTx, LOW)"):
+                   "digitalWrite(bruceConfigPins.irTx, LOW)", "readRegister8(bmi_addr, 0x00, 100000) != 0x24",
+                   "writeRegister8(bmi_addr, 0x7C, 0x01, 100000)",
+                   "writeRegister8(bmi_addr, 0x7D, 0x00, 100000)", "SD.end();"):
         assert needle in iface, needle
 
 
