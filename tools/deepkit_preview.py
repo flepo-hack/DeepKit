@@ -94,7 +94,7 @@ def icon_for_label(label):
         "files": "folder", "tools": "tools", "hardware": "tools", "pin tools": "chip",
         "extras": "grid", "nyx": "cat", "cat": "cat",
         "system": "system", "all apps": "grid", "apps": "grid", "ble": "bluetooth",
-        "bluetooth": "bluetooth",
+        "bluetooth": "bluetooth", "games & tools": "star", "games": "star",
     }
     if l in exact:
         return exact[l]
@@ -103,6 +103,8 @@ def icon_for_label(label):
         ("serial", "terminal"), ("console", "terminal"), ("terminal", "terminal"),
         ("measure", "power"), ("voltage", "power"), ("multimeter", "power"),
         ("qr", "grid"), ("shark", "star"), ("game", "star"),
+        ("snake", "star"), ("dino", "star"), ("dice", "star"),
+        ("stopwatch", "clock"), ("flashlight", "brightness"), ("password", "shield"),
         ("key reader", "rfid"), ("ibutton", "rfid"),
     ):
         if key in l:

@@ -31,6 +31,7 @@ MENUS = [
     ("Scripts", "src/core/menu_items/ScriptsMenu.cpp"),
     ("Clock", "src/core/menu_items/ClockMenu.cpp"),
     ("Extras", "src/core/menu_items/OthersMenu.cpp"),
+    ("Games & Tools", "src/core/menu_items/GamesMenu.cpp"),
     ("Pin Tools", "src/core/menu_items/WireToolsMenu.cpp"),
     ("System", "src/core/menu_items/ConfigMenu.cpp"),
     ("WiFi Attacks", "src/modules/wifi/wifi_atks.cpp"),

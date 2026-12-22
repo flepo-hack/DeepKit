@@ -25,6 +25,11 @@ DKIconId dkIconForLabel(const String &label) {
     if (l == "system") return DK_ICON_SYSTEM;
     if (l == "all apps" || l == "apps") return DK_ICON_GRID;
     if (l == "ble" || l == "bluetooth") return DK_ICON_BLUETOOTH;
+    if (l == "games & tools" || l == "games") return DK_ICON_STAR;
+    if (has(l, "snake") || has(l, "dino") || has(l, "dice")) return DK_ICON_STAR;
+    if (has(l, "stopwatch")) return DK_ICON_CLOCK;
+    if (has(l, "flashlight") || has(l, "torch")) return DK_ICON_BRIGHTNESS;
+    if (has(l, "password")) return DK_ICON_SHIELD;
 
     if (has(l, "nrf")) return DK_ICON_NRF24;
     if (has(l, "lora")) return DK_ICON_LORA;

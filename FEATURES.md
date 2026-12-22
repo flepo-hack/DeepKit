@@ -13,9 +13,10 @@ list.
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
 | `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - bare-StickS3 build. RF, NRF24, LoRa, FM, GPS, RFID and Ethernet are removed from the menu, pin settings, startup apps, file actions and serial CLI. |
 
-Current images: full **4,828,160 B**, lite **4,342,336 B**. That is 58% (full)
-and 52% (lite) of the 8 MB flash; the app fills about 94% (lite: 85%) of the
-5 MB app partition. Nyx is a generated 35x30
+Current images: full **4,841,680 B**, lite **4,353,600 B**. That is 58% (full)
+and 52% (lite) of the 8 MB flash; the app fills about 93% (lite: 84%) of the
+5 MB app partition. The six Games & Tools apps add only about 11 KB to the
+lite image. Nyx is a generated 35x30
 line-art cat head (2 colours: black fill, white outline) drawn at 3x with
 run-length writes: pointed ears, slightly angry slanted eyes, tiny nose and
 grumpy mouth, short whiskers. There is no animation loop. The 56-icon menu set
@@ -56,7 +57,7 @@ unless you really have the external hardware.
 | **Wireless** | WiFi, Bluetooth, RF, NRF24, LoRa, FM, Ethernet | WiFi/BT built in; the radios need modules |
 | **IR Remote** | IR: TV-B-Gone, Custom IR, Epson Projector, IR Read, IR Jammer, TX/RX pins | Built in |
 | **Files** | Files (LittleFS/SD, mass storage, WebUI, send/receive) and Scripts (JS) | Built in |
-| **Hardware** | Extras, Clock, Pin Tools, GPS, RFID | Extras/Clock/Pin Tools built in; GPS/RFID need modules |
+| **Hardware** | Extras, Games & Tools, Clock, Pin Tools, GPS, RFID | Extras/Games & Tools/Clock/Pin Tools built in; GPS/RFID need modules |
 | **Nyx** | The Nyx home screen and category rail | Built in |
 | **System** | Clock, brightness, Web UI, deep sleep, display/UI, LED, audio, system, power, about | Built in |
 
@@ -84,9 +85,10 @@ serial CLI commands.
 | 12 | Scripts | JavaScript interpreter, Web UI upload/delete | Built in |
 | 13 | Clock | Clock, timer, back/exit | Built in (no battery RTC) |
 | 14 | Extras | USB HID, USB keyboard/clicker/U2F, Shark Game, microphone, record, spectrum, QR, Key Reader | Mostly built in |
-| 15 | Pin Tools | I2C scan, SPI scan, serial monitor, JTAG scan, measure | Built in (probes) |
-| 16 | Nyx | Static line-art Nyx cat head (black cat, white outline, slightly angry eyes), clock/battery HUD, DeepKit / S3 wordmark, category rail | Built in |
-| 17 | System | Clock, brightness, Web UI, auto sleep, idle CPU, deep sleep, display/UI, LED, audio, power, about | Built in |
+| 15 | Games & Tools | Snake, Dino Run, Dice, Stopwatch, Flashlight, Password Gen | Built in |
+| 16 | Pin Tools | I2C scan, SPI scan, serial monitor, JTAG scan, measure | Built in (probes) |
+| 17 | Nyx | Static line-art Nyx cat head (black cat, white outline, slightly angry eyes), clock/battery HUD, DeepKit / S3 wordmark, category rail | Built in |
+| 18 | System | Clock, brightness, Web UI, auto sleep, idle CPU, deep sleep, display/UI, LED, audio, power, about | Built in |
 
 ## Category details
 
@@ -301,6 +303,31 @@ Microphone, Record, Spectrum, QR Codes, Key Reader.
 **Notes:** USB HID works over the USB-C port. Microphone/record use the
 built-in mic. Key Reader needs a probe on GPIO.
 
+### Games & Tools - built in
+
+**What it does:** small programs that live in flash and need only the screen
+and the two buttons (M5 and Side). No SD card, WiFi or module is required.
+The menu sits in **Hardware** right after **Extras**.
+
+**Tools:**
+
+| App | Controls | What it does |
+| --- | --- | --- |
+| **Snake** | M5 = one row up, Side = one row down, hold M5 = pause, hold Side = exit | The snake moves left/right and wraps at the side walls. Every yellow dot grows it by one and makes it a little faster (step 230 ms down to 110 ms). Score on the top bar; game over card with `M5 = retry`. |
+| **Dino Run** | M5 = jump, hold Side = exit | Endless runner: a mint pixel dino jumps over cacti of random height (16-25 px) on a grey ground line. Score rises per cactus passed; speed rises from 2.2 to 4.6 px per 22 ms frame. Best score is kept for the session. |
+| **Dice** | M5 or Side = roll, hold Side = exit | Two white rounded dice with black pips, 8-frame tumble, then the face values and `TOTAL n` on a 2x label. |
+| **Stopwatch** | M5 = run/stop, Side = lap (running) or reset (stopped), hold Side = exit | Green `MM:SS.cc` timer at text size 3, `RUNNING` / `STOPPED` status and the last lap time. While running it refreshes the idle timer, so the panel stays lit. |
+| **Flashlight** | hold Side or hold M5 = exit | White panel at 100% backlight. The exit hint fades after 4 s; leaving restores the saved brightness. It keeps the idle timer fresh and re-applies 100% if the panel was dimmed. |
+| **Password Gen** | pick 8/12/16/24 on the list; M5 = new password, Side = back | Random password with at least one uppercase letter, one lowercase letter, one digit and one symbol, shuffled with the ESP32 hardware RNG (`esp_random()`). Ambiguous characters (`I`, `l`, `O`, `0`, `o`, `1`) are left out. Shown in size-2 monospace lines of 8 characters. |
+
+**Notes:** the apps draw with the shared DeepKit palette (near-black navy,
+red title, mint and cyan accents) and work in the lite image too. They are
+plain C++ (`src/modules/others/mini_apps.cpp`), so they start instantly and
+need no script file. The larger Bruce sample scripts (`Arcade games`,
+`Highway Racer`, `Calculator`, `Pong`, `Space Shooter`, ...) are still in
+`sd_files/interpreter/` and run from **Scripts** when copied to LittleFS or
+an SD card.
+
 ### Pin Tools - built in with probes
 
 **What it does:** serial monitor, I2C scan, SPI scan, JTAG scan and measure.
@@ -427,6 +454,7 @@ again. Charging keeps it awake.
 | Scripts | yes | yes | yes |
 | Clock | yes | yes | yes |
 | Extras | yes | yes | mostly |
+| Games & Tools | yes | yes | yes |
 | Pin Tools | yes | yes | yes (probes) |
 | Nyx | yes | yes | yes |
 | System | yes | yes | yes |
@@ -434,6 +462,27 @@ again. Charging keeps it awake.
 
 Lite also hides external-module pin settings, startup apps, `.sub`/Wigle file
 actions and the `rf`, `rfid` and `arp` serial CLI commands.
+
+## Parity with upstream Bruce
+
+The menu tree was checked against the current Bruce `main` sources for
+M5StickS3 (`src/core/menu_items` and `src/modules`). Every upstream menu and
+tool is present in DeepKit: WiFi, Bluetooth, RF, NRF24, LoRa, FM, IR,
+Ethernet, GPS, RFID, Files, Scripts, Clock, Extras, Pin Tools and System,
+including the upstream app-store installer in **System**. DeepKit adds the
+Epson projector remote, the **Games & Tools** apps, the Nyx home screen and
+category rail, the Web UI script upload/delete flow and the on-device
+`Scripts -> Delete...` entry.
+
+What Bruce ships as separate SD-card programs is not baked into the firmware:
+`sd_files/interpreter/` keeps the sample JavaScript programs (`dino_game.js`,
+`Snake_Stick_CoreS3.js`, `M5stickcplus2_arcade-games.js`,
+`M5stickcplus2_calculator.js`, `highway_racer.js`, `pingpong.js`,
+`space_shooter.js`, `Tamagochi`, `gifs.js`, `browser_bruce.js`,
+`crypto-prices.js`, `dtmf.js`, the IR/RF/WiFi brute-force scripts and
+`ir2keys.js`). Copy the ones you want to the stick (SD card or LittleFS
+`/scripts`) and start them from **Scripts**; Snake and Dino Run also exist as
+native flash apps in **Hardware -> Games & Tools**.
 
 ## Momentum / old DeepKit parity
 
@@ -451,7 +500,9 @@ the Bruce base does not have.
 | WiFi/BLE spam and scanners | **Yes** |
 | Web Files | **Yes** (Web UI file manager) |
 | Bad KB / Ducky | **Yes** (BadUSB/BLE) |
-| Snake / Dice / Flashlight / Stopwatch / Timer / Password gen | **No** (Clock exists; games are not in the Bruce base) |
+| Snake / Dice / Flashlight / Stopwatch / Password gen | **Yes** (Hardware -> Games & Tools, native C++, no SD card) |
+| Timer | **Yes** (Hardware -> Clock -> Timer, with sound alarm) |
+| Calculator / Pong / Space Shooter / Highway Racer / Arcade | **No built-in** (the JavaScript versions in `sd_files/interpreter/` run from Scripts) |
 | Auto sleep / power-off | **Yes** (30 s deep sleep + 80 MHz idle + battery-saver preset) |
 
 ## Hardware notes

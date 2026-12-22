@@ -11,7 +11,7 @@ DeepKit is a single image for the **M5StickS3** (ESP32-S3, 8 MB flash,
 | --- | --- |
 | `DeepKit-M5StickS3-8MB.bin` | full image, every module |
 | `DeepKit-M5StickS3-8MB-lite.bin` | lite image, bare StickS3 |
-| `DeepKit-Flasher-v5.8.0.zip` | Windows: both images, `installer.bat`, `flasher-lite.bat`, `flasher-full.bat`, `flash.py`, `SHA256SUMS` |
+| `DeepKit-Flasher-v5.9.0.zip` | Windows: both images, `installer.bat`, `flasher-lite.bat`, `flasher-full.bat`, `flash.py`, `SHA256SUMS` |
 | `SHA256SUMS` | checksums for both images |
 
 `flash.py` downloads the latest release images automatically.
@@ -123,8 +123,8 @@ If the port does not appear:
 
 | Image | Size | Notes |
 | --- | --- | --- |
-| [`DeepKit-M5StickS3-8MB.bin`](https://github.com/flepo-hack/DeepKit/releases/latest/download/DeepKit-M5StickS3-8MB.bin) | 4,828,160 B | full, every module |
-| [`DeepKit-M5StickS3-8MB-lite.bin`](https://github.com/flepo-hack/DeepKit/releases/latest/download/DeepKit-M5StickS3-8MB-lite.bin) | 4,342,336 B | lite, bare-StickS3 scope |
+| [`DeepKit-M5StickS3-8MB.bin`](https://github.com/flepo-hack/DeepKit/releases/latest/download/DeepKit-M5StickS3-8MB.bin) | 4,841,680 B | full, every module |
+| [`DeepKit-M5StickS3-8MB-lite.bin`](https://github.com/flepo-hack/DeepKit/releases/latest/download/DeepKit-M5StickS3-8MB-lite.bin) | 4,353,600 B | lite, bare-StickS3 scope |
 
 `SHA256SUMS` contains the checksums of both images. To rebuild the Windows
 flasher pack, run `python3 tools/package_flasher.py` (version in `VERSION`); it

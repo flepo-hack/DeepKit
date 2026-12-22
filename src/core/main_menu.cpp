@@ -40,6 +40,7 @@ MainMenu::MainMenu() {
         GROUP_ICON_WRENCH,
         {
             &othersMenu,
+            &gamesMenu,
             &clockMenu,
 #if !defined(LITE_VERSION)
             &wireToolsMenu,
@@ -65,7 +66,7 @@ MainMenu::MainMenu() {
     // Categories first, then every module, for System > Hide/Show Apps.
     _allItems = {
         &wirelessGroup, &irMenu,   &filesGroup, &toolsGroup, &catMenu,  &configMenu,
-        &wifiMenu,      &bleMenu,  &fileMenu,   &othersMenu, &clockMenu,
+        &wifiMenu,      &bleMenu,  &fileMenu,   &othersMenu, &gamesMenu, &clockMenu,
     };
 #if !defined(DEEPKIT_NO_MODULES)
     _allItems.push_back(&rfMenu);

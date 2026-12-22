@@ -293,6 +293,42 @@ def test_tools_and_docs():
     assert 'displayMessage("Delete this script?", "Keep", nullptr, "Delete", TFT_RED)' in interp_cpp
     assert 'stopBLEStack()' in read("src/core/menu_items/BleMenu.cpp")
 
+    # Built-in Games & Tools: native mini apps for a bare StickS3, wired into
+    # the Hardware category, the Hide/Show list and the shared icon map.
+    mini = read("src/modules/others/mini_apps.cpp")
+    for needle in (
+        "void snake_game()", "void dino_game()", "void dice_app()", "void stopwatch_app()",
+        "void flashlight_app()", "void password_gen_app()", 'appTopBar("SNAKE"',
+        'appTopBar("DINO RUN"', 'appTopBar("DICE"', 'appTopBar("STOPWATCH"',
+        'appTopBar("PASSWORD"', "esp_random()", "previousMillis = millis();",
+        "setBrightness(100, false);", "setBrightness(restore, false);",
+    ):
+        assert needle in mini, needle
+    games_cpp = read("src/core/menu_items/GamesMenu.cpp")
+    for label in ("Snake", "Dino Run", "Dice", "Stopwatch", "Flashlight", "Password Gen"):
+        assert '"%s"' % label in games_cpp, label
+    assert 'loopOptions(options, MENU_TYPE_SUBMENU, "Games & Tools")' in games_cpp
+    assert 'MenuItemInterface("Games & Tools")' in read("src/core/menu_items/GamesMenu.h")
+    main_h = read("src/core/main_menu.h")
+    main_cpp = read("src/core/main_menu.cpp")
+    assert '#include "menu_items/GamesMenu.h"' in main_h and "GamesMenu gamesMenu;" in main_h
+    assert "&gamesMenu," in main_cpp and "&gamesMenu" in main_cpp.split("_allItems")[1]
+    icons_cpp = read("src/core/deepkit_icons.cpp")
+    for needle in (
+        'has(l, "snake")', 'has(l, "dice")', 'has(l, "stopwatch")',
+        'has(l, "flashlight")', 'has(l, "password")', '"games & tools"',
+    ):
+        assert needle in icons_cpp, needle
+    preview = read("tools/deepkit_preview.py")
+    for needle in ('"games & tools": "star"', '("snake", "star")', '("flashlight", "brightness")'):
+        assert needle in preview, needle
+    assert '("Games & Tools", "src/core/menu_items/GamesMenu.cpp")' in read("tools/gen_menu_shots.py")
+    assert os.path.exists(os.path.join(ROOT, "screenshots/menu_games_tools_p1.png"))
+    assert os.path.exists(os.path.join(ROOT, "screenshots/menu_games_tools_p2.png"))
+    for doc in (features, readme, bugs):
+        for needle in ("Games & Tools", "Dino Run", "Password Gen"):
+            assert needle in doc, needle
+
     js = read("embedded_resources/web_interface/index.js")
     html = read("embedded_resources/web_interface/index.html")
     css = read("embedded_resources/web_interface/index.css")

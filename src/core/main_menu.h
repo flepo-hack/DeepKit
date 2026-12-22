@@ -12,6 +12,7 @@
 #include "menu_items/FMMenu.h"
 #endif
 #include "menu_items/FileMenu.h"
+#include "menu_items/GamesMenu.h"
 #include "menu_items/IRMenu.h"
 #if !defined(DEEPKIT_NO_MODULES)
 #include "menu_items/GpsMenu.h"
@@ -37,6 +38,7 @@ public:
     CatMenu catMenu;
     ConfigMenu configMenu;
     IRMenu irMenu;
+    GamesMenu gamesMenu;
     OthersMenu othersMenu;
     ScriptsMenu scriptsMenu;
     WifiMenu wifiMenu;

@@ -149,13 +149,51 @@ count (34 codes, discrete-off shutdown on `83 55`) match the code again.
   two + delete, select all / clear / cancel, empty-folder hint and reload. No
   console errors and no horizontal overflow.
 
+### 12. Missing programs compared with Bruce, and built-in Games & Tools
+The menu tree was compared with upstream Bruce `main` for the M5StickS3. Every
+Bruce menu and tool is present. What was missing were small programs that
+make a bare stick useful without an SD card: Bruce keeps Dino, Snake,
+Calculator, Pong, Space Shooter, Highway Racer and the arcade collection as
+JavaScript files in `sd_files/interpreter/`, and has no built-in dice,
+stopwatch, flashlight or password generator.
+**Fix:** **Hardware -> Games & Tools** adds six native C++ apps in
+`src/modules/others/mini_apps.cpp` (in both the full and the lite image):
+
+- **Snake:** wrap-around snake on an 8 px grid. M5 moves one row up, Side one
+  row down, hold M5 pauses, hold Side exits. Score on the top bar, step time
+  ramps from 230 ms to 110 ms, game-over card with `M5 = retry`.
+- **Dino Run:** one-button endless runner. M5 jumps, hold Side exits. Cacti
+  are 16-25 px tall (a jump peaks at about 33 px), speed ramps from 2.2 to
+  4.6 px per 22 ms frame, the session best is kept on the game-over card.
+- **Dice:** two white rounded dice with black pips, an 8-frame tumble, then
+  the faces and `TOTAL n`.
+- **Stopwatch:** `MM:SS.cc` at text size 3 with `RUNNING` / `STOPPED`, M5
+  run/stop, Side lap or reset, last lap line. The idle timer is refreshed
+  while it runs so the screen stays lit.
+- **Flashlight:** white panel at 100% backlight. The exit hint fades after
+  4 s; leaving restores the saved brightness. It refreshes the idle timer
+  and reapplies 100% if the panel was dimmed.
+- **Password Gen:** 8/12/16/24 characters, at least one uppercase, lowercase,
+  digit and symbol, shuffled with `esp_random()`, ambiguous characters left
+  out, shown in size-2 lines of 8.
+
+`GamesMenu` is wired into the Hardware group and the Hide/Show Apps list;
+`dkIconForLabel()` and the host preview map **Games & Tools** and its apps to
+the shared icon set. The menu catalog was regenerated (73 screens, including
+`screenshots/menu_games_tools_p1.png` and `_p2.png`). The larger Bruce JS
+programs stay in `sd_files/interpreter/` and run from **Scripts** when copied
+to the stick. **Not hardware-tested:** no physical stick was available, so
+button feel and frame timing still need a real device.
+
 ## Known limitations
 
 - **No hardware test.** There is no physical M5StickS3 in the build
   environment. Both images build and `esptool image-info` passes; flashing,
   button wake, battery current, panel timing, the real Web UI access point,
-  phone uploads and Bluetooth pairing still need a real device. The Web UI
-  flow itself was checked in a browser against a mock API.
+  phone uploads, Bluetooth pairing and the new Games & Tools apps (Snake,
+  Dino Run, Dice, Stopwatch, Flashlight, Password Gen) still need a real
+  device. The Web UI flow itself was checked in a browser against a mock API,
+  and the menu catalog was rendered on the host.
 - **Files move over WiFi, not BLE.** Uploads from a phone work in the browser
   over the stick's access point; there is no BLE file transfer, and the ROM
   bootloader has no Bluetooth transport for flashing.
