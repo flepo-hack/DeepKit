@@ -31,31 +31,33 @@ def rgb565(v):
     return (r, g, b)
 
 
-# Palette used by the menu screens and the boot/home scene.
-BG = (7, 10, 20)
-PANEL = (14, 20, 38)
-PANEL2 = (20, 28, 52)
-DIM2 = (55, 65, 90)
-DIM = (90, 105, 135)
-GREEN = (90, 255, 150)
-GREEN_DIM = (40, 170, 100)
-CYAN = (80, 230, 255)
-WHITE = (240, 245, 255)
-RED = (255, 0, 0)
+# Palette used by the menu screens and the boot/home scene: dark plum with
+# lilac and pink accents (DeepKit default theme, 0xE4BF / 0xFF3F / 0x1063).
+BG = (16, 12, 24)
+PANEL = (24, 20, 49)
+PANEL2 = (41, 28, 65)
+DIM2 = (82, 68, 106)
+DIM = (148, 137, 180)
+ACCENT = (230, 149, 255)
+ACCENT_DIM = (156, 109, 205)
+PINK = (255, 157, 230)
+WHITE = (246, 246, 255)
+ALERT = (255, 0, 0)
 BLACK = (0, 0, 0)
-PRI = (230, 57, 49)  # 0xE1C6, DeepKit red (not the old 0xB81F purple)
+PRI = (230, 149, 255)  # 0xE4BF, DeepKit lilac (the old red was 0xE1C6)
 YELLOW = (255, 220, 110)
-INK = (8, 16, 20)
+INK = (16, 12, 24)
 
-# Exact firmware palette for the Nyx sprite and the boot/home chrome.
-C_BG = rgb565(0x0042)
+# Exact firmware palette for the Nyx sprite and the boot/home chrome
+# (same constants as src/core/deepkit_ui.cpp).
+C_BG = rgb565(0x1063)
 C_WHITE = rgb565(0xF7BF)
-C_RED = rgb565(0xF800)
-C_GREEN = rgb565(0x5FF2)
-C_GREEN_DIM = rgb565(0x2D4C)
-C_CYAN = rgb565(0x573F)
-C_DIM = rgb565(0x5B50)
-C_DIM2 = rgb565(0x320B)
+C_ALERT = rgb565(0xF800)
+C_ACCENT = rgb565(0xE4BF)
+C_ACCENT_DIM = rgb565(0x9B79)
+C_PINK = rgb565(0xFCFC)
+C_DIM = rgb565(0x9456)
+C_DIM2 = rgb565(0x522D)
 
 NYX_PAL = {
     gen_nyx.BLACK: (0, 0, 0),
@@ -274,14 +276,14 @@ def draw_footer(d, rail=False):
         w3 = len("HOLD") * 6 + 8 + 4 + 2 * 6
         total = w1 + w2 + w3 + gap * 2
         x = (W - total) // 2
-        x += draw_keycap(d, x, y, "M5", "next", C_GREEN) + gap
-        x += draw_keycap(d, x, y, "SIDE", "prev", C_CYAN) + gap
-        draw_keycap(d, x, y, "HOLD", "ok", C_RED)
+        x += draw_keycap(d, x, y, "M5", "next", C_ACCENT) + gap
+        x += draw_keycap(d, x, y, "SIDE", "prev", C_PINK) + gap
+        draw_keycap(d, x, y, "HOLD", "ok", C_ACCENT)
     else:
         total = w1 + w2 + gap
         x = (W - total) // 2
-        x += draw_keycap(d, x, y, "M5", "menu", C_GREEN) + gap
-        draw_keycap(d, x, y, "SIDE", "back", C_CYAN)
+        x += draw_keycap(d, x, y, "M5", "menu", C_ACCENT) + gap
+        draw_keycap(d, x, y, "SIDE", "back", C_PINK)
 
 
 def draw_caption(d, cx, y):
@@ -290,7 +292,7 @@ def draw_caption(d, cx, y):
     dot, gap = 3, 5
     x = cx - (wa + gap + dot + gap + wb) // 2
     text(d, x, y, a, C_WHITE, 5.6)
-    rect(d, x + wa + gap, y + 3, dot, dot, C_RED)
+    rect(d, x + wa + gap, y + 3, dot, dot, C_PINK)
     text(d, x + wa + gap + dot + gap, y, b, C_WHITE, 5.6)
 
 
@@ -298,14 +300,14 @@ def draw_hud(d, clock="12:30", battery=82, charging=False):
     text(d, 6, 2, clock, C_WHITE, 5.6)
     batt_x = W - 26
     rect(d, batt_x - 30, 1, 58, 11, C_BG)
-    text_right(d, batt_x - 4, 2, "%d%%" % battery, C_CYAN if charging else C_WHITE, 5.6)
+    text_right(d, batt_x - 4, 2, "%d%%" % battery, C_PINK if charging else C_WHITE, 5.6)
     rrect(d, batt_x, 2, 20, 10, 2, None, False, C_DIM)
     rect(d, batt_x + 20, 5, 2, 4, C_DIM)
     fill = (battery * 14 + 50) // 100
     if fill < 1 and battery > 0:
         fill = 1
     if fill:
-        rect(d, batt_x + 3, 5, fill, 4, C_RED if (battery <= 15 and not charging) else C_GREEN)
+        rect(d, batt_x + 3, 5, fill, 4, C_ALERT if (battery <= 15 and not charging) else C_ACCENT)
 
 
 def draw_rail(d, sel=0, x=W - RAIL_W - 4):
@@ -313,7 +315,7 @@ def draw_rail(d, sel=0, x=W - RAIL_W - 4):
     rrect(d, x, y0, RAIL_W, h, 4, PANEL)
     rrect(d, x, y0, RAIL_W, h, 4, None, False, DIM2)
     rrect(d, x, y0, RAIL_W, 14, 4, PANEL2)
-    text(d, x + 8, y0 + 3, "Categories", GREEN, 5.6)
+    text(d, x + 8, y0 + 3, "Categories", ACCENT, 5.6)
     text_right(d, x + RAIL_W - 8, y0 + 3, "hold=ok", DIM, 5.6)
     labels = ["Wireless", "IR Remote", "Files", "Hardware", "Nyx", "System", "All apps"]
     ry = y0 + 16
@@ -321,14 +323,14 @@ def draw_rail(d, sel=0, x=W - RAIL_W - 4):
         chosen = i == sel
         if chosen:
             rrect(d, x + 3, ry - 1, RAIL_W - 6, 10, 3, PANEL2)
-            rrect(d, x + 1, ry - 1, 3, 10, 1, GREEN)
-        fg = GREEN if chosen else WHITE
-        icon_color = GREEN if chosen else CYAN
+            rrect(d, x + 1, ry - 1, 3, 10, 1, ACCENT)
+        fg = ACCENT if chosen else WHITE
+        icon_color = ACCENT if chosen else PINK
         icon(d, icon_for_label(label), x + 6, ry, 10, icon_color)
         text(d, x + 20, ry + 1, label[:17], fg, 5.6)
         if chosen:
-            line(d, x + RAIL_W - 10, ry + 2, x + RAIL_W - 7, ry + 5, GREEN)
-            line(d, x + RAIL_W - 7, ry + 5, x + RAIL_W - 10, ry + 8, GREEN)
+            line(d, x + RAIL_W - 10, ry + 2, x + RAIL_W - 7, ry + 5, ACCENT)
+            line(d, x + RAIL_W - 7, ry + 5, x + RAIL_W - 10, ry + 8, ACCENT)
         ry += 10
     text_center(d, x + RAIL_W // 2, y0 + h - 11, "hold Side = close", DIM, 5.6)
 
@@ -342,8 +344,8 @@ def status_bar(d, title="DEEPKIT"):
     x = W - 34
     rrect(d, x, 3, 22, 8, 2, None, False, DIM)
     rect(d, x + 22, 5, 2, 4, DIM)
-    rect(d, x + 2, 5, 14, 4, GREEN)
-    text(d, W - 8, 3, "82", GREEN, 5.0)
+    rect(d, x + 2, 5, 14, 4, ACCENT)
+    text(d, W - 8, 3, "82", ACCENT, 5.0)
     line(d, 0, 13, W, 13, DIM2)
 
 
@@ -356,14 +358,14 @@ def list_menu(title, labels, selected=0, page=0, per=5):
     for i, label in enumerate(chunk):
         sel = (i == selected)
         if sel:
-            rrect(d, box_x + 2, y, box_w - 4, 19, 4, (23, 30, 50))
+            rrect(d, box_x + 2, y, box_w - 4, 19, 4, (33, 25, 54))
             rrect(d, box_x + 2, y + 1, 3, 17, 1, PRI)
-        border = PRI if sel else (38, 46, 66)
+        border = PRI if sel else (66, 55, 92)
         rrect(d, box_x + 2, y, box_w - 4, 19, 4, None, False, border)
-        badge_bg = (30, 38, 60) if sel else (18, 24, 40)
+        badge_bg = (45, 34, 72) if sel else (28, 22, 46)
         rrect(d, box_x + 4, y + 2, 14, 14, 3, badge_bg)
         rrect(d, box_x + 4, y + 2, 14, 14, 3, None, False, border)
-        icon(d, icon_for_label(label), box_x + 5, y + 3, 12, PRI if sel else CYAN)
+        icon(d, icon_for_label(label), box_x + 5, y + 3, 12, PRI if sel else PINK)
         text(d, box_x + 24, y + 3, label[:30], PRI if sel else WHITE, 6.0)
         ax = box_x + box_w - 12
         ay = y + 10
@@ -386,13 +388,13 @@ def grid_menu(labels, selected=0):
         r, c = divmod(i, cols)
         x, y = x0 + c * cw, y0 + r * ch
         sel = i == selected
-        bg = (23, 30, 50) if sel else (18, 24, 40)
-        border = PRI if sel else (38, 46, 66)
+        bg = PANEL2 if sel else PANEL
+        border = PRI if sel else (66, 55, 92)
         rrect(d, x + 1, y + 1, cw - 2, ch - 2, 5, bg)
         rrect(d, x + 1, y + 1, cw - 2, ch - 2, 5, None, False, border)
         if sel:
             rect(d, x + 5, y + 2, cw - 10, 2, PRI)
-        icon_center(d, icon_for_label(label), x + cw // 2, y + 18, 26, PRI if sel else CYAN)
+        icon_center(d, icon_for_label(label), x + cw // 2, y + 18, 26, PRI if sel else PINK)
         text_center(d, x + cw // 2, y + ch - 12, label[:12], PRI if sel else WHITE, 5.6)
     text_center(d, W // 2, H - 9, "M5 next   Side prev", PRI, 5.4)
     return img
@@ -408,8 +410,8 @@ def carousel(title, labels, selected=0):
     label = labels[selected]
     sel_w = len(label) * 12
     card_w = min(W - 20, sel_w + 22)
-    rrect(d, (W - card_w) // 2, mid - 11, card_w, 22, 5, (26, 32, 52))
-    rect(d, (W - card_w) // 2 + 2, mid - 8, 2, 16, CYAN)
+    rrect(d, (W - card_w) // 2, mid - 11, card_w, 22, 5, (38, 29, 62))
+    rect(d, (W - card_w) // 2 + 2, mid - 8, 2, 16, PINK)
     text_center(d, W // 2, mid - 8, label, PRI, 12.0)
     line(d, W // 2 - sel_w // 2, mid + 11, W // 2 + sel_w // 2, mid + 11, PRI)
     for k in (1, 2):
@@ -446,9 +448,9 @@ def boot():
     draw_nyx(d, BOOT_W // 2, BOOT_CAT_Y, NYX_SCALE)
     text_center(d, BOOT_W // 2, 112, "DEEPKIT", C_WHITE, 12.4, True)
     text_center(d, BOOT_W // 2, 132, "hacker cat firmware", C_DIM, 5.6)
-    text_center(d, BOOT_W // 2, 148, "booting nyx...", C_GREEN_DIM, 5.6)
+    text_center(d, BOOT_W // 2, 148, "booting nyx...", C_ACCENT_DIM, 5.6)
     rrect(d, 34, 162, BOOT_W - 68, 4, 1, None, False, C_DIM2)
-    rect(d, 35, 163, int((BOOT_W - 70) * 0.72), 2, C_GREEN)
+    rect(d, 35, 163, int((BOOT_W - 70) * 0.72), 2, C_ACCENT)
     return img
 
 
@@ -459,7 +461,7 @@ def home(rail=False, rail_sel=0, message=None, clock="12:30", battery=82, chargi
     draw_footer(d, rail)
     draw_hud(d, clock=clock, battery=battery, charging=charging)
     if message:
-        text_center(d, W // 2, 2, message, C_RED, 5.6)
+        text_center(d, W // 2, 2, message, C_PINK, 5.6)
     if rail:
         draw_rail(d, rail_sel)
     return img
@@ -485,22 +487,22 @@ def review_sheet():
     gap = 20
     row_h = 135
     H_sheet = title_h + 2 * (row_h + 34) + pad
-    sheet = Image.new("RGB", (W_sheet, H_sheet), (8, 11, 20))
+    sheet = Image.new("RGB", (W_sheet, H_sheet), (13, 10, 20))
     d = ImageDraw.Draw(sheet)
     d.text((pad, 18), "DeepKit Nyx review", font=_sheet_font(24, True), fill=C_WHITE)
     d.text((pad, 50), "Host renders from the real firmware assets. Boot is 135x240 portrait; home, rail, menus and deep sleep are 240x135 landscape.",
-           font=_sheet_font(12), fill=(150, 165, 190))
+           font=_sheet_font(12), fill=(180, 165, 205))
     x0, y0 = pad, title_h
     mid_x = x0 + cols[0] + gap + 10
     right_x = mid_x + cols[1] + gap
 
     def box(x, y, w, h):
         d.rounded_rectangle([x - 8, y - 4, x + w + 8, y + h + 34], radius=10,
-                            fill=(14, 20, 34), outline=(38, 48, 72))
+                            fill=(22, 17, 38), outline=(64, 53, 90))
 
     box(x0, y0, cols[0], 240)
     sheet.paste(boot().resize((BOOT_W, BOOT_H), Image.LANCZOS), (x0, y0 + 4))
-    d.text((x0, y0 + 250), "boot - 135x240", font=_sheet_font(12), fill=(210, 220, 240))
+    d.text((x0, y0 + 250), "boot - 135x240", font=_sheet_font(12), fill=(235, 225, 250))
 
     tiles = [
         (home(), mid_x, y0, "home - 240x135"),
@@ -511,7 +513,7 @@ def review_sheet():
     for img, x, y, cap in tiles:
         box(x, y, cols[1], row_h)
         sheet.paste(img.resize((W, H), Image.LANCZOS), (x, y + 2))
-        d.text((x, y + row_h + 10), cap, font=_sheet_font(12), fill=(210, 220, 240))
+        d.text((x, y + row_h + 10), cap, font=_sheet_font(12), fill=(235, 225, 250))
     os.makedirs(OUT, exist_ok=True)
     sheet.save(os.path.join(OUT, "deepkit_boot_review.png"))
 

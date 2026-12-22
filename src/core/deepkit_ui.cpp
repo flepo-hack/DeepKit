@@ -29,17 +29,18 @@ namespace {
 
 uint16_t bgC;
 
-// Palette (RGB565) - matches the generated Nyx glyph and the boot screen.
-constexpr uint16_t C_BG = 0x0042;  // near-black navy
-constexpr uint16_t C_PANEL = 0x08A4;
-constexpr uint16_t C_PANEL2 = 0x10E6;
-constexpr uint16_t C_DIM2 = 0x320B;
-constexpr uint16_t C_DIM = 0x5B50;
-constexpr uint16_t C_GREEN = 0x5FF2;
-constexpr uint16_t C_GREEN_DIM = 0x2D4C;
-constexpr uint16_t C_CYAN = 0x573F;
+// Palette (RGB565) - dark plum with lilac and pink accents, matching the
+// DeepKit default theme (DEFAULT_PRICOLOR / DEFAULT_BGCOLOR in theme.h).
+constexpr uint16_t C_BG = 0x1063;  // dark plum, same as the default theme background
+constexpr uint16_t C_PANEL = 0x18A6;
+constexpr uint16_t C_PANEL2 = 0x28E8;
+constexpr uint16_t C_DIM2 = 0x522D;
+constexpr uint16_t C_DIM = 0x9456;
+constexpr uint16_t C_ACCENT = 0xE4BF;      // lilac-pink primary accent
+constexpr uint16_t C_ACCENT_DIM = 0x9B79;  // dimmed lilac for the boot status line
+constexpr uint16_t C_PINK = 0xFCFC;        // soft pink secondary accent
 constexpr uint16_t C_WHITE = 0xF7BF;
-constexpr uint16_t C_RED = 0xF800;  // pure red, not the old coral
+constexpr uint16_t C_ALERT = 0xF800;  // low-battery warning only
 constexpr uint16_t C_BLACK = 0x0000;
 
 constexpr int FOOT_Y = 120;
@@ -113,7 +114,7 @@ void drawNyx(int cx, int cy, int scale) {
     dkNyxDraw(cx, cy, scale);
 }
 
-// "DeepKit <red dot> S3" at text size 1. A real bullet glyph is not in the
+// "DeepKit <pink dot> S3" at text size 1. A real bullet glyph is not in the
 // built-in font, so the dot is a 3x3 filled square between the two words.
 void drawBrandCaption(int cx, int y) {
     const char *a = "DeepKit";
@@ -127,7 +128,7 @@ void drawBrandCaption(int cx, int y) {
     tft.setTextColor(C_WHITE, C_BG);
     tft.drawString(a, x, y, 1);
     x += wa + gap;
-    tft.fillRect(x, y + 3, dot, dot, C_RED);
+    tft.fillRect(x, y + 3, dot, dot, C_PINK);
     x += dot + gap;
     tft.setTextColor(C_WHITE, C_BG);
     tft.drawString(b, x, y, 1);
@@ -168,9 +169,9 @@ void drawHud(HudState &hud, bool force) {
     // Battery, top-right: percentage text + a small 18x9 outline with fill.
     const int battX = tftWidth - 26;
     const int battY = 2;
-    uint16_t battColor = (battery <= 15 && !charging) ? C_RED : C_GREEN;
+    uint16_t battColor = (battery <= 15 && !charging) ? C_ALERT : C_ACCENT;
     tft.fillRect(battX - 30, 1, 58, 11, C_BG);
-    tft.setTextColor(charging ? C_CYAN : C_WHITE, C_BG);
+    tft.setTextColor(charging ? C_PINK : C_WHITE, C_BG);
     char pct[8];
     snprintf(pct, sizeof(pct), "%d%%", battery);
     tft.drawRightString(pct, battX - 4, 2, 1);
@@ -191,16 +192,16 @@ void drawFooter() {
         int w3 = keycapWidth("HOLD") + 4 + 2 * 6;
         int total = w1 + w2 + w3 + gap * 2;
         int x = (tftWidth - total) / 2;
-        x += drawKeycap(x, y, "M5", "next", C_GREEN) + gap;
-        x += drawKeycap(x, y, "SIDE", "prev", C_CYAN) + gap;
-        drawKeycap(x, y, "HOLD", "ok", C_RED);
+        x += drawKeycap(x, y, "M5", "next", C_ACCENT) + gap;
+        x += drawKeycap(x, y, "SIDE", "prev", C_PINK) + gap;
+        drawKeycap(x, y, "HOLD", "ok", C_ACCENT);
     } else {
         int w1 = keycapWidth("M5") + 4 + 4 * 6;
         int w2 = keycapWidth("SIDE") + 4 + 4 * 6;
         int total = w1 + w2 + gap;
         int x = (tftWidth - total) / 2;
-        x += drawKeycap(x, y, "M5", "menu", C_GREEN) + gap;
-        drawKeycap(x, y, "SIDE", "back", C_CYAN);
+        x += drawKeycap(x, y, "M5", "menu", C_ACCENT) + gap;
+        drawKeycap(x, y, "SIDE", "back", C_PINK);
     }
 }
 
@@ -227,7 +228,7 @@ void drawRail(int x, int sel) {
     tft.drawRoundRect(x, y0, RAIL_W, h, 4, C_DIM2);
     tft.fillRoundRect(x, y0, RAIL_W, 14, 4, C_PANEL2);
     tft.setTextSize(1);
-    tft.setTextColor(C_GREEN, C_PANEL2);
+    tft.setTextColor(C_ACCENT, C_PANEL2);
     tft.drawString("Categories", x + 8, y0 + 3, 1);
     tft.setTextColor(C_DIM, C_PANEL2);
     tft.drawRightString("hold=ok", x + RAIL_W - 8, y0 + 3, 1);
@@ -238,10 +239,10 @@ void drawRail(int x, int sel) {
         bool enabledRow = (i >= 6) || catEnabled[i];
         if (chosen) {
             tft.fillRoundRect(x + 3, ry - 1, RAIL_W - 6, 10, 3, C_PANEL2);
-            tft.fillRoundRect(x + 1, ry - 1, 3, 10, 1, C_GREEN);
+            tft.fillRoundRect(x + 1, ry - 1, 3, 10, 1, C_ACCENT);
         }
-        uint16_t fg = chosen ? C_GREEN : (enabledRow ? C_WHITE : C_DIM);
-        uint16_t iconFg = chosen ? C_GREEN : (enabledRow ? C_CYAN : C_DIM);
+        uint16_t fg = chosen ? C_ACCENT : (enabledRow ? C_WHITE : C_DIM);
+        uint16_t iconFg = chosen ? C_ACCENT : (enabledRow ? C_PINK : C_DIM);
         DKIconId id = (i >= 6) ? DK_ICON_GRID : dkIconForLabel(catNames[i]);
         dkDrawIcon(id, x + 6, ry, 10, iconFg);
         tft.setTextSize(1);
@@ -249,8 +250,8 @@ void drawRail(int x, int sel) {
         String label = (i >= 6) ? String("All apps") : catNames[i];
         tft.drawString(label.substring(0, 17), x + 20, ry + 1, 1);
         if (chosen) {
-            tft.drawLine(x + RAIL_W - 10, ry + 2, x + RAIL_W - 7, ry + 5, C_GREEN);
-            tft.drawLine(x + RAIL_W - 7, ry + 5, x + RAIL_W - 10, ry + 8, C_GREEN);
+            tft.drawLine(x + RAIL_W - 10, ry + 2, x + RAIL_W - 7, ry + 5, C_ACCENT);
+            tft.drawLine(x + RAIL_W - 7, ry + 5, x + RAIL_W - 10, ry + 8, C_ACCENT);
         }
         ry += 10;
     }
@@ -276,7 +277,7 @@ void loadCategories() {
 void showMessage(const char *msg, uint32_t ms, HudState *hud = nullptr) {
     tft.fillRect(0, 0, tftWidth, 12, C_BG);
     tft.setTextSize(1);
-    tft.setTextColor(C_RED, C_BG);
+    tft.setTextColor(C_PINK, C_BG);
     tft.drawCentreString(msg, tftWidth / 2, 2, 1);
     delay(ms);
     paintHome(hud);
@@ -455,7 +456,7 @@ void deepkitBootScreen() {
     unsigned long t0 = millis();
     for (int i = 0; title[i]; i++) {
         tft.drawString(String(title[i]), tx + i * 16, 112, 1);
-        tft.fillRect(tx + (i + 1) * 16, 112, 8, 16, C_GREEN);
+        tft.fillRect(tx + (i + 1) * 16, 112, 8, 16, C_ACCENT);
         delay(45);
         tft.fillRect(tx + (i + 1) * 16, 112, 8, 16, C_BG);
         if (check(AnyKeyPress)) break;
@@ -463,7 +464,7 @@ void deepkitBootScreen() {
     tft.setTextSize(1);
     tft.setTextColor(C_DIM, C_BG);
     tft.drawCentreString("hacker cat firmware", cx, 132, 1);
-    tft.setTextColor(C_GREEN_DIM, C_BG);
+    tft.setTextColor(C_ACCENT_DIM, C_BG);
     tft.drawCentreString("booting nyx...", cx, 148, 1);
 
     const int barX = 34, barY = 162, barW = tftWidth - 68, barH = 4;
@@ -471,7 +472,7 @@ void deepkitBootScreen() {
     while (millis() - t0 < 2300) {
         unsigned long elapsed = millis() - t0;
         int p = (int)(elapsed * (barW - 2) / 2300);
-        tft.fillRect(barX + 1, barY + 1, p, barH - 2, C_GREEN);
+        tft.fillRect(barX + 1, barY + 1, p, barH - 2, C_ACCENT);
         if (check(AnyKeyPress)) break;
         delay(30);
     }

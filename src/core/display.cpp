@@ -199,6 +199,15 @@ void displayRedStripe(const String &text, uint16_t fgcolor, uint16_t bgcolor) {
     // detect if not running in interactive mode -> show nothing onscreen and return immediately
     // if (server || isSleeping || isScreenOff) return; // webui is running
 
+    // Default colours follow the active theme: primary background with text
+    // that contrasts against it (dark ink on the bright lilac default).
+    if (bgcolor == 0) {
+        bgcolor = bruceConfig.priColor;
+        if (fgcolor == 0) fgcolor = getComplementaryColor2(bgcolor);
+    } else if (fgcolor == 0) {
+        fgcolor = TFT_WHITE;
+    }
+
     int size;
     if (fgcolor == bgcolor && fgcolor == TFT_WHITE) fgcolor = TFT_BLACK;
 
@@ -957,7 +966,7 @@ void progressHandler(int progress, size_t total, const String &message) {
         tft.drawRect(
             2 * BORDER_PAD_X, barY - 2, tftWidth - 4 * BORDER_PAD_X, barHeight + 4, bruceConfig.priColor
         );
-        displayRedStripe(message, TFT_WHITE, bruceConfig.priColor);
+        displayRedStripe(message, getComplementaryColor2(bruceConfig.priColor), bruceConfig.priColor);
     }
     tft.fillRect(2 * BORDER_PAD_X, barY, barWidth, barHeight, bruceConfig.priColor);
 }

@@ -238,6 +238,29 @@ def test_tools_and_docs():
     assert "DK_ICON_CAT" not in readme
     assert "gen_nyx.py" in readme
 
+    # Lilac default theme (v5.10): device defaults, config migration, Web UI,
+    # host palette, deauth screens and docs all follow the same colours.
+    theme_h = read("src/core/theme.h")
+    for needle in ("DEFAULT_PRICOLOR 0xE4BF", "DEFAULT_SECCOLOR 0xFF3F", "DEFAULT_BGCOLOR 0x1063"):
+        assert needle in theme_h, needle
+    config_cpp = read("src/core/config.cpp")
+    assert "(priColor == 0xE1C6 && secColor == 0xFFFF)" in config_cpp, "old red default is not migrated"
+    for doc in (readme, features, bugs):
+        assert "lilac" in doc.lower(), "docs do not mention the lilac theme"
+    for old in ("near-black navy palette, a red", "DeepKit navy/red palette"):
+        assert old not in readme and old not in features, old
+    assert "--color: #e695ff" in read("embedded_resources/web_interface/index.css")
+    assert "--background: #17111f" in read("embedded_resources/web_interface/index.css")
+    deauth = read("src/modules/wifi/deauther.cpp")
+    assert "TFT_BLACK" not in deauth, "deauth overlays still paint black instead of the theme background"
+    assert deauth.count("bruceConfig.bgColor") >= 7
+    display_cpp = read("src/core/display.cpp")
+    assert "bgcolor = bruceConfig.priColor;" in display_cpp, "status stripes do not follow the theme"
+    assert "TFT_RED" not in read("src/core/menu_items/ConfigMenu.cpp"), "confirm dialogs still hard-code red"
+    assert "TFT_RED" not in read("src/modules/wire/i2c_bus.cpp"), "I2C confirm still hard-codes red"
+    main_cpp_theme = read("src/core/main_menu.cpp")
+    assert "TFT_CYAN" not in main_cpp_theme, "grid icons still use the old cyan"
+
     # Docs match the shipped images and the release pack version.
     for name in IMAGES:
         size = "{:,} B".format(os.path.getsize(os.path.join(ROOT, name)))
@@ -290,7 +313,7 @@ def test_tools_and_docs():
     assert '{"Delete...", delete_bjs_script}' in scripts_menu
     interp_cpp = read("src/modules/bjs_interpreter/interpreter.cpp")
     assert "void delete_bjs_script()" in interp_cpp
-    assert 'displayMessage("Delete this script?", "Keep", nullptr, "Delete", TFT_RED)' in interp_cpp
+    assert 'displayMessage("Delete this script?", "Keep", nullptr, "Delete", bruceConfig.priColor)' in interp_cpp
     assert 'stopBLEStack()' in read("src/core/menu_items/BleMenu.cpp")
 
     # Built-in Games & Tools: native mini apps for a bare StickS3, wired into

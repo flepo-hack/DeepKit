@@ -3,8 +3,9 @@
 #include "sd_functions.h"
 #include <ArduinoJson.h>
 
-#define DEFAULT_PRICOLOR 0xE1C6
-#define DEFAULT_SECCOLOR 0xFFFF
+#define DEFAULT_PRICOLOR 0xE4BF // lilac-pink accent
+#define DEFAULT_SECCOLOR 0xFF3F // pale lilac white
+#define DEFAULT_BGCOLOR 0x1063  // dark plum
 
 struct themeFiles {
     String wifi = "";
@@ -67,7 +68,7 @@ public:
     // Theme colors in RGB565 format
     uint16_t priColor = DEFAULT_PRICOLOR;
     uint16_t secColor = DEFAULT_SECCOLOR;
-    uint16_t bgColor = 0x0802;
+    uint16_t bgColor = DEFAULT_BGCOLOR;
 
     // UI Color
     void _setUiColor(uint16_t primary, uint16_t *secondary = nullptr, uint16_t *background = nullptr);

@@ -371,7 +371,7 @@ void drawWebUiScreen(bool mode_ap) {
     tft.setCursor(padX, currentY);
     tft.print("Pwd: " + String(bruceConfig.webUI.pwd));
 
-    tft.setTextColor(TFT_RED, bruceConfig.bgColor);
+    tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
     tft.setTextSize(FP);
     tft.drawCentreString("press Esc to stop", tftWidth / 2, tftHeight - 2 * LH * FP - 5, 1);
 

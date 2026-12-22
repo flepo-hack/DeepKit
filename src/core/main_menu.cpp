@@ -312,7 +312,7 @@ void MainMenu::drawGridCell(int index, bool selected) {
     const uint16_t bgColor =
         selected ? getColorVariation(bruceConfig.bgColor, 18, 1) : getColorVariation(bruceConfig.bgColor, 12, 1);
     const uint16_t fgColor = selected ? bruceConfig.priColor : bruceConfig.secColor;
-    const uint16_t iconColor = selected ? bruceConfig.priColor : TFT_CYAN;
+    const uint16_t iconColor = selected ? bruceConfig.priColor : 0xFCFC; // pink accent when idle
     const uint16_t borderColor = selected ? bruceConfig.priColor : getColorVariation(bruceConfig.bgColor, 22, 1);
 
     tft.fillRect(x, y, _grid.cellW, _grid.cellH, bruceConfig.bgColor);

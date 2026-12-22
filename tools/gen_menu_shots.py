@@ -98,7 +98,7 @@ def main():
     cap = 16
     rows = (len(screens) + cols - 1) // cols
     from PIL import Image, ImageDraw
-    sheet = Image.new("RGB", (cols * thumb_w, rows * (thumb_h + cap)), (6, 8, 16))
+    sheet = Image.new("RGB", (cols * thumb_w, rows * (thumb_h + cap)), (12, 9, 19))
     draw = ImageDraw.Draw(sheet)
     fnt = dp._sheet_font(11)
     def thumb(img):
@@ -114,7 +114,7 @@ def main():
         c, r = i % cols, i // cols
         x, y = c * thumb_w, r * (thumb_h + cap)
         sheet.paste(thumb(img), (x, y))
-        draw.text((x + 6, y + thumb_h + 2), title, fill=(220, 225, 240), font=fnt)
+        draw.text((x + 6, y + thumb_h + 2), title, fill=(235, 225, 250), font=fnt)
     sheet.save(os.path.join(OUT, "deepkit_all_menus.png"))
 
     with open(os.path.join(OUT, "deepkit_all_menus.txt"), "w", encoding="utf-8") as f:

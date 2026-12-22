@@ -185,6 +185,48 @@ programs stay in `sd_files/interpreter/` and run from **Scripts** when copied
 to the stick. **Not hardware-tested:** no physical stick was available, so
 button feel and frame timing still need a real device.
 
+### 13. Red default theme replaced with lilac/pink, and theme leaks fixed
+The default UI was red (`0xE1C6`) with mint/cyan home accents. Several tools
+bypassed the theme: the deauth tools cleared their counters and the
+"Attack stopped" box with pure black (`TFT_BLACK`) instead of the theme
+background, confirm dialogs and status stripes always used `TFT_RED`, the
+grid drew unselected icons in cyan, SD progress arcs and the `> Back` entry
+used `ALCOLOR` (`TFT_RED`), the Web UI used a different pink (`#ff3ec8`) and
+the Web UI "press Esc to stop" hint was red.
+**Fix:** the default theme is now **lilac on dark plum**: primary `0xE4BF`
+(lilac-pink), secondary `0xFF3F` (pale lilac), background `0x1063`. Old
+defaults (`0xE1C6`/`0xFFFF`, `0xB81F`/`0xFFFF`/`0x0802` and
+`0x269D`/`0x3DFF`/`0x0884`) migrate to it on first boot; custom colours are
+untouched. The "Default" colour preset and the "Default" theme entry now
+restore the same three values.
+
+- **Home, boot and rail:** dark plum panels, lilac accent (`0xE4BF`), dim
+  lilac boot status, pink brand dot and SIDE keycap. Low battery (15% or
+  less) keeps a red bar as a warning.
+- **Games & Tools:** the shared palette constants match the new theme (lilac
+  snake/dino/timer, pink highlights).
+- **Menus and dialogs:** the grid idle icons are pink (`0xFCFC`); the Power
+  Off, Factory Reset, script Delete and system I2C confirm dialogs use
+  `bruceConfig.priColor`.
+- **Status stripes:** `displayRedStripe()` with no colours now draws the
+  theme primary with contrasting text, so `Scanning..`, `Listening...`,
+  `Capturing...` and error stripes are lilac instead of red. `ALCOLOR`
+  (SD progress arcs, `> Back`) follows `DEFAULT_PRICOLOR`; progress text on
+  the theme stripe uses the complementary colour.
+- **Web UI:** CSS accent `#e695ff` on `#17111f` (the default-creds warning
+  keeps its pink/red warning colours).
+- **Deauth tools:** Station Deauth, Deauth All, Deauth List and the target
+  scan clear their overlays with `bruceConfig.bgColor`, so the fps/Total,
+  `STORM`, `MULTI-BAND`, scan and "Attack stopped" text sit on the plum
+  background instead of a black box. The handshake tracker keeps green/red
+  only as OK/missing markers.
+
+All host screenshots and the 73-screen menu catalog were regenerated in the
+new palette. **Checked:** the pixel test confirms no pure red remains on the
+home, boot, rail, grid, list, carousel or dialog renders, all five test
+scripts pass, and both images build. **Not hardware-tested:** the real panel
+colours and button flow still need a physical stick.
+
 ## Known limitations
 
 - **No hardware test.** There is no physical M5StickS3 in the build

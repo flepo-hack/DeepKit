@@ -472,7 +472,7 @@ def main():
     cols = 8
     cell = 96
     rows = (len(ICONS) + cols - 1) // cols
-    img = Image.new("RGB", (cols * cell, rows * cell), (8, 8, 16))
+    img = Image.new("RGB", (cols * cell, rows * cell), (16, 12, 24))
     d = ImageDraw.Draw(img)
     try:
         from PIL import ImageFont
@@ -485,8 +485,8 @@ def main():
         for y in range(16):
             for x in range(16):
                 if data[n][y] & (1 << (15 - x)):
-                    d.rectangle([cx + 20 + x * 4, cy + 10 + y * 4, cx + 23 + x * 4, cy + 13 + y * 4], fill=(110, 255, 190))
-        d.text((cx + 20, cy + 78), n, fill=(220, 220, 235), font=fnt)
+                    d.rectangle([cx + 20 + x * 4, cy + 10 + y * 4, cx + 23 + x * 4, cy + 13 + y * 4], fill=(230, 149, 255))
+        d.text((cx + 20, cy + 78), n, fill=(235, 225, 250), font=fnt)
     img.save(OUT_PNG)
     print("wrote", OUT_H, "and", OUT_PNG)
 

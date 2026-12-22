@@ -111,7 +111,8 @@ def main():
         assert const in ui, const
     for needle in (
         '#include "deepkit_nyx.h"', "dkNyxDraw", "drawNyx", "drawHud",
-        '"DeepKit"', '"S3"', "C_RED = 0xF800",
+        '"DeepKit"', '"S3"', "C_ACCENT = 0xE4BF", "C_ACCENT_DIM = 0x9B79",
+        "C_PINK = 0xFCFC", "C_ALERT = 0xF800",
     ):
         assert needle in ui, needle
     for old in ("WiFi + Bluetooth off", "preparing sleep", "sleeping in",
@@ -130,13 +131,17 @@ def main():
                 "DK_NYX_TAIL_A", "DK_NYX_TAIL_B", "PURR_MS", "NAP_AFTER_MS", "BLINK_MS",
                 "redrawNyx"):
         assert old not in ui, old
-    assert "C_RED = 0xF800" in ui, "eye red is not pure red"
+    for old in ("C_RED", "C_GREEN", "C_GREEN_DIM", "C_CYAN"):
+        assert old not in ui, "old red/mint palette name still in deepkit_ui.cpp: " + old
 
     theme = read("src/core/theme.h")
-    assert "DEFAULT_PRICOLOR 0xE1C6" in theme, "theme primary is not DeepKit red"
+    assert "DEFAULT_PRICOLOR 0xE4BF" in theme, "theme primary is not DeepKit lilac"
+    assert "DEFAULT_SECCOLOR 0xFF3F" in theme, "theme secondary is not pale lilac"
+    assert "DEFAULT_BGCOLOR 0x1063" in theme, "theme background is not dark plum"
     config = read("src/core/config.cpp")
+    assert "priColor == 0xE1C6" in config, "old red theme is not migrated"
     assert "priColor == 0xB81F" in config, "old purple theme is not migrated"
-    assert "priColor == 0xE1C6" not in config, "red theme is being migrated away"
+    assert "priColor == 0xE4BF" not in config, "lilac theme is being migrated away"
 
     # --- Host preview mirrors the firmware -----------------------------------
     preview = read("tools/deepkit_preview.py")
@@ -152,6 +157,13 @@ def main():
     assert "def draw_nyx" in preview
     assert "def nyx_rows" in preview
     assert "DK_BOOT_CAT" not in preview and "(189, 0, 255)" not in preview
+    for needle in (
+        "PRI = (230, 149, 255)", "C_ACCENT = rgb565(0xE4BF)", "C_ACCENT_DIM = rgb565(0x9B79)",
+        "C_PINK = rgb565(0xFCFC)", "C_ALERT = rgb565(0xF800)",
+    ):
+        assert needle in preview, needle
+    for old in ("(230, 57, 49)", "GREEN = (90, 255, 150)", "CYAN = (80, 230, 255)", "C_GREEN", "C_CYAN", "C_RED"):
+        assert old not in preview, "old red/mint palette still in preview: " + old
     for old in ("build_frames", "NYX_ROSE", "NYX_GREY", "NYX_FRAMES", "frame=",
                 "dp_finish_img", "Nyx purr", "Nyx nap", "WiFi + Bluetooth off",
                 "preparing sleep", "sleeping in", "sleep now"):
@@ -174,7 +186,7 @@ def main():
         assert not os.path.exists(os.path.join(ROOT, path)), path
 
     print(
-        "ok: %d icons, static Nyx cat head (35x30) in sync, layout constants match, old sprites gone"
+        "ok: %d icons, static Nyx cat head (35x30) in sync, layout constants match, lilac palette, old sprites gone"
         % len(gen_icons.ICONS)
     )
 

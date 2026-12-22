@@ -143,13 +143,14 @@ void BruceConfig::fromFile(bool checkFS) {
         log_e("Fail");
     }
 
-    // DeepKit 4: migrate the old navy/cyan and DeepKit 3 purple defaults to
-    // red/white. Custom colours are preserved.
+    // DeepKit 5.10: migrate the old navy/cyan, DeepKit 3 purple and DeepKit 4/5
+    // red defaults to the lilac theme. Custom colours are preserved.
     if ((priColor == 0x269D && secColor == 0x3DFF && bgColor == 0x0884) ||
-        (priColor == 0xB81F && secColor == 0xFFFF && bgColor == 0x0802)) {
+        (priColor == 0xB81F && secColor == 0xFFFF && bgColor == 0x0802) ||
+        (priColor == 0xE1C6 && secColor == 0xFFFF)) {
         priColor = DEFAULT_PRICOLOR;
         secColor = DEFAULT_SECCOLOR;
-        bgColor = 0x0802;
+        bgColor = DEFAULT_BGCOLOR;
     }
 
     if (!setting["themeFile"].isNull()) {

@@ -1,6 +1,6 @@
 :root {
-  --color: #ff3ec8;
-  --background: #242424;
+  --color: #e695ff;
+  --background: #17111f;
   --light-color: color-mix(in srgb, var(--color) 20%, gray 20%);
 }
 * {

@@ -221,7 +221,7 @@ void ConfigMenu::advancedMenu() {
                      "No",
                      nullptr,
                      "Yes",
-                     TFT_RED
+                     bruceConfig.priColor
                  );
 
                  if (choice == 1) {
@@ -277,7 +277,8 @@ void ConfigMenu::powerMenu() {
              []() {
                  // Confirmation dialog for power off
                  drawMainBorder(true);
-                 int8_t choice = displayMessage("Power Off Device?", "No", nullptr, "Yes", TFT_RED);
+                 int8_t choice =
+                     displayMessage("Power Off Device?", "No", nullptr, "Yes", bruceConfig.priColor);
 
                  if (choice == 1) { powerOff(); }
              }                                    },

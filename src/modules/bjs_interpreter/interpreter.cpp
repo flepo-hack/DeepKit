@@ -202,7 +202,7 @@ void delete_bjs_script() {
     vTaskDelay(pdMS_TO_TICKS(200));
     if (filename == "") { return; }
     drawMainBorder(true);
-    int8_t choice = displayMessage("Delete this script?", "Keep", nullptr, "Delete", TFT_RED);
+    int8_t choice = displayMessage("Delete this script?", "Keep", nullptr, "Delete", bruceConfig.priColor);
     if (choice == 1) {
         if (deleteFromSd(*fs, filename)) displaySuccess("Script deleted", true);
         else displayError("Delete failed", true);

@@ -7,11 +7,12 @@
 
 // Globals.h
 
-#define ALCOLOR TFT_RED
-
 #include "SerialDevice.h"
 #include "core/USBSerial/USBSerial.h"
 #include "core/config.h"
+
+// Accent for progress arcs, "back" entries and BadUSB warnings: follows the DeepKit theme.
+#define ALCOLOR DEFAULT_PRICOLOR
 #include "core/configPins.h"
 #include "core/serial_commands/cli.h"
 #include "core/startup_app.h"

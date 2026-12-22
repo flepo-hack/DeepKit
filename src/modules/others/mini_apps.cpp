@@ -21,9 +21,9 @@
 namespace {
 
 // DeepKit palette (same values as src/core/deepkit_ui.cpp).
-constexpr uint16_t DK_DIM = 0x5B50;
-constexpr uint16_t DK_GREEN = 0x5FF2;
-constexpr uint16_t DK_CYAN = 0x573F;
+constexpr uint16_t DK_DIM = 0x9456;
+constexpr uint16_t DK_ACCENT = 0xE4BF;
+constexpr uint16_t DK_PINK = 0xFCFC;
 constexpr uint16_t DK_WHITE = 0xF7BF;
 constexpr uint16_t DK_GREY = 0x8410; // hint text on the white flashlight screen
 
@@ -46,7 +46,7 @@ void appExit() {
     appClearButtons();
 }
 
-void appTopBar(const char *title, const String &right = "", uint16_t rightColor = DK_GREEN) {
+void appTopBar(const char *title, const String &right = "", uint16_t rightColor = DK_ACCENT) {
     tft.fillRect(0, 0, tftWidth, 14, appBg());
     tft.setTextSize(1);
     tft.setTextColor(appPri(), appBg());
@@ -127,7 +127,7 @@ void snake_game() {
     };
     auto drawHud = [&]() { appTopBar("SNAKE", "SCORE " + String(score), DK_WHITE); };
     auto paintSnake = [&]() {
-        for (int i = len - 1; i >= 0; i--) drawCell(sx[i], sy[i], i == 0 ? appPri() : DK_GREEN);
+        for (int i = len - 1; i >= 0; i--) drawCell(sx[i], sy[i], i == 0 ? appPri() : DK_ACCENT);
     };
     auto drawBoard = [&]() {
         tft.fillScreen(appBg());
@@ -178,7 +178,7 @@ void snake_game() {
         sx[0] = nx;
         sy[0] = ny;
         if (!eat) drawCell(tailX, tailY, appBg());
-        if (len > 1) drawCell(sx[1], sy[1], DK_GREEN); // old head becomes body
+        if (len > 1) drawCell(sx[1], sy[1], DK_ACCENT); // old head becomes body
         drawCell(nx, ny, appPri());                    // new head
         if (eat) {
             score++;
@@ -209,7 +209,7 @@ void snake_game() {
             return;
         }
         if (check(SelPress)) {
-            appOverlay("PAUSED", "Score " + String(score), "M5 = resume  hold Side = exit", DK_CYAN);
+            appOverlay("PAUSED", "Score " + String(score), "M5 = resume  hold Side = exit", DK_PINK);
             while (true) {
                 if (check(EscPress)) {
                     appExit();
@@ -300,8 +300,8 @@ void dino_game() {
         cactusX = (int)cactusPos;
         appTopBar("DINO RUN", "SCORE 0", DK_WHITE);
         appFootHint("M5 = jump  hold Side = exit");
-        drawCactus(cactusX, cactusW, cactusH, DK_GREEN);
-        drawDino(0, DK_GREEN, 0);
+        drawCactus(cactusX, cactusW, cactusH, DK_ACCENT);
+        drawDino(0, DK_ACCENT, 0);
     };
 
     reset();
@@ -366,7 +366,7 @@ void dino_game() {
         bool hit = (dinoX + 17 > cactusX + 1) && (dinoX + 3 < cactusX + cactusW - 1) &&
                    (dTop + 22 > groundY - cactusH + 1);
         if (hit) {
-            drawCactus(cactusX, cactusW, cactusH, DK_GREEN);
+            drawCactus(cactusX, cactusW, cactusH, DK_ACCENT);
             over = true;
             continue;
         }
@@ -380,8 +380,8 @@ void dino_game() {
 
         legTick++;
         int legs = (jumpOff < 0.0f) ? 0 : ((legTick / 4) & 1);
-        drawCactus(cactusX, cactusW, cactusH, DK_GREEN);
-        drawDino((int)jumpOff, DK_GREEN, legs);
+        drawCactus(cactusX, cactusW, cactusH, DK_ACCENT);
+        drawDino((int)jumpOff, DK_ACCENT, legs);
         delay(22);
     }
 }
@@ -436,7 +436,7 @@ void dice_app() {
     };
 
     tft.fillScreen(appBg());
-    appTopBar("DICE", "2d6", DK_CYAN);
+    appTopBar("DICE", "2d6", DK_PINK);
     appFootHint("M5 / Side = roll   hold Side = exit");
     roll();
     while (true) {
@@ -475,13 +475,13 @@ void stopwatch_app() {
         strncpy(shown, buf, sizeof(shown) - 1);
         shown[sizeof(shown) - 1] = 0;
         tft.setTextSize(3);
-        tft.setTextColor(running ? DK_GREEN : DK_WHITE, appBg());
+        tft.setTextColor(running ? DK_ACCENT : DK_WHITE, appBg());
         tft.drawCentreString(shown, tftWidth / 2, 28, 1);
     };
     auto drawStatus = [&]() {
         tft.fillRect(tftWidth - 80, 0, 80, 14, appBg());
         tft.setTextSize(1);
-        tft.setTextColor(running ? DK_GREEN : DK_DIM, appBg());
+        tft.setTextColor(running ? DK_ACCENT : DK_DIM, appBg());
         tft.drawRightString(running ? "RUNNING" : "STOPPED", tftWidth - 5, 3, 1);
     };
     auto drawLap = [&]() {
@@ -490,13 +490,13 @@ void stopwatch_app() {
             char lb[24];
             fmt(lastLap, lb, sizeof(lb));
             tft.setTextSize(1);
-            tft.setTextColor(DK_CYAN, appBg());
+            tft.setTextColor(DK_PINK, appBg());
             tft.drawCentreString("Lap " + String(lapCount) + "   " + String(lb), tftWidth / 2, 80, 1);
         }
     };
 
     tft.fillScreen(appBg());
-    appTopBar("STOPWATCH", "", DK_GREEN);
+    appTopBar("STOPWATCH", "", DK_ACCENT);
     appFootHint("M5 run/stop  Side lap/reset  hold exit");
     tft.drawFastHLine(40, 70, tftWidth - 80, DK_DIM);
     snprintf(shown, sizeof(shown), "00:00.00");
@@ -637,7 +637,7 @@ void password_gen_app() {
             pass[length] = 0;
 
             tft.fillScreen(appBg());
-            appTopBar("PASSWORD", String(length) + " CHARS", DK_CYAN);
+            appTopBar("PASSWORD", String(length) + " CHARS", DK_PINK);
             appFootHint("M5 = new   Side = back");
             tft.setTextSize(2);
             tft.setTextColor(DK_WHITE, appBg());

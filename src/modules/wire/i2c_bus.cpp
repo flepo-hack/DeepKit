@@ -103,7 +103,7 @@ static int i2c_pick_register(const char *msg) {
 static bool i2c_confirm_sys_write() {
     drawMainBorder(true);
     int8_t choice = displayMessage(
-        "Write to the SYSTEM\nI2C bus?\nPMIC/IMU/RTC live here!", "No", nullptr, "Yes", TFT_RED
+        "Write to the SYSTEM\nI2C bus?\nPMIC/IMU/RTC live here!", "No", nullptr, "Yes", bruceConfig.priColor
     );
     return choice == 1;
 }

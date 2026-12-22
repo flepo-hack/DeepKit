@@ -675,7 +675,7 @@ void stationDeauth(Host host, const uint8_t *apBssidIn) {
             int fps = cont;
             cont = 0;
             tmp = millis();
-            tft.fillRect(tftWidth - 100, tftHeight - 40, 100, 40, TFT_BLACK);
+            tft.fillRect(tftWidth - 100, tftHeight - 40, 100, 40, bruceConfig.bgColor);
             tft.drawRightString(String(fps) + " fps", tftWidth - 12, tftHeight - 36, 1);
             tft.drawRightString("Total: " + String(total_frames), tftWidth - 12, tftHeight - 20, 1);
             if (storm_active) { tft.drawRightString("STORM", tftWidth - 12, tftHeight - 56, 1); }
@@ -686,7 +686,7 @@ void stationDeauth(Host host, const uint8_t *apBssidIn) {
     wifiDisconnect();
     WiFi.mode(savedState.wifi_mode);
 
-    tft.fillRect(0, tftHeight - 60, tftWidth, 60, TFT_BLACK);
+    tft.fillRect(0, tftHeight - 60, tftWidth, 60, bruceConfig.bgColor);
     padprintln("Attack stopped.");
     padprintln("Frames sent: " + String(total_frames));
     padprintln("Bursts: " + String(burst_counter));
@@ -791,7 +791,7 @@ void runDeauthAll(uint8_t *targetMAC, int channel) {
 
         if (millis() - start_time > 2000) {
             start_time = millis();
-            tft.fillRect(tftWidth - 100, tftHeight - 40, 100, 40, TFT_BLACK);
+            tft.fillRect(tftWidth - 100, tftHeight - 40, 100, 40, bruceConfig.bgColor);
             tft.drawRightString("Total: " + String(total_frames), tftWidth - 12, tftHeight - 20, 1);
             if (storm_active) { tft.drawRightString("STORM", tftWidth - 12, tftHeight - 56, 1); }
         }
@@ -800,7 +800,7 @@ void runDeauthAll(uint8_t *targetMAC, int channel) {
     wifiDisconnect();
     WiFi.mode(savedState.wifi_mode);
     delay(500);
-    tft.fillRect(0, tftHeight - 60, tftWidth, 60, TFT_BLACK);
+    tft.fillRect(0, tftHeight - 60, tftWidth, 60, bruceConfig.bgColor);
     padprintln("Attack stopped.");
     padprintln("Frames sent: " + String(total_frames));
 
@@ -980,7 +980,7 @@ void runDeauthTargetList(const std::vector<Host> &targets, uint8_t *targetMAC, i
 
         if (millis() - start_time > 2000) {
             start_time = millis();
-            tft.fillRect(tftWidth - 100, tftHeight - 40, 100, 40, TFT_BLACK);
+            tft.fillRect(tftWidth - 100, tftHeight - 40, 100, 40, bruceConfig.bgColor);
             tft.drawRightString("Total: " + String(total_frames), tftWidth - 12, tftHeight - 20, 1);
             if (storm_active) { tft.drawRightString("STORM", tftWidth - 12, tftHeight - 56, 1); }
         }
@@ -989,7 +989,7 @@ void runDeauthTargetList(const std::vector<Host> &targets, uint8_t *targetMAC, i
     wifiDisconnect();
     WiFi.mode(savedState.wifi_mode);
     delay(500);
-    tft.fillRect(0, tftHeight - 60, tftWidth, 60, TFT_BLACK);
+    tft.fillRect(0, tftHeight - 60, tftWidth, 60, bruceConfig.bgColor);
     padprintln("Attack stopped.");
     padprintln("Frames sent: " + String(total_frames));
 
@@ -1124,7 +1124,7 @@ void scanClientsOnAP(uint8_t *targetMAC, int channel) {
             sendDeauthFrames(frame, 26);
             scanCount++;
 
-            tft.fillRect(0, 80, tftWidth, tftHeight - 100, TFT_BLACK);
+            tft.fillRect(0, 80, tftWidth, tftHeight - 100, bruceConfig.bgColor);
             tft.setCursor(10, 80);
             padprintln("Scanning... (" + String(scanCount) + "s)");
             padprintln("");

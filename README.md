@@ -11,9 +11,9 @@ glyph drawn at 3x (105x90) from `tools/gen_nyx.py`; the same glyph drives the
 boot screen, the home screen, the deep-sleep screen and the host previews.
 Nyx is static: no animation loop and no tail. The home screen shows
 the clock and battery in the top corners, the **DeepKit / S3** wordmark under
-the cat and key hints in the footer. The UI uses one 16x16 icon set, a near-black navy palette, a red
-menu accent and mint/cyan highlights, so every menu, status icon and button
-belongs to the same system.
+the cat and key hints in the footer. The UI uses one 16x16 icon set and a dark
+plum palette with a lilac menu accent and pink highlights, so every menu,
+status icon, tool screen and button belongs to the same system.
 
 ## Download
 
@@ -21,7 +21,7 @@ Latest release: <https://github.com/flepo-hack/DeepKit/releases/latest>
 
 - **Full** image: `DeepKit-M5StickS3-8MB.bin`
 - **Lite** image: `DeepKit-M5StickS3-8MB-lite.bin`
-- **Windows flasher pack**: `DeepKit-Flasher-v5.9.0.zip` (both images + installer + `flash.py` + checksums)
+- **Windows flasher pack**: `DeepKit-Flasher-v5.10.0.zip` (both images + installer + `flash.py` + checksums)
 - **Checksums**: `SHA256SUMS`
 
 ## Quick start (Windows)
@@ -82,8 +82,9 @@ Full guide, phone/Termux steps, recovery and the 8 MB partition limit:
   Pin Tools, GPS, RFID), **Nyx**, **System** and **All apps**. Each row has its
   own icon and a clear selected state.
 - **All apps grid** - six rounded cards in a 3x2 grid, each with the shared
-  icon, a label and a cyan top accent on the selected card. Each tile opens a
-  one-level submenu and returns to the grid on Back.
+  icon and a label. The selected card gets a lilac border, top accent and icon;
+  the other icons are pink. Each tile opens a one-level submenu and returns to
+  the grid on Back.
 - **Menus** - every list row is a rounded card with a 14x14 icon badge, a
   selected accent bar and a chevron. Carousel menus put the focused label on a
   soft card. Dialog buttons are pills with a visible selected state. Status
@@ -148,7 +149,7 @@ and the browser flasher let you choose:
   has no external modules.
 
 Both images share the same UI, cat, icons and flashing tools. Current sizes:
-full **4,841,680 B**, lite **4,353,600 B**. `SHA256SUMS` contains the checksums.
+full **4,841,696 B**, lite **4,353,600 B**. `SHA256SUMS` contains the checksums.
 The release page carries both images, the checksum file and the Windows flasher
 pack.
 
@@ -194,7 +195,7 @@ The merge step writes `Bruce-m5stack-sticks3.bin`; the shipped
 ### Release pack
 
 ```bash
-python3 tools/package_flasher.py --version 5.9.0   # -> dist/DeepKit-Flasher-v5.9.0.zip
+python3 tools/package_flasher.py --version 5.10.0  # -> dist/DeepKit-Flasher-v5.10.0.zip
 python3 tools/package_flasher.py --check-only      # verify both images against SHA256SUMS
 ```
 

@@ -13,7 +13,7 @@ list.
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
 | `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - bare-StickS3 build. RF, NRF24, LoRa, FM, GPS, RFID and Ethernet are removed from the menu, pin settings, startup apps, file actions and serial CLI. |
 
-Current images: full **4,841,680 B**, lite **4,353,600 B**. That is 58% (full)
+Current images: full **4,841,696 B**, lite **4,353,600 B**. That is 58% (full)
 and 52% (lite) of the 8 MB flash; the app fills about 93% (lite: 84%) of the
 5 MB app partition. The six Games & Tools apps add only about 11 KB to the
 lite image. Nyx is a generated 35x30
@@ -314,14 +314,14 @@ The menu sits in **Hardware** right after **Extras**.
 | App | Controls | What it does |
 | --- | --- | --- |
 | **Snake** | M5 = one row up, Side = one row down, hold M5 = pause, hold Side = exit | The snake moves left/right and wraps at the side walls. Every yellow dot grows it by one and makes it a little faster (step 230 ms down to 110 ms). Score on the top bar; game over card with `M5 = retry`. |
-| **Dino Run** | M5 = jump, hold Side = exit | Endless runner: a mint pixel dino jumps over cacti of random height (16-25 px) on a grey ground line. Score rises per cactus passed; speed rises from 2.2 to 4.6 px per 22 ms frame. Best score is kept for the session. |
+| **Dino Run** | M5 = jump, hold Side = exit | Endless runner: a lilac pixel dino jumps over cacti of random height (16-25 px) on a dim lilac ground line. Score rises per cactus passed; speed rises from 2.2 to 4.6 px per 22 ms frame. Best score is kept for the session. |
 | **Dice** | M5 or Side = roll, hold Side = exit | Two white rounded dice with black pips, 8-frame tumble, then the face values and `TOTAL n` on a 2x label. |
-| **Stopwatch** | M5 = run/stop, Side = lap (running) or reset (stopped), hold Side = exit | Green `MM:SS.cc` timer at text size 3, `RUNNING` / `STOPPED` status and the last lap time. While running it refreshes the idle timer, so the panel stays lit. |
+| **Stopwatch** | M5 = run/stop, Side = lap (running) or reset (stopped), hold Side = exit | Lilac `MM:SS.cc` timer at text size 3 (white when stopped), `RUNNING` / `STOPPED` status and the last lap time. While running it refreshes the idle timer, so the panel stays lit. |
 | **Flashlight** | hold Side or hold M5 = exit | White panel at 100% backlight. The exit hint fades after 4 s; leaving restores the saved brightness. It keeps the idle timer fresh and re-applies 100% if the panel was dimmed. |
 | **Password Gen** | pick 8/12/16/24 on the list; M5 = new password, Side = back | Random password with at least one uppercase letter, one lowercase letter, one digit and one symbol, shuffled with the ESP32 hardware RNG (`esp_random()`). Ambiguous characters (`I`, `l`, `O`, `0`, `o`, `1`) are left out. Shown in size-2 monospace lines of 8 characters. |
 
-**Notes:** the apps draw with the shared DeepKit palette (near-black navy,
-red title, mint and cyan accents) and work in the lite image too. They are
+**Notes:** the apps draw with the shared DeepKit palette (dark plum, lilac
+title, lilac and pink accents) and work in the lite image too. They are
 plain C++ (`src/modules/others/mini_apps.cpp`), so they start instantly and
 need no script file. The larger Bruce sample scripts (`Arcade games`,
 `Highway Racer`, `Calculator`, `Pong`, `Space Shooter`, ...) are still in
@@ -372,9 +372,12 @@ category rail/grid.
   shows only the static Nyx cat head, no text, for about two seconds before
   the screen goes dark and the stick sleeps. One press of **M5** or **Side**
   after that wakes the stick.
-- **Theme:** near-black navy, mint accent, cyan secondary, white text. One
+- **Theme:** dark plum background (`0x1063`), lilac primary accent (`0xE4BF`),
+  pale lilac secondary (`0xFF3F`), pink highlights and near-white text. One
   generated 16x16 icon set is used by the rail, grid, list rows, status bar and
-  cat tile.
+  cat tile. The boot splash, Games & Tools, deauth overlays, dialog buttons and
+  status stripes use the same colours; red stays only for warnings such as a
+  low battery.
 - **Menu cards:** every list row is a rounded card with a 14x14 icon badge, a
   selected accent bar and a chevron; the selected row is the theme primary with
   white text. Carousel menus put the focused label on a soft card. Dialog
@@ -435,6 +438,8 @@ again. Charging keeps it awake.
 - **Size:** `index.html`, `index.css` and `index.js` are minified and stored
   gzip-compressed inside the firmware; all three assets together use about
   17 KB of flash.
+- **Theme:** the Web UI CSS uses the same lilac accent (`#e695ff`) on a dark
+  plum background (`#17111f`), so the page matches the device theme.
 
 ## Full vs lite
 
@@ -495,7 +500,7 @@ the Bruce base does not have.
 | Nyx XP / levels / bond / hunger / energy / passport | **No** (not implemented) |
 | Command palette (108 commands, search) | **No** |
 | IR "search nearby" smart/step scan | **No** (Bruce has TV-B-Gone, Custom IR, Epson) |
-| 16 themes | **Partly** (Bruce theme system; DeepKit navy/red palette by default) |
+| 16 themes | **Partly** (Bruce theme system; DeepKit lilac/pink palette by default) |
 | Bad Portal | **Yes** (Evil Portal) |
 | WiFi/BLE spam and scanners | **Yes** |
 | Web Files | **Yes** (Web UI file manager) |

@@ -135,7 +135,8 @@ void setTftDisplay(
 void turnOffDisplay();
 bool wakeUpScreen();
 
-void displayRedStripe(const String &text, uint16_t fgcolor = TFT_WHITE, uint16_t bgcolor = TFT_RED);
+// With no colours (0) the stripe uses the theme primary and a contrasting text colour.
+void displayRedStripe(const String &text, uint16_t fgcolor = 0, uint16_t bgcolor = 0);
 
 int8_t displayMessage(
     const char *message, const char *leftButton, const char *centerButton, const char *rightButton,
