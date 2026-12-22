@@ -42,11 +42,13 @@ jobs:
         run: |
           TAG="${{ steps.ver.outputs.tag }}"
           VERSION="${{ steps.ver.outputs.version }}"
+          python3 -c "import shutil; shutil.make_archive('dist/DeepKit-SDFiles-v$VERSION', 'zip', 'sd_files')"
           gh release create "$TAG" \
             DeepKit-M5StickS3-8MB.bin \
             DeepKit-M5StickS3-8MB-lite.bin \
             SHA256SUMS \
             "dist/DeepKit-Flasher-v${VERSION}.zip" \
+            "dist/DeepKit-SDFiles-v${VERSION}.zip" \
             FLASHING.md \
             --target "${{ github.sha }}" \
             --title "DeepKit $TAG" \

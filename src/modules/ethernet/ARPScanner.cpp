@@ -142,8 +142,8 @@ void ARPScanner::setup() {
     }
 
     if (ip_info.ip.addr == 0 || ip_info.netmask.addr == 0) {
-        Serial.println("Ethernet has no IP/netmask, aborting ARP scan");
-        displayError("Ethernet not ready", true);
+        Serial.println("Interface has no IP/netmask, aborting ARP scan");
+        displayError("No network IP", true);
         return;
     }
 

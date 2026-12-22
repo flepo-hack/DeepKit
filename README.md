@@ -21,7 +21,8 @@ Latest release: <https://github.com/flepo-hack/DeepKit/releases/latest>
 
 - **Full** image: `DeepKit-M5StickS3-8MB.bin`
 - **Lite** image: `DeepKit-M5StickS3-8MB-lite.bin`
-- **Windows flasher pack**: `DeepKit-Flasher-v5.10.0.zip` (both images + installer + `flash.py` + checksums)
+- **Windows flasher pack**: `DeepKit-Flasher-v5.10.1.zip` (both images + installer + `flash.py` + checksums)
+- **SD card bundle**: `DeepKit-SDFiles-v5.10.1.zip` (IR libraries, Evil Portal templates, sample JS scripts, BadUSB scripts, themes and a starter wordlist; unzip to the SD card root)
 - **Checksums**: `SHA256SUMS`
 
 ## Quick start (Windows)
@@ -116,7 +117,7 @@ Full guide, phone/Termux steps, recovery and the 8 MB partition limit:
   (8/12/16/24 characters with upper, lower, digit and symbol, using the hardware
   RNG). All six are in the lite image too. The bigger Bruce sample
   scripts (arcade games, calculator, racer, pong, ...) stay in
-  `sd_files/interpreter/` and run from **Scripts**.
+  `sd_files/scripts/` and run from **Scripts**.
 - **All Bruce modules** - WiFi, Bluetooth, RF, NRF24, LoRa, FM, IR, Ethernet,
   GPS, RFID, Files, Scripts, Clock, Extras, Games & Tools, Pin Tools and System.
   Every upstream Bruce menu for M5StickS3 is present; the full list per menu is
@@ -145,13 +146,15 @@ and the browser flasher let you choose:
 - **Lite** (`DeepKit-M5StickS3-8MB-lite.bin`) - built for a bare StickS3:
   RF, NRF24, LoRa, FM, GPS, RFID and Ethernet are removed from the main menu,
   pin settings, startup apps, file actions and serial CLI. Everything the
-  stock hardware supports stays. Lite is the default because a bare StickS3
-  has no external modules.
+  stock hardware supports stays, including host scanning (`Scan Hosts`),
+  ARP spoofing and poisoning, per-host station deauth, the `arp` serial
+  command, Bluetooth, IR and Scripts. Lite is the default because a bare
+  StickS3 has no external modules.
 
 Both images share the same UI, cat, icons and flashing tools. Current sizes:
-full **4,841,696 B**, lite **4,353,600 B**. `SHA256SUMS` contains the checksums.
-The release page carries both images, the checksum file and the Windows flasher
-pack.
+full **4,841,696 B**, lite **4,371,664 B**. `SHA256SUMS` contains the checksums.
+The release page carries both images, the checksum file, the Windows flasher
+pack and the SD card bundle.
 
 ## Build from source
 
@@ -195,13 +198,16 @@ The merge step writes `Bruce-m5stack-sticks3.bin`; the shipped
 ### Release pack
 
 ```bash
-python3 tools/package_flasher.py --version 5.10.0  # -> dist/DeepKit-Flasher-v5.10.0.zip
+python3 tools/package_flasher.py --version 5.10.1  # -> dist/DeepKit-Flasher-v5.10.1.zip
 python3 tools/package_flasher.py --check-only      # verify both images against SHA256SUMS
 ```
 
 The zip holds both images, `installer.bat`, `flasher-lite.bat`,
 `flasher-full.bat`, `flash.py`, `SHA256SUMS` and `FLASHING.md`. The script
-refuses to package when an image does not match `SHA256SUMS`.
+refuses to package when an image does not match `SHA256SUMS`. The release job
+also zips `sd_files/` into `DeepKit-SDFiles-v<version>.zip`; unzip it at the
+root of the SD card to get `/BruceIR`, `/portals`, `/scripts`, `/wordlists`
+and the rest of the sample files.
 
 ## Tests and previews
 

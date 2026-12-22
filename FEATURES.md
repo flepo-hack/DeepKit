@@ -13,7 +13,7 @@ list.
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
 | `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - bare-StickS3 build. RF, NRF24, LoRa, FM, GPS, RFID and Ethernet are removed from the menu, pin settings, startup apps, file actions and serial CLI. |
 
-Current images: full **4,841,696 B**, lite **4,353,600 B**. That is 58% (full)
+Current images: full **4,841,696 B**, lite **4,371,664 B**. That is 58% (full)
 and 52% (lite) of the 8 MB flash; the app fills about 93% (lite: 84%) of the
 5 MB app partition. The six Games & Tools apps add only about 11 KB to the
 lite image. Nyx is a generated 35x30
@@ -325,7 +325,7 @@ title, lilac and pink accents) and work in the lite image too. They are
 plain C++ (`src/modules/others/mini_apps.cpp`), so they start instantly and
 need no script file. The larger Bruce sample scripts (`Arcade games`,
 `Highway Racer`, `Calculator`, `Pong`, `Space Shooter`, ...) are still in
-`sd_files/interpreter/` and run from **Scripts** when copied to LittleFS or
+`sd_files/scripts/` and run from **Scripts** when copied to LittleFS or
 an SD card.
 
 ### Pin Tools - built in with probes
@@ -466,7 +466,10 @@ again. Charging keeps it awake.
 | Web UI | yes | yes | yes |
 
 Lite also hides external-module pin settings, startup apps, `.sub`/Wigle file
-actions and the `rf`, `rfid` and `arp` serial CLI commands.
+actions and the `rf` and `rfid` serial CLI commands. Host scanning (`Scan
+Hosts`), ARP spoofing and poisoning, per-host station deauth, the `arp` serial
+CLI command, Bluetooth, IR and Scripts stay in lite: they use only the
+built-in WiFi, BLE, IR LED/receiver and USB.
 
 ## Parity with upstream Bruce
 
@@ -480,7 +483,7 @@ category rail, the Web UI script upload/delete flow and the on-device
 `Scripts -> Delete...` entry.
 
 What Bruce ships as separate SD-card programs is not baked into the firmware:
-`sd_files/interpreter/` keeps the sample JavaScript programs (`dino_game.js`,
+`sd_files/scripts/` keeps the sample JavaScript programs (`dino_game.js`,
 `Snake_Stick_CoreS3.js`, `M5stickcplus2_arcade-games.js`,
 `M5stickcplus2_calculator.js`, `highway_racer.js`, `pingpong.js`,
 `space_shooter.js`, `Tamagochi`, `gifs.js`, `browser_bruce.js`,
@@ -488,6 +491,14 @@ What Bruce ships as separate SD-card programs is not baked into the firmware:
 `ir2keys.js`). Copy the ones you want to the stick (SD card or LittleFS
 `/scripts`) and start them from **Scripts**; Snake and Dino Run also exist as
 native flash apps in **Hardware -> Games & Tools**.
+
+The release page ships those SD-card files as `DeepKit-SDFiles-v<version>.zip`.
+Unzip it at the SD card root: `/BruceIR` holds the `.ir` libraries (the folder
+**IR -> Custom IR** opens first), `/scripts` holds the JS samples (found by
+**Scripts** and the Web UI Scripts tab), `/portals` holds the Evil Portal HTML
+templates, `/wordlists` holds the starter wordlist for **WiFi Pass Recovery**
+and `BadUSB and BlueDucky/` holds the DuckyScript samples. Captures are saved
+under `/BrucePCAP/handshakes`.
 
 ## Momentum / old DeepKit parity
 
@@ -507,7 +518,7 @@ the Bruce base does not have.
 | Bad KB / Ducky | **Yes** (BadUSB/BLE) |
 | Snake / Dice / Flashlight / Stopwatch / Password gen | **Yes** (Hardware -> Games & Tools, native C++, no SD card) |
 | Timer | **Yes** (Hardware -> Clock -> Timer, with sound alarm) |
-| Calculator / Pong / Space Shooter / Highway Racer / Arcade | **No built-in** (the JavaScript versions in `sd_files/interpreter/` run from Scripts) |
+| Calculator / Pong / Space Shooter / Highway Racer / Arcade | **No built-in** (the JavaScript versions in `sd_files/scripts/` run from Scripts) |
 | Auto sleep / power-off | **Yes** (30 s deep sleep + 80 MHz idle + battery-saver preset) |
 
 ## Hardware notes

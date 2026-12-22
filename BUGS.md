@@ -227,6 +227,31 @@ home, boot, rail, grid, list, carousel or dialog renders, all five test
 scripts pass, and both images build. **Not hardware-tested:** the real panel
 colours and button flow still need a physical stick.
 
+### 14. Lite image dropped host scanning, ARP poisoning and the `arp` command
+The lite image targets a bare StickS3, and host scanning needs no add-on: it
+runs over the built-in WiFi. It was gated with `DEEPKIT_NO_MODULES` next to
+the RF/NRF24/Ethernet menus, so the lite image lost `Scan Hosts` and with it
+ARP spoofing, ARP poisoning, per-host station deauth entries and the `arp`
+serial CLI command. The ARP scan also said "Ethernet not ready" when no
+interface had an IP.
+**Fix:** `Scan Hosts` in `WifiMenu.cpp` and the `arp` command in
+`wifi_commands.cpp` are no longer gated, so both images carry the full WiFi
+tool set (TCP, Telnet, SSH, host scan, ARP, deauth, portal, beacon spam,
+channel analyzer, handshake capture, pass recovery), BLE, IR and Scripts.
+The ARP scan error now reads "No network IP". `tools/test_lite_scope.py`
+checks a `REQUIRED_IN_BOTH` list of 37 labels (WiFi tools, BLE, IR, Scripts,
+BadUSB) in both images, so a lite build cannot drop them again.
+
+The SD card sample tree now matches the paths the firmware opens by itself:
+`sd_files/BruceIR` (was `infrared`) and `sd_files/scripts` (was
+`interpreter`), plus a starter `sd_files/wordlists/common.txt`. The release
+ships the tree as `DeepKit-SDFiles-v5.10.1.zip`.
+
+**Checked:** both images build, all five test scripts pass, and the label
+scan finds every required feature string in both images. **Not
+hardware-tested:** WiFi host scanning, ARP poisoning and the IR/BLE flows
+still need a real stick and network.
+
 ## Known limitations
 
 - **No hardware test.** There is no physical M5StickS3 in the build
@@ -253,7 +278,10 @@ colours and button flow still need a physical stick.
   does not respond.
 - **External modules.** RF/Sub-GHz, NRF24, LoRa, FM, GPS, RFID/NFC, Ethernet
   and some Pin Tools need hardware that is not on the bare StickS3. The lite
-  image hides those menus; the code remains reachable from serial/JS.
+  image hides those menus; the code remains reachable from serial/JS. Host
+  scanning, ARP poisoning and station deauth use the built-in WiFi and stay
+  in both images; Wardriving needs a GPS module and is in the full image
+  only.
 - **Third-party warnings.** A clean build prints warnings from Bruce and its
   libraries (`-Wodr`, `HAS_3_BUTTONS`, `CONFIG_SPIRAM` redefined, unused
   variables). They do not stop the build.
