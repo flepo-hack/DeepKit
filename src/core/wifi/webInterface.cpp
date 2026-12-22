@@ -8,6 +8,7 @@
 #include "core/settings.h"
 #include "core/utils.h"
 #include "core/wifi/wifi_common.h" // using common wifisetup
+#include "modules/bjs_interpreter/interpreter.h"
 #include "esp_task_wdt.h"
 #include "webFiles.h"
 #include <MD5Builder.h>
@@ -18,6 +19,35 @@
 
 File uploadFile;
 FS _webFS = LittleFS;
+
+// Per-upload target, resolved once on the first chunk. The Web UI sends the
+// target fs/folder before the file so they are parsed before the first chunk.
+struct UploadTarget {
+    FS *fs = nullptr;
+    bool failed = false;
+    bool unauthorized = false;
+};
+static UploadTarget uploadTarget;
+
+// Web paths must stay absolute and must not climb out through "..".
+static bool isSafePath(const String &path) {
+    if (path.length() == 0 || !path.startsWith("/")) return false;
+    if (path.indexOf('\\') >= 0) return false;
+    int start = 0;
+    while (start < (int)path.length()) {
+        int end = path.indexOf('/', start + 1);
+        if (end < 0) end = path.length();
+        String part = path.substring(start + 1, end);
+        if (part == "..") return false;
+        start = end;
+    }
+    return true;
+}
+
+static bool isValidName(const String &name) {
+    return name.length() > 0 && name != "." && name != ".." && name.indexOf('/') < 0 && name.indexOf('\\') < 0;
+}
+
 // WiFi as a Client
 const int default_webserverporthttp = 80;
 
@@ -134,9 +164,13 @@ String listFiles(FS &fs, const String &folder) {
     // Serial.println("Listing files stored on SD");
 
     _webFS = fs;
+    uploadFolder = folder;
 
     File root = fs.open(folder);
-    uploadFolder = folder;
+    if (!root || !root.isDirectory()) {
+        if (root) root.close();
+        return returnText;
+    }
 
     while (true) {
         bool isDir;
@@ -227,46 +261,73 @@ void createDirRecursive(const String &path, FS fs) {
 void handleUpload(
     AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool final
 ) {
-    if (checkUserWebAuth(request)) {
-        if (uploadFolder == "/") uploadFolder = "";
-        if (!index) {
-            if (request->hasArg("password")) filename = filename + ".enc";
-            // Serial.println("File: " + uploadFolder + "/" + filename);
-            String relativePath = filename;
-            String fullPath = uploadFolder + "/" + relativePath;
-            String dirPath = fullPath.substring(0, fullPath.lastIndexOf("/"));
-            if (dirPath.length() > 0) { createDirRecursive(dirPath, _webFS); }
-        RETRY:
-            request->_tempFile = _webFS.open(uploadFolder + "/" + filename, "w");
-            if (!request->_tempFile) {
-                // Serial.println("Failed to open file for writing: " + uploadFolder + "/" + filename);
-                goto RETRY;
+    if (!checkUserWebAuth(request)) {
+        uploadTarget.unauthorized = true;
+        return;
+    }
+    if (!index) {
+        uploadTarget = UploadTarget();
+        uploadTarget.fs = &_webFS;
+        String folder = uploadFolder;
+        if (request->hasArg("fs")) {
+            if (request->arg("fs") == "SD") {
+                uploadTarget.fs = setupSdCard() ? &SD : nullptr;
+                folder = "/";
+            } else if (request->arg("fs") == "LittleFS") {
+                uploadTarget.fs = &LittleFS;
+                folder = "/";
             }
         }
+        if (request->hasArg("folder")) folder = request->arg("folder");
+        if (folder.length() == 0) folder = "/";
 
-        if (len) {
-            if (request->hasArg("password")) {
-                // encryption requested
-                static int chunck_no = 0;
-                if (chunck_no != 0) {
-                    // TODO: handle multiple chunks
-                    request->send(404, "text/html", "file is too big");
-                    return;
-                } else chunck_no += 1;
+        String relativePath = filename;
+        relativePath.replace("\\", "/");
+        while (folder.length() > 1 && folder.endsWith("/")) folder.remove(folder.length() - 1);
+        String fullPath = (folder == "/" ? String("") : folder) + "/" + relativePath;
+        bool isValid = uploadTarget.fs != nullptr && isSafePath(folder) && relativePath.length() > 0 &&
+                       !relativePath.startsWith("/") && isSafePath(fullPath);
+        if (isValid && request->hasArg("password")) fullPath += ".enc";
+        if (isValid) {
+            String dirPath = fullPath.substring(0, fullPath.lastIndexOf("/"));
+            if (dirPath.length() > 0) createDirRecursive(dirPath, *uploadTarget.fs);
+            request->_tempFile = uploadTarget.fs->open(fullPath, "w");
+            if (!request->_tempFile) isValid = false;
+        }
+        uploadTarget.failed = !isValid;
+    }
+
+    if (uploadTarget.failed) {
+        if (final && request->_tempFile) request->_tempFile.close();
+        return;
+    }
+
+    if (len) {
+        if (request->hasArg("password")) {
+            // The encrypted path takes a single chunk; larger files are rejected.
+            static bool encryptedChunkSeen = false;
+            if (!index) encryptedChunkSeen = false;
+            if (encryptedChunkSeen) {
+                uploadTarget.failed = true;
+            } else {
+                encryptedChunkSeen = true;
                 String enc_password = request->arg("password");
                 String plaintext = String((char *)data).substring(0, len);
                 String cyphertxt = encryptString(plaintext, enc_password);
-                if (cyphertxt == "") { return; }
-                if (request->_tempFile)
-                    request->_tempFile.write((const uint8_t *)cyphertxt.c_str(), cyphertxt.length());
-            } else {
-                if (request->_tempFile) request->_tempFile.write(data, len);
+                if (cyphertxt == "") uploadTarget.failed = true;
+                else if (request->_tempFile) {
+                    if (request->_tempFile.write((const uint8_t *)cyphertxt.c_str(), cyphertxt.length()) !=
+                        cyphertxt.length())
+                        uploadTarget.failed = true;
+                }
             }
+        } else if (request->_tempFile) {
+            if (request->_tempFile.write(data, len) != len) uploadTarget.failed = true;
         }
-        if (final) {
-            // close the file handle as the upload is now done
-            if (request->_tempFile) request->_tempFile.close();
-        }
+    }
+    if (final) {
+        // close the file handle as the upload is now done
+        if (request->_tempFile) request->_tempFile.close();
     }
 }
 
@@ -541,6 +602,10 @@ void configureWebServer() {
                 String fileName = request->arg("fileName").c_str();
                 String filePath = request->arg("filePath").c_str();
                 String filePath2 = filePath.substring(0, filePath.lastIndexOf('/') + 1) + fileName;
+                if (!isSafePath(filePath) || !isValidName(fileName) || !isSafePath(filePath2)) {
+                    request->send(400, "text/plain", "Invalid file name or path.");
+                    return;
+                }
                 // Rename the file of folder
                 if (fs == "SD") {
                     if (SD.rename(filePath, filePath2))
@@ -551,6 +616,8 @@ void configureWebServer() {
                         request->send(200, "text/plain", filePath + " renamed to " + filePath2);
                     else request->send(200, "text/plain", "Fail renaming file.");
                 }
+            } else {
+                request->send(400, "text/plain", "ERROR: fileName and filePath params required");
             }
         }
     });
@@ -603,12 +670,39 @@ void configureWebServer() {
         if (checkUserWebAuth(request)) {
             String folder = "/";
             if (request->hasArg("folder")) { folder = request->arg("folder"); }
-            if (strcmp(request->arg("fs").c_str(), "SD") == 0) {
-                request->send(200, "text/plain", listFiles(SD, folder));
+            if (!isSafePath(folder)) {
+                request->send(400, "text/plain", "Invalid folder.");
+                return;
+            }
+            if (request->hasArg("fs") && request->arg("fs") == "SD") {
+                if (setupSdCard()) request->send(200, "text/plain", listFiles(SD, folder));
+                else request->send(200, "text/plain", "pa:" + folder + ":0\n");
             } else {
                 request->send(200, "text/plain", listFiles(LittleFS, folder));
             }
         }
+    });
+
+    // Scripts folder used by the on-device Scripts menu, created on first use.
+    server->on("/scripts", HTTP_GET, [](AsyncWebServerRequest *request) {
+        if (!checkUserWebAuth(request)) return;
+        FS *fs = nullptr;
+        String folder;
+#if !defined(LITE_VERSION) && !defined(DISABLE_INTERPRETER)
+        setupSdCard();
+        folder = getScriptsFolder(fs);
+#endif
+        if (fs == nullptr || folder.length() == 0) {
+            if (!setupLittleFS()) {
+                request->send(500, "text/plain", "LittleFS is not available");
+                return;
+            }
+            folder = "/scripts";
+            if (!LittleFS.exists(folder)) LittleFS.mkdir(folder);
+            fs = &LittleFS;
+        }
+        String fsName = (fs == &SD) ? "SD" : "LittleFS";
+        request->send(200, "application/json", String("{\"fs\":\"") + fsName + "\",\"folder\":\"" + folder + "\"}");
     });
 
     // Download, create folder and delete
@@ -620,6 +714,11 @@ void configureWebServer() {
                 String fileSys = request->arg("fs").c_str();
                 bool useSD = false;
                 if (fileSys == "SD") useSD = true;
+
+                if (!isSafePath(fileName)) {
+                    request->send(400, "text/plain", "Invalid path.");
+                    return;
+                }
 
                 FS *fs;
                 if (useSD) {
@@ -704,6 +803,10 @@ void configureWebServer() {
                 bool useSD = false;
 
                 if (strcmp(request->arg("fs").c_str(), "SD") == 0) { useSD = true; }
+                if (!isSafePath(fileName)) {
+                    request->send(400, "text/plain", "Invalid path.");
+                    return;
+                }
 
                 fs::FS *fs = useSD ? (fs::FS *)&SD : (fs::FS *)&LittleFS;
                 String fsType = useSD ? "SD" : "LittleFS";
@@ -737,7 +840,14 @@ void configureWebServer() {
     server->on(
         "/upload",
         HTTP_POST,
-        [](AsyncWebServerRequest *request) { request->send(200, "text/plain", "File upload completed"); },
+        [](AsyncWebServerRequest *request) {
+            if (uploadTarget.unauthorized) {
+                uploadTarget.unauthorized = false;
+                return;
+            }
+            if (uploadTarget.failed) request->send(500, "text/plain", "Upload failed");
+            else request->send(200, "text/plain", "File upload completed");
+        },
         handleUpload
     );
 

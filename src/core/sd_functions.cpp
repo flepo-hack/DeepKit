@@ -156,29 +156,33 @@ bool ToggleSDCard() {
 ** Description:   delete file or folder
 ***************************************************************************************/
 bool deleteFromSd(FS fs, String path) {
+    if (path.length() == 0 || path == "/") return false;
     File dir = fs.open(path);
+    if (!dir) return false;
     Serial.printf("Deleting: %s\n", path.c_str());
     if (!dir.isDirectory()) {
         dir.close();
         return fs.remove(path.c_str());
     }
 
+    // Collect first: removing entries while a directory iterator is open is
+    // unreliable on LittleFS and FAT.
     dir.rewindDirectory();
-    bool success = true;
-
+    std::vector<String> folders;
+    std::vector<String> files;
     bool isDir;
     String fileName = dir.getNextFileName(&isDir);
     while (fileName != "") {
-        if (isDir) {
-            success &= deleteFromSd(fs, fileName);
-        } else {
-            success &= fs.remove(fileName.c_str());
-        }
+        if (isDir) folders.push_back(fileName);
+        else files.push_back(fileName);
         fileName = dir.getNextFileName(&isDir);
     }
-
     dir.close();
-    // Apaga a própria pasta depois de apagar seu conteúdo
+
+    bool success = true;
+    for (const String &folder : folders) { success &= deleteFromSd(fs, folder); }
+    for (const String &file : files) { success &= fs.remove(file.c_str()); }
+    // Remove the folder itself after its contents.
     success &= fs.rmdir(path.c_str());
     return success;
 }

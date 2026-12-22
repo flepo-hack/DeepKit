@@ -16,12 +16,7 @@ void BleMenu::optionsMenu() {
     options.clear();
 #if !defined(LITE_VERSION)
     if (BLEConnected) {
-        options.push_back({"Disconnect", [=]() {
-                               BLEDevice::deinit();
-                               BLEConnected = false;
-                               delete hid_ble;
-                               hid_ble = nullptr;
-                           }});
+        options.push_back({"Disconnect", [=]() { stopBLEStack(); }});
     }
 #endif
 #if !defined(LITE_VERSION)

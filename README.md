@@ -21,7 +21,7 @@ Latest release: <https://github.com/flepo-hack/DeepKit/releases/latest>
 
 - **Full** image: `DeepKit-M5StickS3-8MB.bin`
 - **Lite** image: `DeepKit-M5StickS3-8MB-lite.bin`
-- **Windows flasher pack**: `DeepKit-Flasher-v5.7.9.zip` (both images + installer + `flash.py` + checksums)
+- **Windows flasher pack**: `DeepKit-Flasher-v5.8.0.zip` (both images + installer + `flash.py` + checksums)
 - **Checksums**: `SHA256SUMS`
 
 ## Quick start (Windows)
@@ -91,7 +91,13 @@ Full guide, phone/Termux steps, recovery and the 8 MB partition limit:
 - **Web UI** - **System -> Web UI** or **WiFi -> Web UI**. AP:
   `DeepKitNet` / `deepkitnet`, open `http://172.0.0.1` or
   `http://deepkit.local`. Live screen mirror, terminal, file manager, upload,
-  system info and reboot from a browser. The login is rate limited (5 bad
+  system info and reboot from a browser. The **Scripts** button on the storage
+  bar opens the scripts folder on the stick: a phone can upload a script
+  (`Upload script`), run it (play icon, or open it, edit and `Save & Run`) and
+  remove several scripts at once (`Select` -> tick the scripts -> `Delete (n)`).
+  Upload goes to the folder on screen and unsafe paths (`..`, `\`) are
+  rejected. The Web UI HTML, CSS and JS are minified and stored
+  gzip-compressed inside the firmware. The login is rate limited (5 bad
   tries pause logins for 30 s), the session cookie is `HttpOnly; SameSite=Strict`,
   there is no wildcard CORS header, and the credentials endpoint is POST only
   and no longer echoes the password. A banner in the Web UI warns while the
@@ -131,7 +137,7 @@ and the browser flasher let you choose:
   has no external modules.
 
 Both images share the same UI, cat, icons and flashing tools. Current sizes:
-full **4,824,576 B**, lite **4,337,856 B**. `SHA256SUMS` contains the checksums.
+full **4,828,160 B**, lite **4,342,336 B**. `SHA256SUMS` contains the checksums.
 The release page carries both images, the checksum file and the Windows flasher
 pack.
 
@@ -177,7 +183,7 @@ The merge step writes `Bruce-m5stack-sticks3.bin`; the shipped
 ### Release pack
 
 ```bash
-python3 tools/package_flasher.py --version 5.7.9   # -> dist/DeepKit-Flasher-v5.7.9.zip
+python3 tools/package_flasher.py --version 5.8.0   # -> dist/DeepKit-Flasher-v5.8.0.zip
 python3 tools/package_flasher.py --check-only      # verify both images against SHA256SUMS
 ```
 

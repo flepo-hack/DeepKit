@@ -29,6 +29,7 @@ const EXECUTABLE = {
   sub: "subghz tx_from_file",
   js: "js run_from_file",
   bjs: "js run_from_file",
+  bin: "js run_from_file",
   txt: "badusb run_from_file",
   mp3: "play",
   wav: "play",
@@ -239,8 +240,8 @@ async function uploadFile() {
   if (_queueUpload.length === 0) {
     _runningUpload = false;
     $(".dialog.upload .dialog-body").innerHTML = "";
-    fetchSystemInfo();
-    fetchFiles(currentDrive, currentPath);
+    await fetchSystemInfo();
+    await fetchFiles(currentDrive, currentPath);
     Dialog.hide();
     return;
   }
@@ -251,9 +252,10 @@ async function uploadFile() {
     let fd = new FormData();
     let filename = file.webkitRelativePath || file.name;
     let fileId = stringToId(filename);
-    fd.append("file", file, filename);
+    // Target fields go before the file so the firmware parses them first.
     fd.append("folder", currentPath);
     fd.append("fs", currentDrive);
+    fd.append("file", file, filename);
 
     let realUrl = `/upload`;
     if (IS_DEV) realUrl = "/bruce" + realUrl;
@@ -264,16 +266,23 @@ async function uploadFile() {
         $("#" + fileId).style.width = Math.round(percent) + "%";
       }
     };
+    const failUpload = (message) => {
+      _queueUpload.length = 0;
+      _runningUpload = false;
+      $(".dialog.upload .dialog-body").innerHTML = "";
+      Dialog.hide();
+      alert(`Upload failed: ${filename}\n${message}`);
+      reject(new Error(message));
+    };
     req.onload = () => {
-      uploadFile();
       if (req.status >= 200 && req.status < 300) {
-        resolve(req.responseText);
+        uploadFile().then(resolve, reject);
       } else {
-        reject();
+        failUpload(req.responseText || `HTTP ${req.status}`);
       }
     };
-    req.onabort = () => reject();
-    req.onerror = () => reject();
+    req.onabort = () => failUpload("Upload cancelled");
+    req.onerror = () => failUpload("Network error");
     req.open("POST", realUrl, true);
     req.send(fd);
   });
@@ -341,6 +350,7 @@ function syncScrolling() {
 
 function renderFileRow(fileList) {
   $("table.explorer tbody").innerHTML = "";
+  let scriptCount = 0;
   fileList
     .split("\n")
     .sort((a, b) => {
@@ -376,9 +386,22 @@ function renderFileRow(fileList) {
           "data-action",
           "renameFile",
         );
-        e.querySelector(".col-name").classList.add("act-edit-file");
-        e.querySelector(".col-name").textContent = name;
-        e.querySelector(".col-name").setAttribute("title", name);
+        const isScriptRow = scriptsViewActive() && isScriptFile(name);
+        if (isScriptRow) scriptCount++;
+        const nameCell = e.querySelector(".col-name");
+        nameCell.classList.add("act-edit-file");
+        nameCell.setAttribute("title", name);
+        if (isScriptRow) {
+          const pick = document.createElement("input");
+          pick.type = "checkbox";
+          pick.className = "pick";
+          pick.setAttribute("data-file", dPath);
+          pick.setAttribute("aria-label", "Select " + name);
+          nameCell.appendChild(pick);
+          nameCell.appendChild(document.createTextNode(" " + name));
+        } else {
+          nameCell.textContent = name;
+        }
         e.querySelector(".col-size").textContent = size;
         e.querySelector(".col-action").classList.add("type-file");
 
@@ -409,6 +432,16 @@ function renderFileRow(fileList) {
       }
       $("table.explorer tbody").appendChild(e);
     });
+  if (scriptCount === 0 && scriptsViewActive()) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = 3;
+    td.className = "scripts-empty";
+    td.textContent =
+      "No scripts in this folder. Tap Upload script to add one from this phone.";
+    tr.appendChild(td);
+    $("table.explorer tbody").appendChild(tr);
+  }
 }
 
 let sdCardAvailable = false;
@@ -438,8 +471,132 @@ function getURLParams() {
   };
 }
 
+const SCRIPT_EXTENSIONS = ["js", "bjs", "bin"];
+let scriptsRoot = null;
+let selectionMode = false;
+const selectedFiles = new Set();
+
+function isScriptFile(name) {
+  const dot = name.lastIndexOf(".");
+  if (dot < 0) return false;
+  return SCRIPT_EXTENSIONS.includes(name.substring(dot + 1).toLowerCase());
+}
+
+function scriptsViewActive() {
+  return !!(
+    scriptsRoot &&
+    currentDrive === scriptsRoot.fs &&
+    currentPath === scriptsRoot.folder
+  );
+}
+
+function setScriptsStatus(message) {
+  const el = $("#scripts-status");
+  if (el) el.textContent = message || "";
+}
+
+async function loadScriptsRoot() {
+  if (!scriptsRoot) {
+    scriptsRoot = JSON.parse(await requestGet("/scripts"));
+  }
+  return scriptsRoot;
+}
+
+function syncScriptsUi() {
+  const active = scriptsViewActive();
+  const bar = $("#scripts-bar");
+  if (!bar) return;
+  bar.classList.toggle("hidden", !active);
+  $("#open-scripts").classList.toggle("active", active);
+  if (!active) selectionMode = false;
+  const table = $("table.explorer");
+  table.classList.toggle("selecting", active && selectionMode);
+  const picks = Array.from(table.querySelectorAll(".pick"));
+  const allPicked = picks.length > 0 && picks.every((cb) => cb.checked);
+  $("#select-scripts").textContent = selectionMode ? "Cancel" : "Select";
+  $("#select-all-scripts").classList.toggle("hidden", !(active && selectionMode));
+  $("#select-all-scripts").textContent = allPicked ? "Clear" : "Select all";
+  const del = $("#delete-scripts");
+  del.classList.toggle("hidden", !(active && selectionMode));
+  del.disabled = selectedFiles.size === 0;
+  del.textContent = selectedFiles.size
+    ? `Delete (${selectedFiles.size})`
+    : "Delete";
+}
+
+function setSelectionMode(on) {
+  selectionMode = on;
+  selectedFiles.clear();
+  document.querySelectorAll("table.explorer .pick").forEach((cb) => {
+    cb.checked = false;
+    cb.closest("tr").classList.remove("selected");
+  });
+  syncScriptsUi();
+}
+
+function togglePick(cb) {
+  cb.checked = !cb.checked;
+  const file = cb.getAttribute("data-file");
+  if (cb.checked) selectedFiles.add(file);
+  else selectedFiles.delete(file);
+  cb.closest("tr").classList.toggle("selected", cb.checked);
+  syncScriptsUi();
+}
+
+async function openScripts() {
+  try {
+    const root = await loadScriptsRoot();
+    setSelectionMode(false);
+    await fetchFiles(root.fs, root.folder);
+  } catch (error) {
+    console.error("Failed to open scripts folder:", error);
+    alert("Could not open the scripts folder: " + error.message);
+  }
+}
+
+async function deleteSelectedScripts() {
+  const files = Array.from(selectedFiles);
+  if (files.length === 0) return;
+  const count = files.length;
+  if (
+    !confirm(
+      `Delete ${count} script${count === 1 ? "" : "s"}?\n\nThis cannot be undone.`,
+    )
+  )
+    return;
+
+  Dialog.loading.show("Deleting...");
+  const drive = currentDrive;
+  const path = currentPath;
+  let failed = 0;
+  for (const file of files) {
+    try {
+      const res = await requestGet("/file", {
+        fs: drive,
+        action: "delete",
+        name: file,
+      });
+      if (!res.startsWith("Deleted")) failed++;
+    } catch (error) {
+      console.error("Failed to delete script:", file, error);
+      failed++;
+    }
+  }
+  setSelectionMode(false);
+  await fetchSystemInfo();
+  await fetchFiles(drive, path);
+  Dialog.loading.hide();
+  setScriptsStatus(
+    failed
+      ? `Deleted ${count - failed} of ${count} scripts. ${failed} failed.`
+      : `Deleted ${count} script${count === 1 ? "" : "s"}.`,
+  );
+}
+
 async function fetchFiles(drive, path) {
   btnRefreshFolder.classList.add("reloading");
+  setScriptsStatus("");
+  setSelectionMode(false);
   $("table.explorer tbody").innerHTML =
     '<tr><td colspan="3" style="text-align:center">Loading...</td></tr>';
   currentDrive = drive;
@@ -457,6 +614,7 @@ async function fetchFiles(drive, path) {
     folder: path,
   });
   renderFileRow(req);
+  syncScriptsUi();
   btnRefreshFolder.classList.remove("reloading");
 }
 
@@ -936,7 +1094,7 @@ $(".upload-area").ondrop = async (e) => {
   if (!_runningUpload)
     setTimeout(() => {
       if (_queueUpload.length === 0) return;
-      uploadFile();
+      uploadFile().catch(() => {});
     }, 100);
 };
 
@@ -947,13 +1105,57 @@ document.querySelectorAll(".inp-uploader").forEach((el) => {
 
     appendFileToQueue(files);
     _queueUpload.push(...files);
-    if (!_runningUpload) uploadFile();
+    if (!_runningUpload) uploadFile().catch(() => {});
 
-    this.value = "";
+    e.target.value = "";
   });
 });
 
+$("#open-scripts").addEventListener("click", async (e) => {
+  e.preventDefault();
+  await openScripts();
+});
+
+$("#upload-script").addEventListener("click", (e) => {
+  e.preventDefault();
+  const input = document.querySelector(".inp-uploader");
+  if (input) input.click();
+});
+
+$("#select-scripts").addEventListener("click", (e) => {
+  e.preventDefault();
+  setSelectionMode(!selectionMode);
+});
+
+$("#select-all-scripts").addEventListener("click", (e) => {
+  e.preventDefault();
+  const picks = Array.from(document.querySelectorAll("table.explorer .pick"));
+  const allPicked = picks.length > 0 && picks.every((cb) => cb.checked);
+  picks.forEach((cb) => {
+    cb.checked = !allPicked;
+    const file = cb.getAttribute("data-file");
+    if (cb.checked) selectedFiles.add(file);
+    else selectedFiles.delete(file);
+    cb.closest("tr").classList.toggle("selected", cb.checked);
+  });
+  syncScriptsUi();
+});
+
+$("#delete-scripts").addEventListener("click", async (e) => {
+  e.preventDefault();
+  await deleteSelectedScripts();
+});
+
 $(".container").addEventListener("click", async (e) => {
+  if (scriptsViewActive() && selectionMode) {
+    const row = e.target.closest("tr.file-row");
+    if (row) {
+      e.preventDefault();
+      const cb = row.querySelector(".pick");
+      if (cb) togglePick(cb);
+    }
+    return;
+  }
   let browseAction = e.target.closest(".act-browse");
   if (browseAction) {
     e.preventDefault();
@@ -1668,6 +1870,12 @@ window.addEventListener("popstate", (event) => {
 
 (async function () {
   await fetchSystemInfo();
+
+  try {
+    await loadScriptsRoot();
+  } catch (error) {
+    console.error("Failed to load scripts folder:", error);
+  }
 
   // Get initial state from URL parameters or use defaults
   const urlParams = getURLParams();

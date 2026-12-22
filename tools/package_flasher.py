@@ -7,7 +7,7 @@ SHA256SUMS and FLASHING.md.
 
 Usage:
     python3 tools/package_flasher.py                 # uses VERSION
-    python3 tools/package_flasher.py --version 5.7.8 --check-only
+    python3 tools/package_flasher.py --version 5.8.0 --check-only
 """
 import argparse
 import os
@@ -21,7 +21,7 @@ import flash as _flash  # noqa: E402
 IMAGES = ["DeepKit-M5StickS3-8MB.bin", "DeepKit-M5StickS3-8MB-lite.bin"]
 WINDOWS = ["installer.bat", "flasher-lite.bat", "flasher-full.bat"]
 EXTRA = ["flash.py", "SHA256SUMS", "FLASHING.md"]
-VERSION = "5.7.9"
+VERSION = "5.8.0"
 
 
 def sha256(path):

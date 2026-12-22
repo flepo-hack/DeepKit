@@ -1,6 +1,6 @@
 # DeepKit bug and issue audit
 
-Date: 2026-12-18
+Date: 2026-12-22
 Target: `m5stack-sticks3` (ESP32-S3, 8 MB flash)
 
 This is the current audit. It separates what this branch fixed from what is a
@@ -115,11 +115,50 @@ count (34 codes, discrete-off shutdown on `83 55`) match the code again.
   PR template; fixed the Epson code count and shutdown text; documented the
   static Nyx glyph, the deep-sleep text and the security behaviour.
 
+### 11. Web UI uploads, phone-to-stick scripts and script delete
+- **Upload:** the server took the target folder and drive only from a global
+  that the last list call had set, so an upload could land in the previous
+  folder or the wrong drive, and `/upload` jumped back to the retry path
+  instead of reporting a failure. `handleUpload()` now reads `fs` and `folder`
+  from the request (the Web UI sends them before the file), checks every path
+  (`..`, `\` and absolute names are rejected), writes to the selected drive
+  and returns HTTP 500 `Upload failed` on error. `/rename`, `/file`, `/edit`
+  and `/listfiles` reject unsafe paths too, `/rename` answers a missing
+  argument with HTTP 400, and `listFiles()` returns an empty list for a
+  missing folder.
+- **Scripts from a phone:** the Web UI has a `Scripts` button on the storage
+  bar and a `scripts-bar` toolbar: `Upload script` copies a script from the
+  phone into the folder shown; play runs it (`js run_from_file`); the name
+  opens the editor and `Save & Run` saves then runs; `Select` switches the
+  list into pick mode (checkboxes for `.js`, `.bjs` and `.bin` only, `Select
+  all` / `Clear`), and `Delete (n)` removes the ticked scripts after one
+  confirmation. `GET /scripts` returns the folder used by the on-device
+  Scripts menu (SD first, then LittleFS) and creates `/scripts` on LittleFS on
+  first use. On the phone layout the action icons stay on one line and the
+  page has no horizontal scroll.
+- **On-device script delete:** `Scripts -> Delete...` lists the same script
+  files, asks `Keep` / `Delete` and deletes the chosen file. `deleteFromSd()`
+  now collects directory entries before removing them, because removing files
+  while a directory iterator is open is unreliable on LittleFS and FAT, and it
+  refuses to delete `/`.
+- **BLE menu:** `Disconnect` called the HID disconnect only and left the BLE
+  stack running. It now calls `stopBLEStack()`.
+- **Checked in a browser:** the Web UI was run against a mock of the firmware
+  API at a 390x844 phone viewport and a 1200x900 desktop viewport: home,
+  Scripts view, upload twice with the same file input, run, edit + run, select
+  two + delete, select all / clear / cancel, empty-folder hint and reload. No
+  console errors and no horizontal overflow.
+
 ## Known limitations
 
 - **No hardware test.** There is no physical M5StickS3 in the build
   environment. Both images build and `esptool image-info` passes; flashing,
-  button wake, battery current and panel timing still need a real device.
+  button wake, battery current, panel timing, the real Web UI access point,
+  phone uploads and Bluetooth pairing still need a real device. The Web UI
+  flow itself was checked in a browser against a mock API.
+- **Files move over WiFi, not BLE.** Uploads from a phone work in the browser
+  over the stick's access point; there is no BLE file transfer, and the ROM
+  bootloader has no Bluetooth transport for flashing.
 - **No true firmware OTA over WiFi/BLE.** The application is about 4.8 MB and
   the StickS3 has 8 MB of flash. Two OTA application slots plus the filesystem
   do not fit, so the firmware has no OTA partition. The supported wireless

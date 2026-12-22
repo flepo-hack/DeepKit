@@ -263,13 +263,69 @@ def test_tools_and_docs():
     assert 'request->getParam("pwd", true)' in web
     assert 'hasArg("usr")' not in web
 
+    # Uploads honour the fs/folder args sent before the file, reject unsafe
+    # paths and report a failure instead of looping back to retry.
+    for needle in (
+        "struct UploadTarget", "isSafePath(folder)", "isSafePath(fullPath)", "isValidName(fileName)",
+        'request->hasArg("folder")', 'request->hasArg("fs")', 'uploadTarget.failed',
+        'request->send(500, "text/plain", "Upload failed")', "Invalid folder.", "Invalid path.",
+        '"/scripts", HTTP_GET', "getScriptsFolder(fs)", "fileName and filePath params required",
+    ):
+        assert needle in web, needle
+    assert "goto RETRY" not in web
+    rename_block = web[web.index('server->on("/rename"'):web.index('server->on("/cm"')]
+    assert "isSafePath(filePath)" in rename_block and "isValidName(fileName)" in rename_block
+
+    # Smart delete: safe recursive delete collects entries, then removes them.
+    sd = read("src/core/sd_functions.cpp")
+    delete_block = sd[sd.index("bool deleteFromSd("):sd.index("bool renameFile(")]
+    assert 'path == "/"' in delete_block
+    assert "std::vector<String> folders;" in delete_block and "std::vector<String> files;" in delete_block
+    assert delete_block.index("dir.close();") < delete_block.index("fs.remove(file.c_str())")
+    assert "fs.rmdir(path.c_str())" in delete_block
+
+    # On-device Scripts menu gets Delete... with a confirmation; BLE Disconnect
+    # stops the BLE stack.
+    scripts_menu = read("src/core/menu_items/ScriptsMenu.cpp")
+    assert '{"Delete...", delete_bjs_script}' in scripts_menu
+    interp_cpp = read("src/modules/bjs_interpreter/interpreter.cpp")
+    assert "void delete_bjs_script()" in interp_cpp
+    assert 'displayMessage("Delete this script?", "Keep", nullptr, "Delete", TFT_RED)' in interp_cpp
+    assert 'stopBLEStack()' in read("src/core/menu_items/BleMenu.cpp")
+
     js = read("embedded_resources/web_interface/index.js")
     html = read("embedded_resources/web_interface/index.html")
+    css = read("embedded_resources/web_interface/index.css")
     assert "default-creds-warning" in js
     assert "Saving WiFi Credentials" not in js
     assert "Saving Web UI credentials..." in js
     assert 'requestPost("/wifi"' in js
     assert "deepkitnet" in html and "admin / deepkit" in html
+
+    # Web UI Scripts view: upload from a phone, run, edit + run, select and
+    # delete several scripts, with the folder/fs sent before the file.
+    for needle in (
+        'id="scripts-bar"', 'id="open-scripts"', 'id="upload-script"', 'id="select-scripts"',
+        'id="select-all-scripts"', 'id="delete-scripts"', 'id="scripts-status"',
+    ):
+        assert needle in html, needle
+    assert 'EXECUTABLE.bin = "js run_from_file"' in js or "bin: \"js run_from_file\"" in js
+    assert 'js run_from_file' in js
+    for needle in (
+        "SCRIPT_EXTENSIONS", "isScriptFile", "deleteSelectedScripts", "loadScriptsRoot",
+        "setSelectionMode", "syncScriptsUi", "scripts-empty", "No scripts in this folder",
+        'e.target.value = ""', 'pick.className = "pick"', 'aria-label', "Deleted ${",
+        'append("folder"', 'append("fs"',
+    ):
+        assert needle in js, needle
+    upload_block = js[js.index("async function uploadFile"):]
+    upload_block = upload_block[:upload_block.index("\n}\n")]
+    assert upload_block.index('append("folder"') < upload_block.index('append("file"')
+    assert upload_block.index('append("fs"') < upload_block.index('append("file"')
+    assert 'append("file"' in upload_block and "failUpload" in upload_block
+    for needle in (".scripts-bar", ".pick", ".free-scripts", ".scripts-empty", "td.col-action"):
+        assert needle in css, needle
+
     for path in ("embedded_resources/web_interface/index.html", "embedded_resources/web_interface/login.html"):
         assert "<title>Bruce</title>" not in read(path), path
     assert not os.path.exists(os.path.join(ROOT, ".github/workflows/PR_All_envs.yml"))

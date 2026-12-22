@@ -13,7 +13,7 @@ list.
 | `DeepKit-M5StickS3-8MB.bin` | **Full** - every menu, including external-module menus. |
 | `DeepKit-M5StickS3-8MB-lite.bin` | **Lite** - bare-StickS3 build. RF, NRF24, LoRa, FM, GPS, RFID and Ethernet are removed from the menu, pin settings, startup apps, file actions and serial CLI. |
 
-Current images: full **4,824,576 B**, lite **4,337,856 B**. That is 57% (full)
+Current images: full **4,828,160 B**, lite **4,342,336 B**. That is 58% (full)
 and 52% (lite) of the 8 MB flash; the app fills about 94% (lite: 85%) of the
 5 MB app partition. Nyx is a generated 35x30
 line-art cat head (2 colours: black fill, white outline) drawn at 3x with
@@ -81,7 +81,7 @@ serial CLI commands.
 | 9 | GPS | Tracker, Wardriving, scan WiFi/BLE/both, baud, pins | Needs module (UART GPS) |
 | 10 | RFID | Read/scan tags, 125 kHz, EMV, NDEF, SRIX, PN532, Chameleon | Needs module |
 | 11 | Files | LittleFS/SD browser, mass storage, WebUI, send/receive file/commands | Built in |
-| 12 | Scripts | JavaScript interpreter | Built in |
+| 12 | Scripts | JavaScript interpreter, Web UI upload/delete | Built in |
 | 13 | Clock | Clock, timer, back/exit | Built in (no battery RTC) |
 | 14 | Extras | USB HID, USB keyboard/clicker/U2F, Shark Game, microphone, record, spectrum, QR, Key Reader | Mostly built in |
 | 15 | Pin Tools | I2C scan, SPI scan, serial monitor, JTAG scan, measure | Built in (probes) |
@@ -270,11 +270,16 @@ Send Cmds, Recv Cmds, Connect.
 ### Scripts - built in
 
 **What it does:** loads and runs JavaScript files from LittleFS/SD with the
-mquickjs interpreter.
+mquickjs interpreter. The same scripts folder is reachable from the Web UI.
 
-**Tools:** Load...
+**Tools:** Load..., Delete...
 
-**Notes:** useful for automation; scripts can call the firmware API.
+**Notes:** useful for automation; scripts can call the firmware API. **Load...**
+lists `.js`, `.bjs` and `.bin` scripts and runs the chosen one; **Delete...**
+lists the same scripts, asks Keep / Delete and removes the chosen one. From a
+phone, open the Web UI -> **Scripts** -> `Upload script` to copy a script to the
+stick, tap play to run it, tap the name to edit it and run, or use `Select` to
+tick several scripts and remove them with one `Delete (n)`.
 
 ### Clock - built in
 
@@ -389,7 +394,20 @@ again. Charging keeps it awake.
   password back.
 - **Endpoints:** `/getscreen` (live screen), `/cm` (terminal/commands),
   `/listfiles`, `/file`, `/edit`, `/upload`, `/rename`, `/systeminfo`,
-  `/wifi` (POST), `/reboot`.
+  `/wifi` (POST), `/reboot`, `/scripts`.
+- **Scripts from a phone:** the `Scripts` button on the storage bar opens the
+  scripts folder used by the on-device Scripts menu (SD first, then LittleFS;
+  `/scripts` on LittleFS is created on first use). `Upload script` copies a
+  file from the phone into the folder on screen; play runs a script; the name
+  opens the editor and `Save & Run` saves then runs it; `Select` turns the
+  list into a picker for `.js`, `.bjs` and `.bin` files (`Select all` /
+  `Clear`) and `Delete (n)` removes the ticked scripts after one confirmation.
+  Other files stay visible but cannot be ticked. Uploads and every file route
+  reject unsafe paths (`..`, `\`, absolute names) and a failed upload returns
+  HTTP 500 instead of retrying.
+- **Size:** `index.html`, `index.css` and `index.js` are minified and stored
+  gzip-compressed inside the firmware; all three assets together use about
+  17 KB of flash.
 
 ## Full vs lite
 

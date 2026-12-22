@@ -11,6 +11,7 @@ extern TaskHandle_t interpreterTaskHandler;
 
 void interpreterHandler(void *pvParameters);
 void run_bjs_script();
+void delete_bjs_script();
 bool run_bjs_script_headless(char *code);
 bool run_bjs_script_headless(FS &fs, const String &filename);
 

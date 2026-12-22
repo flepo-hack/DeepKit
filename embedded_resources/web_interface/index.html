@@ -49,6 +49,13 @@
         >
           LittleFS [<span>0 MB</span>]
         </span>
+        <button
+          class="btn-action block-space free-scripts"
+          id="open-scripts"
+          title="Open the scripts folder"
+        >
+          Scripts
+        </button>
       </div>
       <div class="action-content">
         <span class="breadcrumb">
@@ -203,6 +210,25 @@
             </svg>
           </button>
         </div>
+      </div>
+      <div class="scripts-bar hidden" id="scripts-bar">
+        <button
+          class="btn-action"
+          id="upload-script"
+          title="Upload a .js, .bjs or .bin script into this folder"
+        >
+          Upload script
+        </button>
+        <button class="btn-action" id="select-scripts" title="Pick scripts to delete">
+          Select
+        </button>
+        <button class="btn-action hidden" id="select-all-scripts" title="Select or clear every script in this folder">
+          Select all
+        </button>
+        <button class="btn-action hidden" id="delete-scripts" disabled title="Delete the selected scripts">
+          Delete
+        </button>
+        <span class="scripts-status" id="scripts-status"></span>
       </div>
       <div class="content">
         <table class="table explorer">

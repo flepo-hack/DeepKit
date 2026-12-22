@@ -135,7 +135,8 @@ svg > path {
   display: flex;
 }
 .container .free-space .block-space {
-  width: 50%;
+  flex: 1 1 0;
+  width: auto;
   border: 0px;
   border-right: 1px solid var(--color);
   padding: 5px;
@@ -145,6 +146,17 @@ svg > path {
 }
 .container .free-space .block-space:last-child {
   border: 0px;
+}
+.container .free-space .free-scripts {
+  background-color: transparent;
+  color: var(--color);
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+.container .free-space .free-scripts.active {
+  background-color: var(--color);
+  color: var(--background);
 }
 .container .action-content {
   padding: 5px;
@@ -176,6 +188,10 @@ svg > path {
 .container .content .table .col-action {
   width: 130px;
   text-align: right;
+  white-space: nowrap;
+}
+.container .content .table td.col-action {
+  font-size: 0;
 }
 .container .content .table tbody tr td {
   padding: 5px;
@@ -196,6 +212,53 @@ svg > path {
 }
 .table .col-action.executable .act-play {
   display: inherit;
+}
+.scripts-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-bottom: 1px solid var(--color);
+}
+.scripts-bar .btn-action {
+  padding: 4px 9px;
+  cursor: pointer;
+}
+.scripts-bar .btn-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.scripts-status {
+  margin-left: auto;
+  font-size: 12px;
+}
+.table.explorer .pick {
+  display: none;
+  width: 18px;
+  height: 18px;
+  margin: 0 4px 0 0;
+  vertical-align: middle;
+  accent-color: var(--color);
+}
+.table.explorer.selecting .pick {
+  display: inline-block;
+}
+.table.explorer.selecting tr.file-row {
+  cursor: pointer;
+}
+.table.explorer tr.selected {
+  background-color: var(--light-color);
+}
+.table.explorer.selecting .col-action {
+  width: 12px !important;
+  visibility: hidden;
+  padding: 0 !important;
+}
+.scripts-empty {
+  text-align: center;
+  padding: 18px 10px !important;
+  height: auto !important;
 }
 .dialog-background {
   position: fixed;
@@ -576,9 +639,25 @@ svg > path {
     max-width: 90vw;
   }
   .container .content .table .col-action {
-    width: 96px;
+    width: 104px;
   }
   .container .content .table .col-size {
-    width: 64px;
+    width: 62px;
+  }
+  .container .content .table .icon-action {
+    width: 22px;
+    height: 26px;
+    margin: 0;
+  }
+  .container .content .table tbody tr td {
+    height: 38px;
+  }
+  .table.explorer .pick {
+    width: 20px;
+    height: 20px;
+  }
+  .scripts-bar .btn-action {
+    padding: 8px 10px;
+    font-size: 13px;
   }
 }

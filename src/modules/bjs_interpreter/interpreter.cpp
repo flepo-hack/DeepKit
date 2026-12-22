@@ -1,6 +1,7 @@
 #if !defined(LITE_VERSION) && !defined(DISABLE_INTERPRETER)
 #include "interpreter.h"
 #include "core/display.h"
+#include "core/sd_functions.h"
 #include "core/utils.h"
 
 static void js_log_func(void *opaque, const void *buf, size_t buf_len) { fwrite(buf, 1, buf_len, stdout); }
@@ -185,6 +186,27 @@ void run_bjs_script() {
     vTaskDelay(pdMS_TO_TICKS(200));
     if (filename == "") { return; }
     run_bjs_script_headless(*fs, filename);
+}
+
+void delete_bjs_script() {
+    FS *fs = &LittleFS;
+    setupSdCard();
+    if (sdcardMounted) {
+        options = {
+            {"SD Card",  [&]() { fs = &SD; }      },
+            {"LittleFS", [&]() { fs = &LittleFS; }},
+        };
+        loopOptions(options);
+    }
+    String filename = loopSD(*fs, true, "BJS|JS|BIN");
+    vTaskDelay(pdMS_TO_TICKS(200));
+    if (filename == "") { return; }
+    drawMainBorder(true);
+    int8_t choice = displayMessage("Delete this script?", "Keep", nullptr, "Delete", TFT_RED);
+    if (choice == 1) {
+        if (deleteFromSd(*fs, filename)) displaySuccess("Script deleted", true);
+        else displayError("Delete failed", true);
+    }
 }
 
 bool run_bjs_script_headless(char *code) {
